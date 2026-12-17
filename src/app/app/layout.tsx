@@ -38,6 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           {staff ? <Link href="/app/people">People</Link> : null}
           {staff ? <Link href="/app/setup">Setup</Link> : null}
           {manager ? <Link href="/app/team">Team</Link> : null}
+          {manager ? <Link href="/app/billing">Billing</Link> : null}
           <form action={signOut}>
             <button className="text-button" type="submit">Log out</button>
           </form>

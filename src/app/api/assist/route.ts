@@ -1,18 +1,15 @@
 import { connection } from "next/server";
+import { documentChecksEnabled } from "@/lib/integrations/checks";
 
-/**
- * Grok assist stub. Reads XAI_API_KEY and never calls the model from this foundation.
- */
 export async function POST() {
   await connection();
-  const configured = Boolean(process.env.XAI_API_KEY);
   return Response.json(
     {
       ok: false,
-      configured,
-      message: configured
-        ? "Grok is configured, but this foundation does not call it yet."
-        : "XAI_API_KEY is not set. COBBA BOT did not call Grok.",
+      configured: documentChecksEnabled(),
+      message: documentChecksEnabled()
+        ? "Document checks run from an upload. This address does not send a file."
+        : "Document checks are off. Nothing was sent.",
     },
     { status: 501 },
   );
