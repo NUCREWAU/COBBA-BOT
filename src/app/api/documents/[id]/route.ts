@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guard";
 import { readStored } from "@/lib/documents/save";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const gate = await requireApiUser();
@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!doc.data) return Response.json({ ok: false, message: "That file could not be found." }, { status: 404 });
   await gate.session.supabase.rpc("record_view", { p_entity: "documents", p_entity_id: doc.data.id });
   const admin = createAdminClient();
-  if (!admin) return Response.json({ ok: false, message: "Downloads are not connected." }, { status: 503 });
+  if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   const bytes = await readStored(admin, doc.data.storage_path);
   if (!bytes) return Response.json({ ok: false, message: "That file could not be opened." }, { status: 404 });
   return new Response(new Uint8Array(bytes), {

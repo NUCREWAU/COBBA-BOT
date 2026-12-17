@@ -8,7 +8,7 @@ import { attachMasterChecklist, loadMaster } from "@/lib/forms/attach";
 import { candidateSections, type LiveItem } from "@/lib/forms/compose";
 import { fileKnownReferees } from "@/lib/forms/known";
 import { parseFields } from "@/lib/forms/master";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Your mobilisation form | Cobba Bot" };
@@ -72,6 +72,20 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
       total = live.filter((item) => item.kind !== "pack").length;
     }
   }
+  if (!admin && rows.length > 0) {
+    return (
+      <main className="track">
+        <p className="sheet-kicker">Cobba Bot</p>
+        <h1>Your mobilisation form</h1>
+        <p>{STORAGE_MESSAGE} The checklist is still here, and it can be saved once storage is connected.</p>
+        <ul>
+          {rows.map((row) => (
+            <li key={row.item_id}><strong>{row.title}</strong><em>{row.section_label}</em></li>
+          ))}
+        </ul>
+      </main>
+    );
+  }
   if (opened.error || (rows.length === 0 && sections.length === 0 && done.length === 0)) {
     return (
       <main className="track">
@@ -96,7 +110,6 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
         </ul>
       ) : null}
       {sections.length > 0 ? <MobilisationForm token={token} sections={sections} signedOn={perthDate()} /> : null}
-      {!admin && rows.length > 0 ? <p>This form is saved once storage is connected.</p> : null}
     </main>
   );
 }

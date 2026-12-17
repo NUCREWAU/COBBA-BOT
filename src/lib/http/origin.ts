@@ -1,7 +1,12 @@
 import { headers } from "next/headers";
 
 export async function safeOrigin() {
-  const headerList = await headers();
+  let headerList: Awaited<ReturnType<typeof headers>>;
+  try {
+    headerList = await headers();
+  } catch {
+    return "https://cobbabot.com.au";
+  }
   const host = (headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "").split(",")[0]?.trim() ?? "";
   const hostname = host.split(":")[0]?.toLowerCase() ?? "";
   const local = hostname === "localhost" || hostname === "127.0.0.1";

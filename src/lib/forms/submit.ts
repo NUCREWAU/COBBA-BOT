@@ -5,7 +5,7 @@ import { CleanError } from "@/lib/documents/clean";
 import { advanceMobilisation } from "@/lib/engine/run";
 import { itemTakesFile } from "@/lib/engine/plan";
 import type { RefereeInput } from "@/lib/references/people";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import { attachMasterChecklist, loadMaster } from "./attach";
 import { candidateSections, readAnswers, type LiveItem } from "./compose";
 import { fileKnownReferees } from "./known";
@@ -35,7 +35,7 @@ async function saveReferees(admin: SupabaseClient, tenantId: string, candidateId
 export async function submitCandidateForm(token: string, form: FormData) {
   if (token.length < 20 || token.length > 80) return { ok: false, saved: false, message: "This link is not active." };
   const admin = createAdminClient();
-  if (!admin) return { ok: false, saved: false, message: "This form is not connected yet." };
+  if (!admin) return { ok: false, saved: false, message: STORAGE_MESSAGE };
   const mob = await admin.from("mobilisations").select("id, tenant_id, run_state, candidate_id").eq("access_token", token).maybeSingle();
   if (!mob.data || mob.data.run_state === "archived" || mob.data.run_state === "draft") {
     return { ok: false, saved: false, message: "This link is not active." };

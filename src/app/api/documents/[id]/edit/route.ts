@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guard";
 import { CleanError, resavePdf } from "@/lib/documents/save";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 const editSchema = z.object({
   rotation: z.number().finite(),
@@ -43,7 +43,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const owned = await gate.session.supabase.from("documents").select("id").eq("id", id).maybeSingle();
   if (!owned.data) return Response.json({ ok: false, message: "That file could not be found." }, { status: 404 });
   const admin = createAdminClient();
-  if (!admin) return Response.json({ ok: false, message: "Document storage is not connected." }, { status: 503 });
+  if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   let body: unknown;
   try {
     body = await request.json();

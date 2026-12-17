@@ -4,7 +4,7 @@ import { z } from "zod";
 import { recordEvent } from "@/lib/engine/events";
 import { applyNamePattern, DEFAULT_NAME_PATTERN } from "@/lib/engine/name";
 import { advanceMobilisation } from "@/lib/engine/run";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import { referenceSlot } from "./copy";
 import { referencePdf } from "./pdf";
 
@@ -25,7 +25,7 @@ const formSchema = z.object({
 export async function submitReference(token: string, form: FormData) {
   if (token.length < 20 || token.length > 80) return { ok: false as const, message: "This link is not valid." };
   const admin = createAdminClient();
-  if (!admin) return { ok: false as const, message: "This form is not connected yet." };
+  if (!admin) return { ok: false as const, message: STORAGE_MESSAGE };
   const request = await admin
     .from("reference_requests")
     .select("id, tenant_id, mobilisation_id, candidate_id, referee_id, submitted_at")

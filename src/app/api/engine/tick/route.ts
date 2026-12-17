@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { advanceRunning } from "@/lib/engine/run";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 function allowed(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -12,7 +12,7 @@ function allowed(request: Request) {
 async function tick(request: Request) {
   if (!allowed(request)) return Response.json({ ok: false }, { status: 401 });
   const admin = createAdminClient();
-  if (!admin) return Response.json({ ok: false, message: "The engine is not connected." }, { status: 503 });
+  if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   await advanceRunning(admin);
   return Response.json({ ok: true });
 }

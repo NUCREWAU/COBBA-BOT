@@ -2,7 +2,7 @@ import "server-only";
 
 import JSZip from "jszip";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 async function ensureBucket(admin: NonNullable<ReturnType<typeof createAdminClient>>) {
   const existing = await admin.storage.getBucket("documents");
@@ -15,7 +15,7 @@ export async function buildPackZip(
   input: { tenantId: string; mobilisationId: string; title: string; fileName?: string },
 ) {
   const admin = createAdminClient();
-  if (!admin) return { ok: false as const, message: "Pack storage is not connected." };
+  if (!admin) return { ok: false as const, message: STORAGE_MESSAGE };
   const items = await supabase
     .from("mobilisation_items")
     .select("id, title, status, kind, section_label, section_order, item_order")

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CleanError, readFormFiles, storeCleanPdf } from "@/lib/documents/save";
 import { itemTakesFile } from "@/lib/engine/plan";
 import { advanceMobilisation } from "@/lib/engine/run";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
@@ -10,7 +10,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     return Response.json({ ok: false, message: "This link is not active." }, { status: 404 });
   }
   const admin = createAdminClient();
-  if (!admin) return Response.json({ ok: false, message: "Document storage is not connected." }, { status: 503 });
+  if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   let form: FormData;
   try {
     form = await request.formData();

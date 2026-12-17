@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guard";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const gate = await requireApiUser();
@@ -17,7 +17,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!pack.data?.storage_path) return Response.json({ ok: false, message: "That pack could not be found." }, { status: 404 });
   await gate.session.supabase.rpc("record_view", { p_entity: "packs", p_entity_id: pack.data.id });
   const admin = createAdminClient();
-  if (!admin) return Response.json({ ok: false, message: "Downloads are not connected." }, { status: 503 });
+  if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   const signed = await admin.storage.from("documents").createSignedUrl(pack.data.storage_path, 60);
   if (signed.error || !signed.data?.signedUrl) {
     return Response.json({ ok: false, message: "That pack could not be opened." }, { status: 500 });

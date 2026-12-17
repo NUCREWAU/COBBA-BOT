@@ -3,7 +3,7 @@ import { requireApiUser } from "@/lib/auth/guard";
 import { CleanError, readFormFiles, storeCleanPdf } from "@/lib/documents/save";
 import { itemTakesFile } from "@/lib/engine/plan";
 import { advanceMobilisation } from "@/lib/engine/run";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
   const gate = await requireApiUser();
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const itemId = z.string().uuid().safeParse(form.get("itemId"));
   if (!itemId.success) return Response.json({ ok: false, message: "Choose a checklist item." }, { status: 400 });
   const admin = createAdminClient();
-  if (!admin) return Response.json({ ok: false, message: "Document storage is not connected." }, { status: 503 });
+  if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   const item = await session.supabase
     .from("mobilisation_items")
     .select("id, title, requires_document, kind, mobilisation_id")

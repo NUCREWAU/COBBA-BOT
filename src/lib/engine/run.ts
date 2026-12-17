@@ -119,7 +119,15 @@ async function finishPack(supabase: SupabaseClient, mob: MobRow, person: string)
     title: fileName.replace(/\.zip$/, ""),
     fileName,
   });
-  if (!built.ok) return;
+  if (!built.ok) {
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "pack",
+      detail: built.message,
+    });
+    return;
+  }
   await supabase.from("mobilisation_items").update({ status: "done" }).eq("mobilisation_id", mob.id).eq("kind", "pack");
   const inbox = packInbox();
   let sent = false;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Reference | Cobba Bot" };
 export const instant = false;
@@ -22,13 +22,20 @@ export default async function ReferencePage({
     );
   }
   const admin = createAdminClient();
-  const request = admin
-    ? await admin
-        .from("reference_requests")
-        .select("id, submitted_at, candidate_id, referee_id, mobilisation_id")
-        .eq("token", token)
-        .maybeSingle()
-    : { data: null };
+  if (!admin) {
+    return (
+      <main className="track">
+        <p className="sheet-kicker">Cobba Bot</p>
+        <h1>{STORAGE_MESSAGE}</h1>
+        <p>This reference stays here. It can be completed once storage is connected.</p>
+      </main>
+    );
+  }
+  const request = await admin
+    .from("reference_requests")
+    .select("id, submitted_at, candidate_id, referee_id, mobilisation_id")
+    .eq("token", token)
+    .maybeSingle();
   if (!request.data) {
     return (
       <main className="track">
@@ -46,12 +53,10 @@ export default async function ReferencePage({
       </main>
     );
   }
-  const [referee, person] = admin
-    ? await Promise.all([
-        admin.from("referees").select("first_name, surname, company, position_title").eq("id", request.data.referee_id).maybeSingle(),
-        admin.from("candidates").select("full_name").eq("id", request.data.candidate_id).maybeSingle(),
-      ])
-    : [{ data: null }, { data: null }];
+  const [referee, person] = await Promise.all([
+    admin.from("referees").select("first_name, surname, company, position_title").eq("id", request.data.referee_id).maybeSingle(),
+    admin.from("candidates").select("full_name").eq("id", request.data.candidate_id).maybeSingle(),
+  ]);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth" }).format(new Date());
   return (
     <main className="track">

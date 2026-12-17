@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { previewPath, readStored } from "@/lib/documents/save";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: Request, context: { params: Promise<{ token: string; documentId: string }> }) {
   const { token, documentId } = await context.params;
@@ -8,7 +8,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     return Response.json({ ok: false, message: "That file could not be found." }, { status: 404 });
   }
   const admin = createAdminClient();
-  if (!admin) return Response.json({ ok: false, message: "Downloads are not connected." }, { status: 503 });
+  if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   const mob = await admin.from("mobilisations").select("id, run_state").eq("access_token", token).maybeSingle();
   if (!mob.data || mob.data.run_state === "archived" || mob.data.run_state === "draft") {
     return Response.json({ ok: false, message: "This link is not active." }, { status: 404 });
