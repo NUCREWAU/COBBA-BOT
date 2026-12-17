@@ -124,7 +124,7 @@ export function HomePage() {
                 </div>
                 <div style={{ marginTop: 10, border: "1px solid #F26B1D", borderRadius: 10, padding: "10px 12px", fontSize: 14, color: "#0B0B0C", boxShadow: "0 0 24px rgba(242,107,29,.25)" }}>
                   <span style={{ display: "block", fontSize: 11, color: "#F26B1D" }}>Client checklist · 27 items</span>
-                  Client A · Site A · Loader operator ▾
+                  [CLIENT] · [SITE] · Loader operator ▾
                 </div>
               </div>
             </Step>
