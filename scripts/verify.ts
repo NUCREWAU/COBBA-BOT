@@ -49,7 +49,7 @@ assert(
   `red distribution drifted: ${JSON.stringify(tally(reds))}`,
 );
 assert(
-  workspace.tenant.packDestinationEmail === "nate@nucrew.com.au",
+  workspace.tenant.packDestinationEmail === "hello@cobbabot.com.au",
   "pack inbox",
 );
 assert(
@@ -62,7 +62,7 @@ assert(
       (item) => row.checks[item.key] === "N/A",
     ),
   ),
-  "QUBE lines keep every non-tracked item as N/A",
+  "Client A lines keep every non-tracked item as N/A",
 );
 
 const eden = workspace.candidates.find((row) => row.fullName === "Eden Cho");
@@ -85,10 +85,10 @@ function synthetic(
   });
 }
 
-const saltbushBlank = synthetic("Saltbush", "Saltbush", "Dump Truck Operator", {});
+const saltbushBlank = synthetic("Client C", "Client C", "Dump Truck Operator", {});
 assert(saltbushBlank.redCount === 6, `saltbush blank red ${saltbushBlank.redCount}`);
 
-const hamptonBlank = synthetic("Hamptons", "Hamptons", "Loader Operator", {});
+const hamptonBlank = synthetic("Client D", "Client D", "Loader Operator", {});
 assert(
   hamptonBlank.lines.find((line) => line.key === "nsr_medical_questionnaire")?.red,
   "hampton blank NSR medical is red",
@@ -98,12 +98,12 @@ assert(
   "hampton drops client site access",
 );
 
-const nonMcFatigue = synthetic("MLG Oz", "MLG Oz", "Dump Truck Operator", {
+const nonMcFatigue = synthetic("Client B", "Client B", "Dump Truck Operator", {
   wa_fatigue: "NO",
 });
 assert(!nonMcFatigue.lines.find((line) => line.key === "wa_fatigue")?.red, "WA fatigue is MC only");
 
-const mcFatigue = synthetic("MLG Oz", "MLG Oz", "Water Cart Operator", {
+const mcFatigue = synthetic("Client B", "Client B", "Water Cart Operator", {
   wa_fatigue: "NO",
   fitness_to_drive: "NO",
 });
@@ -112,9 +112,9 @@ assert(mcFatigue.lines.find((line) => line.key === "wa_fatigue")?.red, "MC fatig
 assert(mcFatigue.lines.find((line) => line.key === "fitness_to_drive")?.red, "MC fitness NO is red");
 assert(mcFatigue.lines.find((line) => line.key === "drivers_licence")?.label === "MC licence", "MC licence label");
 
-const freshDot = synthetic("MLG Oz", "MLG Oz", "Dump Truck Operator", { dot_check: "YES" }, "2026-12-01");
+const freshDot = synthetic("Client B", "Client B", "Dump Truck Operator", { dot_check: "YES" }, "2026-12-01");
 assert(!freshDot.lines.find((line) => line.key === "dot_check")?.red, "DOT inside 30 days stays YES");
-const oldDot = synthetic("MLG Oz", "MLG Oz", "Dump Truck Operator", { dot_check: "YES" }, "2026-11-01");
+const oldDot = synthetic("Client B", "Client B", "Dump Truck Operator", { dot_check: "YES" }, "2026-11-01");
 assert(oldDot.lines.find((line) => line.key === "dot_check")?.red, "DOT older than 30 days is NO");
 
 async function main() {
@@ -131,6 +131,10 @@ await db.exec(`
 `);
 await db.exec(readFileSync("supabase/migrations/20261216140000_init.sql", "utf8"));
 await db.exec(readFileSync("supabase/seed.sql", "utf8"));
+await db.exec(`
+  create or replace function public.perth_today()
+  returns date language sql stable as $$ select date '2026-12-16' $$;
+`);
 
 const scored = await db.query<{
   full_name: string;
@@ -168,7 +172,7 @@ for (const row of scored.rows) {
 const pack = await db.query<{ pack_destination_email: string }>(
   "select pack_destination_email from tenants",
 );
-assert(pack.rows[0]?.pack_destination_email === "nate@nucrew.com.au", "seed pack email");
+assert(pack.rows[0]?.pack_destination_email === "hello@cobbabot.com.au", "seed pack email");
 
 const before = await db.query<{ n: string }>("select count(*)::text as n from pack_send_log");
 assert(before.rows[0]?.n === "0", "seed must not queue a pack");
@@ -192,7 +196,7 @@ const queued = await db.query<{ status: string; destination_email: string; detai
 );
 assert(queued.rows.length === 1, `expected one queue row, got ${queued.rows.length}`);
 assert(queued.rows[0]?.status === "queued", "status queued");
-assert(queued.rows[0]?.destination_email === "nate@nucrew.com.au", "queue destination");
+assert(queued.rows[0]?.destination_email === "hello@cobbabot.com.au", "queue destination");
 assert(!queued.rows[0]?.detail.toLowerCase().includes("sent to"), "log must not claim an email was sent");
 
 await db.query(`update candidates set site = site where full_name = 'Felix Adeyemi'`);

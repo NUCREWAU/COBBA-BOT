@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Instrument_Serif, Inter, Space_Grotesk } from "next/font/google";
+import { CornerBot } from "@/components/marketing/corner-bot";
+import { PointerEyes } from "@/components/marketing/pointer-eyes";
+import { site } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,15 +25,27 @@ const instrument = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "COBBA BOT | Your back office, on autopilot",
-  description:
-    "AI mobilisation software for labour hire and mining. COBBA BOT chases, checks and files every mobilisation document, 24/7. Your data stays in Australia.",
+  metadataBase: new URL(site.url),
+  title: site.title,
+  description: site.description,
+  openGraph: {
+    title: site.title,
+    description: site.description,
+    url: site.url,
+    siteName: site.name,
+    locale: "en_AU",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${space.variable} ${instrument.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <PointerEyes />
+        <CornerBot />
+      </body>
     </html>
   );
 }

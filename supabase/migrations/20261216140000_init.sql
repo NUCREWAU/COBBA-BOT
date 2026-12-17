@@ -195,7 +195,7 @@ insert into checklist_items (key, label, section, sort_order, rule, counts_for_q
   ('registration_form', 'Registration Form', 1, 10, 'core', true, null),
   ('letter_of_offer', 'Letter of Offer', 1, 20, 'core', false, null),
   ('employment_contract', 'Employment Contract', 1, 30, 'core', false, null),
-  ('astute_payroll', 'Astute Payroll', 1, 40, 'core', false, null),
+  ('astute_payroll', 'Payroll', 1, 40, 'core', false, null),
   ('atd', 'ATD', 1, 50, 'core', false, null),
   ('whs_handbook', 'WHS Handbook', 1, 60, 'core', false, null),
   ('reference_1', 'Reference 1', 2, 10, 'core', true, null),
@@ -203,29 +203,29 @@ insert into checklist_items (key, label, section, sort_order, rule, counts_for_q
   ('site_specific_forms', 'Site-specific forms', 3, 10, 'core', false, null),
   ('site_inductions', 'Site Inductions', 3, 20, 'core', false, null),
   ('client_site_access_approval', 'Client Site Access Approval', 3, 30, 'hampton_skip', false, null),
-  ('mlg_ced', 'MLG CED', 3, 40, 'site_optional', false, null),
-  ('mlg_online_inductions', 'MLG Online Inductions', 3, 50, 'site_optional', false, null),
-  ('evolution_health_declaration', 'Evolution Health Declaration (MGO_OHS_FRM_0014 v3.1)', 3, 60, 'site_optional', false, null),
-  ('gold_fields_health_declaration', 'Gold Fields Health Declaration (GFA-SUS-FM144 v2.0)', 3, 70, 'site_optional', false, null),
-  ('gold_fields_site_access', 'Gold Fields Site Access Forms', 3, 80, 'site_optional', false, null),
-  ('norton_induction', 'Norton Induction Request Form (NGF-WHS-TRG-FRM-079_2)', 3, 90, 'site_optional', false, null),
-  ('norton_medical_declaration', 'Norton Medical Declaration', 3, 100, 'display_only', false, null),
-  ('westgold_fm015', 'Westgold FM015 Site Access Request', 3, 110, 'site_optional', false, null),
-  ('westgold_fm143', 'Westgold FM143 Third Party Consent to Disclose NPC Information', 3, 120, 'site_optional', false, null),
-  ('wapol_e18', 'WAPOL E18 Release of Information Consent Form', 3, 130, 'site_optional', false, null),
-  ('hamptons_contractor_details', 'Hamptons Contractor Details Form (HR-013 v2)', 3, 140, 'site_optional', false, null),
-  ('hamptons_genesis', 'Hamptons Genesis Contractor Form', 3, 150, 'site_optional', false, null),
-  ('nsr_cdo', 'NSR CDO Site Entry and Induction Request Form', 3, 160, 'site_optional', false, null),
-  ('nsr_declaration_pending_npc', 'NSR Declaration Pending Police Clearance', 3, 170, 'site_optional', false, null),
-  ('nsr_ohs001b', 'NSR OHS001B Prescribed and OTC Medication Declaration', 3, 180, 'site_optional', false, null),
-  ('nsr_site_access_medical', 'NSR Site Access Personal Medical Details', 3, 190, 'site_optional', false, null),
-  ('nsr_medical_questionnaire', 'NSR Medical Questionnaire', 3, 200, 'hampton_or_set', false, null),
-  ('sigm_site_access', 'SIGM Site Access Notification Form', 3, 210, 'site_optional', false, null),
-  ('sigm_visitors', 'SIGM Visitors and Short-term Access Induction Assessment', 3, 220, 'site_optional', false, null),
+  ('mlg_ced', 'Site form 01', 3, 40, 'site_optional', false, null),
+  ('mlg_online_inductions', 'Site form 02', 3, 50, 'site_optional', false, null),
+  ('evolution_health_declaration', 'Site form 03', 3, 60, 'site_optional', false, null),
+  ('gold_fields_health_declaration', 'Site form 04', 3, 70, 'site_optional', false, null),
+  ('gold_fields_site_access', 'Site form 05', 3, 80, 'site_optional', false, null),
+  ('norton_induction', 'Site form 06', 3, 90, 'site_optional', false, null),
+  ('norton_medical_declaration', 'Site form 07', 3, 100, 'display_only', false, null),
+  ('westgold_fm015', 'Site form 08', 3, 110, 'site_optional', false, null),
+  ('westgold_fm143', 'Site form 09', 3, 120, 'site_optional', false, null),
+  ('wapol_e18', 'Site form 10', 3, 130, 'site_optional', false, null),
+  ('hamptons_contractor_details', 'Site form 11', 3, 140, 'site_optional', false, null),
+  ('hamptons_genesis', 'Site form 12', 3, 150, 'site_optional', false, null),
+  ('nsr_cdo', 'Site form 13', 3, 160, 'site_optional', false, null),
+  ('nsr_declaration_pending_npc', 'Site form 14', 3, 170, 'site_optional', false, null),
+  ('nsr_ohs001b', 'Site form 15', 3, 180, 'site_optional', false, null),
+  ('nsr_site_access_medical', 'Site form 16', 3, 190, 'site_optional', false, null),
+  ('nsr_medical_questionnaire', 'Site form 17', 3, 200, 'hampton_or_set', false, null),
+  ('sigm_site_access', 'Site form 18', 3, 210, 'site_optional', false, null),
+  ('sigm_visitors', 'Site form 19', 3, 220, 'site_optional', false, null),
   ('fm077', 'FM077 Travel and Accommodation Request', 3, 230, 'site_optional', false, null),
   ('fm022', 'FM022 Stat Dec Pending NPC', 3, 240, 'site_optional', false, null),
-  ('gra_ohs_fm097', 'GRA-OHS-FM097 GSM Health Declaration', 3, 250, 'site_optional', false, null),
-  ('sig_esd_fm111', 'SIG-ESD-FM111 Visitors Site Access Form', 3, 260, 'site_optional', false, null),
+  ('gra_ohs_fm097', 'Site form 20', 3, 250, 'site_optional', false, null),
+  ('sig_esd_fm111', 'Site form 21', 3, 260, 'site_optional', false, null),
   ('empl_adm_frm_001', 'EMPL_ADM_FRM_001 Site Entry and Travel Request', 3, 270, 'site_optional', false, null),
   ('empl_adm_frm_003', 'EMPL_ADM_FRM_003 Medical Declaration', 3, 280, 'site_optional', false, null),
   ('obm_hse_frm_011', 'OBM-HSE-FRM-011 Site Entry Request', 3, 290, 'site_optional', false, null),
@@ -240,21 +240,21 @@ insert into checklist_items (key, label, section, sort_order, rule, counts_for_q
   ('nap_privacy_consent', 'Privacy Consent (NAP-HRM-FM-70-21377)', 3, 380, 'site_optional', false, null),
   ('ncchc_consent', 'NCCHC Consent', 3, 390, 'site_optional', false, null),
   ('aboriginal_land_rules', 'Working on Aboriginal Land Rules of Conduct (CLC)', 3, 400, 'site_optional', false, null),
-  ('mrl_medical_declaration', 'MRL-SAF-FRM-0126_01 Contractor Labour Hire Medical Declaration', 3, 410, 'site_optional', false, null),
+  ('mrl_medical_declaration', 'Site form 22', 3, 410, 'site_optional', false, null),
   ('commonwealth_stat_dec', 'Commonwealth Stat Dec - Criminal Convictions', 3, 420, 'site_optional', false, null),
   ('inx_company_change', 'INX Company Change Form', 3, 430, 'display_only', false, null),
-  ('sb_hr_form_004', 'SB-HR-FORM-004 SBC Contractor Employee Details', 3, 440, 'saltbush', false, null),
-  ('sb_hr_form_001', 'SB-HR-FORM-001 Personal Health Declaration', 3, 450, 'saltbush', false, null),
+  ('sb_hr_form_004', 'Site form 31', 3, 440, 'saltbush', false, null),
+  ('sb_hr_form_001', 'Site form 32', 3, 450, 'saltbush', false, null),
   ('statutory_declaration_wa', 'Statutory Declaration (WA)', 3, 460, 'saltbush', false, null),
-  ('bcn_adm_frm_1203', 'BCN-ADM-FRM-1203 Jaurdi Site Access Form', 3, 470, 'saltbush', false, null),
-  ('bcn_whs_frm_0015', 'BCN-WHS-FRM-0015 Medical Declaration', 3, 480, 'saltbush', false, null),
-  ('frm_s_vau_co_45', 'FRM-S-VAU-CO-45 Site Entry Form (GMD Update)', 3, 490, 'saltbush', false, null),
-  ('winyama_onboarding', 'Winyama Employee Onboarding Form (C00-PS-00-400-1000X)', 3, 500, 'site_optional', false, null),
-  ('jws_medical_declaration', 'JWS Medical Declaration Form', 3, 510, 'site_optional', false, null),
-  ('jws_myleave', 'JWS MyLeave Registration Form', 3, 520, 'site_optional', false, null),
-  ('jws_new_staff', 'JWS New Staff Employment Details', 3, 530, 'site_optional', false, null),
-  ('jws_uniform', 'JWS New Starter Uniform Order Form', 3, 540, 'site_optional', false, null),
-  ('mlg_labour_hire_table', 'MLG Labour Hire Information Table', 3, 550, 'display_only', false, null),
+  ('bcn_adm_frm_1203', 'Site form 23', 3, 470, 'saltbush', false, null),
+  ('bcn_whs_frm_0015', 'Site form 24', 3, 480, 'saltbush', false, null),
+  ('frm_s_vau_co_45', 'Site form 33', 3, 490, 'saltbush', false, null),
+  ('winyama_onboarding', 'Site form 25', 3, 500, 'site_optional', false, null),
+  ('jws_medical_declaration', 'Site form 26', 3, 510, 'site_optional', false, null),
+  ('jws_myleave', 'Site form 27', 3, 520, 'site_optional', false, null),
+  ('jws_new_staff', 'Site form 28', 3, 530, 'site_optional', false, null),
+  ('jws_uniform', 'Site form 29', 3, 540, 'site_optional', false, null),
+  ('mlg_labour_hire_table', 'Site form 30', 3, 550, 'display_only', false, null),
   ('medical_booking', 'Medical Booking', 4, 10, 'core', false, null),
   ('medical_results', 'Medical Results', 4, 20, 'core', false, null),
   ('lab_das', 'Lab DAS', 4, 30, 'core', false, null),
@@ -482,9 +482,9 @@ declare
   as_of date := public.perth_today();
   client_name text := lower(coalesce(c.client, ''));
   position_name text := lower(coalesce(c.position, ''));
-  is_qube boolean := position('qube' in client_name) > 0 or c.client_dashboard = 'QUBE Bulk';
-  is_hampton boolean := position('hampton' in client_name) > 0;
-  is_saltbush boolean := position('saltbush' in client_name) > 0;
+  is_qube boolean := client_name = 'client a' or c.client_dashboard = 'Client A';
+  is_hampton boolean := client_name = 'client d';
+  is_saltbush boolean := client_name = 'client c';
   is_mc boolean := position_name ~ '(^|[^a-z0-9_])mc([^a-z0-9_]|$)|road train|side tipper|water ?cart';
   red_count int := 0;
   yellow_count int := 0;
@@ -591,7 +591,7 @@ select
   s.score ->> 'red_list' as red_list,
   public.last_call_flag(c.last_call_on) as last_call_flag,
   (s.score ->> 'is_qube')::boolean as is_qube,
-  (position('mlg' in lower(c.client)) > 0) as is_mlg
+  (lower(c.client) = 'client b') as is_mlg
 from public.candidates c
 cross join lateral (select public.score_candidate(c) as score) s;
 
@@ -690,7 +690,7 @@ as $$
 declare
   tid uuid;
 begin
-  select id into tid from public.tenants where slug = 'nucrew' limit 1;
+  select id into tid from public.tenants where slug = 'demo' limit 1;
   if tid is null then
     return new;
   end if;

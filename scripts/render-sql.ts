@@ -345,9 +345,9 @@ declare
   as_of date := public.perth_today();
   client_name text := lower(coalesce(c.client, ''));
   position_name text := lower(coalesce(c.position, ''));
-  is_qube boolean := position('qube' in client_name) > 0 or c.client_dashboard = 'QUBE Bulk';
-  is_hampton boolean := position('hampton' in client_name) > 0;
-  is_saltbush boolean := position('saltbush' in client_name) > 0;
+  is_qube boolean := client_name = 'client a' or c.client_dashboard = 'Client A';
+  is_hampton boolean := client_name = 'client d';
+  is_saltbush boolean := client_name = 'client c';
   is_mc boolean := position_name ~ '(^|[^a-z0-9_])mc([^a-z0-9_]|$)|road train|side tipper|water ?cart';
   red_count int := 0;
   yellow_count int := 0;
@@ -454,7 +454,7 @@ select
   s.score ->> 'red_list' as red_list,
   public.last_call_flag(c.last_call_on) as last_call_flag,
   (s.score ->> 'is_qube')::boolean as is_qube,
-  (position('mlg' in lower(c.client)) > 0) as is_mlg
+  (lower(c.client) = 'client b') as is_mlg
 from public.candidates c
 cross join lateral (select public.score_candidate(c) as score) s;
 
@@ -553,7 +553,7 @@ as $$
 declare
   tid uuid;
 begin
-  select id into tid from public.tenants where slug = 'nucrew' limit 1;
+  select id into tid from public.tenants where slug = 'demo' limit 1;
   if tid is null then
     return new;
   end if;
@@ -812,7 +812,7 @@ const seed = `-- Fictional sample workspace for local Supabase.
 -- recent again. The app's no-Supabase preview rebuilds dates from today.
 
 insert into tenants (id, name, slug, pack_destination_email)
-values (${sql(TENANT_ID)}, 'NUCREW', 'nucrew', ${sql(PACK_DESTINATION_EMAIL)});
+values (${sql(TENANT_ID)}, 'Demo Company', 'demo', ${sql(PACK_DESTINATION_EMAIL)});
 
 ${workspace.candidates.map(insertCandidate).join("\n")}
 

@@ -3,81 +3,113 @@
 import { useMemo, useState } from "react";
 
 function money(value: number) {
-  return Math.max(0, Math.round(value)).toLocaleString("en-AU");
+  return value.toLocaleString("en-AU");
 }
 
 export function Calculator() {
   const [mobes, setMobes] = useState(20);
-  const [salaryK, setSalaryK] = useState(118);
+  const [salary, setSalary] = useState(118);
   const result = useMemo(() => {
     const plan = mobes <= 15 ? "Bronze" : mobes <= 49 ? "Silver" : "Gold";
     const people = mobes <= 15 ? 1 : mobes <= 49 ? 2 : 3;
     const price = mobes <= 15 ? 1490 : mobes <= 49 ? 2990 : 4990;
-    const staff = people * salaryK * 1000;
+    const staff = people * salary * 1000;
     const bot = price * 12;
-    const save = Math.max(0, staff - bot);
-    const pct = staff === 0 ? 0 : Math.round(100 * (1 - bot / staff));
-    return { plan, people, staff, bot, save, pct };
-  }, [mobes, salaryK]);
+    return {
+      plan,
+      people: `${people} ${people === 1 ? "person" : "people"}`,
+      staff,
+      bot,
+      save: Math.max(0, staff - bot),
+      percent: Math.round(100 * (1 - bot / staff)),
+    };
+  }, [mobes, salary]);
 
   return (
-    <div className="cb-calc">
-      <div className="cb-glass" style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-        <p className="cb-kicker" style={{ margin: 0, fontSize: 13 }}>Your numbers</p>
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <label htmlFor="cm" style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.6)" }}>
-              ACTIVE MOBES A MONTH
-            </label>
-            <span style={{ fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontSize: 34, fontWeight: 300 }}>{mobes}</span>
-          </div>
-          <input id="cm" className="cb-range" type="range" min={1} max={120} value={mobes} onChange={(event) => setMobes(Number(event.target.value))} />
-        </div>
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <label htmlFor="cs" style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.6)" }}>
-              COST OF ONE ADMIN EMPLOYEE, ALL IN
-            </label>
-            <span style={{ fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontSize: 34, fontWeight: 300 }}>${salaryK}k</span>
-          </div>
-          <input id="cs" className="cb-range" type="range" min={80} max={160} value={salaryK} onChange={(event) => setSalaryK(Number(event.target.value))} />
-        </div>
+    <div className="m-calc">
+      <div className="m-panel" style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+        <p className="m-kicker" style={{ margin: 0, fontSize: 13 }}>
+          Your numbers
+        </p>
+        <Slider id="cm" label="Active mobes a month" value={String(mobes)} min={1} max={120} onChange={setMobes} />
+        <Slider id="cs" label="Cost of one admin employee, all in" value={`$${salary}k`} min={80} max={160} onChange={setSalary} />
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "rgba(255,255,255,.6)" }}>
-          Move the sliders. Estimates only, based on COBBA BOT replacing up to 1, 2 or 3 admin roles by plan.
+          Move the sliders. Estimates only, based on Cobba Bot replacing up to 1, 2 or 3 admin roles by plan.
         </p>
       </div>
-      <div className="cb-glass cb-glass-hot" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-        <p className="cb-kicker" style={{ margin: 0, fontSize: 13 }}>Your estimated saving</p>
-        <div className="cb-save">
+      <div className="m-panel m-panel-hot" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <p className="m-kicker" style={{ margin: 0, fontSize: 13 }}>
+          Your estimated saving
+        </p>
+        <div style={{ fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontSize: 72, lineHeight: 1, fontWeight: 300, letterSpacing: "-0.04em" }}>
           ${money(result.save)}
-          <span> a year</span>
+          <span style={{ fontSize: 22, color: "rgba(255,255,255,.6)" }}> a year</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, padding: "18px 0", borderTop: "1px solid rgba(255,255,255,.1)", borderBottom: "1px solid rgba(255,255,255,.1)" }}>
-          <div>
-            <span style={{ display: "block", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.6)" }}>YOUR PLAN</span>
-            <b style={{ fontSize: 20 }}>{result.plan}</b>
-          </div>
-          <div>
-            <span style={{ display: "block", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.6)" }}>REPLACES</span>
-            <b style={{ fontSize: 20 }}>{result.people} {result.people === 1 ? "person" : "people"}</b>
-          </div>
-          <div>
-            <span style={{ display: "block", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.6)" }}>SAVING</span>
-            <b style={{ fontSize: 20, color: "#F26B1D" }}>{result.pct}%</b>
-          </div>
+          <Metric label="Your plan" value={result.plan} />
+          <Metric label="Replaces" value={result.people} />
+          <Metric label="Saving" value={`${result.percent}%`} hot />
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, color: "rgba(255,255,255,.74)" }}>
-          <span>Staff cost a year</span>
-          <b>${money(result.staff)}</b>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, color: "rgba(255,255,255,.74)" }}>
-          <span>COBBA BOT a year ({result.plan})</span>
-          <b>${money(result.bot)}</b>
-        </div>
-        <a href="/start-trial" className="cb-trial" style={{ marginTop: 6, textAlign: "center" }}>
+        <Line label="Staff cost a year" value={`$${money(result.staff)}`} />
+        <Line label={`Cobba Bot a year (${result.plan})`} value={`$${money(result.bot)}`} />
+        <a className="m-trial" href="/start-trial" style={{ marginTop: 6, textAlign: "center" }}>
           Start 7-day trial on {result.plan} →
         </a>
       </div>
+    </div>
+  );
+}
+
+function Slider({
+  id,
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <label htmlFor={id} style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.6)" }}>
+          {label}
+        </label>
+        <span style={{ fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontSize: 34, fontWeight: 300 }}>{value}</span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        value={Number(value.replace(/[^0-9]/g, ""))}
+        onChange={(event) => onChange(Number(event.target.value))}
+        style={{ width: "100%", marginTop: 12, accentColor: "#F26B1D" }}
+      />
+    </div>
+  );
+}
+
+function Metric({ label, value, hot = false }: { label: string; value: string; hot?: boolean }) {
+  return (
+    <div>
+      <span style={{ display: "block", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.6)" }}>{label}</span>
+      <b style={{ fontSize: 20, color: hot ? "#F26B1D" : "#FFFFFF" }}>{value}</b>
+    </div>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, color: "rgba(255,255,255,.74)" }}>
+      <span>{label}</span>
+      <b style={{ color: "#FFFFFF" }}>{value}</b>
     </div>
   );
 }

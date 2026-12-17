@@ -15,7 +15,7 @@ import {
  */
 
 export const TENANT_ID = "11111111-1111-4111-8111-111111111111";
-export const PACK_DESTINATION_EMAIL = "nate@nucrew.com.au";
+export const PACK_DESTINATION_EMAIL = "hello@cobbabot.com.au";
 
 export type MobeStatus = "Active" | "ON HOLD";
 
@@ -136,44 +136,44 @@ type Spec = {
 };
 
 const SPECS: Spec[] = [
-  spec(1, "Harper", "Quinn", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", AVERY, 0, "2026-12-08", "2:1"),
-  spec(2, "Elliot", "Marsh", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", AVERY, 0, "2026-12-15", "2:1"),
-  spec(3, "Sienna", "Blake", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", AVERY, 0, "2026-12-18", "4:2"),
-  spec(4, "Noah", "Perrin", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", MORGAN, 0, "2027-01-06", "2:1"),
-  spec(5, "Maya", "Okada", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", MORGAN, 0, "2026-12-22", "2:1"),
-  spec(6, "Luca", "Ferris", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", AVERY, 1, "2026-12-11", "4:2"),
-  spec(7, "Freya", "Dalton", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", AVERY, 3, "2027-01-13", "2:1"),
-  spec(8, "Hugo", "Nguyen", "QUBE", "QUBE Bulk", "Port Hedland", "MC Road Train Driver", "Active", MORGAN, 7, null, "8:6"),
+  spec(1, "Harper", "Quinn", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", AVERY, 0, "2026-12-08", "2:1"),
+  spec(2, "Elliot", "Marsh", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", AVERY, 0, "2026-12-15", "2:1"),
+  spec(3, "Sienna", "Blake", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", AVERY, 0, "2026-12-18", "4:2"),
+  spec(4, "Noah", "Perrin", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", MORGAN, 0, "2027-01-06", "2:1"),
+  spec(5, "Maya", "Okada", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", MORGAN, 0, "2026-12-22", "2:1"),
+  spec(6, "Luca", "Ferris", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", AVERY, 1, "2026-12-11", "4:2"),
+  spec(7, "Freya", "Dalton", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", AVERY, 3, "2027-01-13", "2:1"),
+  spec(8, "Hugo", "Nguyen", "Client A", "Client A", "Site A", "MC Road Train Driver", "Active", MORGAN, 7, null, "8:6"),
 
-  spec(9, "Isla", "Moretti", "MLG Oz", "MLG Oz", "Evolution", "Dump Truck Operator", "Active", AVERY, 15, "2026-12-04", "2:1"),
-  spec(10, "Felix", "Adeyemi", "MLG Oz", "MLG Oz", "Cue", "Fixed Plant Operator", "Active", AVERY, 27, "2026-12-09", "4:2"),
-  spec(11, "Clara", "Voss", "MLG Oz", "MLG Oz", "Cue", "MC Road Train Driver", "Active", MORGAN, 10, "2027-01-15", "2:1"),
-  spec(12, "Jonah", "Pike", "MLG Oz", "MLG Oz", "Meeka", "Loader Operator", "ON HOLD", AVERY, 24, "2026-12-02", "4:2"),
-  spec(13, "Eden", "Cho", "MLG Oz", "MLG Oz", "Paddington", "All-round Operator", "Active", MORGAN, 4, "2026-11-28", "2:1", true),
-  spec(14, "Miles", "Hart", "MLG Oz", "MLG Oz", "Fortnum", "Production Loader Operator", "Active", AVERY, 23, "2027-01-07", "8:6"),
-  spec(15, "Nora", "Belanger", "MLG Oz", "MLG Oz", "Granny Smith", "MC Road Train Driver", "Active", AVERY, 13, "2026-12-19", "2:1"),
-  spec(16, "Theo", "Lang", "MLG Oz", "MLG Oz", "Higginsville", "MC Road Train Driver", "ON HOLD", MORGAN, 6, null, "4:2"),
+  spec(9, "Isla", "Moretti", "Client B", "Client B", "Site B", "Dump Truck Operator", "Active", AVERY, 15, "2026-12-04", "2:1"),
+  spec(10, "Felix", "Adeyemi", "Client B", "Client B", "Site C", "Fixed Plant Operator", "Active", AVERY, 27, "2026-12-09", "4:2"),
+  spec(11, "Clara", "Voss", "Client B", "Client B", "Site C", "MC Road Train Driver", "Active", MORGAN, 10, "2027-01-15", "2:1"),
+  spec(12, "Jonah", "Pike", "Client B", "Client B", "Site D", "Loader Operator", "ON HOLD", AVERY, 24, "2026-12-02", "4:2"),
+  spec(13, "Eden", "Cho", "Client B", "Client B", "Site E", "All-round Operator", "Active", MORGAN, 4, "2026-11-28", "2:1", true),
+  spec(14, "Miles", "Hart", "Client B", "Client B", "Site F", "Production Loader Operator", "Active", AVERY, 23, "2027-01-07", "8:6"),
+  spec(15, "Nora", "Belanger", "Client B", "Client B", "Site G", "MC Road Train Driver", "Active", AVERY, 13, "2026-12-19", "2:1"),
+  spec(16, "Theo", "Lang", "Client B", "Client B", "Site H", "MC Road Train Driver", "ON HOLD", MORGAN, 6, null, "4:2"),
 
-  spec(17, "Oscar", "Ibarra", "Saltbush", "Saltbush", "BCN", "MC Road Train Driver", "Active", AVERY, 6, "2026-12-10", "2:1"),
-  spec(18, "Lila", "Mensah", "Saltbush", "Saltbush", "BCN", "MC Road Train Driver", "Active", AVERY, 6, "2026-12-12", "4:2"),
-  spec(19, "Caleb", "Frost", "Saltbush", "Saltbush", "Goldfields / BCN", "MC Road Train Driver", "ON HOLD", MORGAN, 20, "2026-12-01", "8:6"),
-  spec(20, "Anika", "Rahman", "Saltbush", "Saltbush", "Goldfields - BCN", "MC Road Train Driver", "ON HOLD", AVERY, 18, "2027-01-11", "2:1"),
-  spec(21, "Patrick", "Doyle", "Saltbush", "Saltbush", "KEP", "MC Road Train Driver", "Active", MORGAN, 1, "2026-12-14", "2:1"),
-  spec(22, "Willa", "Santos", "Saltbush", "Saltbush", "KEP", "MC Road Train Driver", "Active", AVERY, 19, "2026-12-21", "4:2"),
+  spec(17, "Oscar", "Ibarra", "Client C", "Client C", "Site I", "MC Road Train Driver", "Active", AVERY, 6, "2026-12-10", "2:1"),
+  spec(18, "Lila", "Mensah", "Client C", "Client C", "Site I", "MC Road Train Driver", "Active", AVERY, 6, "2026-12-12", "4:2"),
+  spec(19, "Caleb", "Frost", "Client C", "Client C", "Site J", "MC Road Train Driver", "ON HOLD", MORGAN, 20, "2026-12-01", "8:6"),
+  spec(20, "Anika", "Rahman", "Client C", "Client C", "Site K", "MC Road Train Driver", "ON HOLD", AVERY, 18, "2027-01-11", "2:1"),
+  spec(21, "Patrick", "Doyle", "Client C", "Client C", "Site L", "MC Road Train Driver", "Active", MORGAN, 1, "2026-12-14", "2:1"),
+  spec(22, "Willa", "Santos", "Client C", "Client C", "Site L", "MC Road Train Driver", "Active", AVERY, 19, "2026-12-21", "4:2"),
 
-  spec(23, "Rowan", "Hale", "Mineral Resources", "MinRes", "Hope Downs 4", "Dump Truck Operator", "Active", MORGAN, 2, "2026-12-07", "2:1"),
-  spec(24, "Esme", "Carter", "Mineral Resources", "MinRes", "Hope Downs 4", "Fixed Plant Operator", "Active", AVERY, 3, "2026-12-17", "4:2"),
-  spec(25, "Declan", "Brooks", "Mineral Resources", "MinRes", "Hope Downs", "Dump Truck Operator", "Active", MORGAN, 0, "2027-01-04", "2:1"),
-  spec(26, "Priya", "Nair", "Mineral Resources", "MinRes", "Hope Downs", "All-round Operator", "Active", AVERY, 1, "2026-12-05", "2:1"),
-  spec(27, "Callum", "Wright", "Mineral Resources", "MinRes", "Lamb Creek", "MC Road Train Driver", "ON HOLD", MORGAN, 24, "2026-12-03", "8:6"),
-  spec(28, "Nina", "Kowalski", "Mineral Resources", "MinRes", "Roy Hill", "Production Loader Operator", "Active", AVERY, 2, "2027-01-18", "2:1"),
-  spec(29, "Jasper", "Holt", "Mineral Resources", "MinRes", "Roy Hill", "Dozer Operator", "Active", MORGAN, 2, "2026-12-20", "4:2"),
+  spec(23, "Rowan", "Hale", "Client E", "Client E", "Site M", "Dump Truck Operator", "Active", MORGAN, 2, "2026-12-07", "2:1"),
+  spec(24, "Esme", "Carter", "Client E", "Client E", "Site M", "Fixed Plant Operator", "Active", AVERY, 3, "2026-12-17", "4:2"),
+  spec(25, "Declan", "Brooks", "Client E", "Client E", "Site N", "Dump Truck Operator", "Active", MORGAN, 0, "2027-01-04", "2:1"),
+  spec(26, "Priya", "Nair", "Client E", "Client E", "Site N", "All-round Operator", "Active", AVERY, 1, "2026-12-05", "2:1"),
+  spec(27, "Callum", "Wright", "Client E", "Client E", "Site O", "MC Road Train Driver", "ON HOLD", MORGAN, 24, "2026-12-03", "8:6"),
+  spec(28, "Nina", "Kowalski", "Client E", "Client E", "Site P", "Production Loader Operator", "Active", AVERY, 2, "2027-01-18", "2:1"),
+  spec(29, "Jasper", "Holt", "Client E", "Client E", "Site P", "Dozer Operator", "Active", MORGAN, 2, "2026-12-20", "4:2"),
 
-  spec(30, "Amina", "Diallo", "Hamptons", "Hamptons", "Carosue Dam", "Loader Operator", "Active", AVERY, 6, "2026-12-13", "2:1"),
-  spec(31, "Lewis", "Grant", "Hamptons", "Hamptons", "Carosue Dam", "Fixed Plant Operator", "Active", MORGAN, 0, "2027-01-09", "4:2"),
-  spec(32, "Tessa", "Byrne", "Hamptons", "Hamptons", "Carosue Dam", "Dump Truck Operator", "Active", AVERY, 10, "2026-12-06", "2:1"),
+  spec(30, "Amina", "Diallo", "Client D", "Client D", "Site Q", "Loader Operator", "Active", AVERY, 6, "2026-12-13", "2:1"),
+  spec(31, "Lewis", "Grant", "Client D", "Client D", "Site Q", "Fixed Plant Operator", "Active", MORGAN, 0, "2027-01-09", "4:2"),
+  spec(32, "Tessa", "Byrne", "Client D", "Client D", "Site Q", "Dump Truck Operator", "Active", AVERY, 10, "2026-12-06", "2:1"),
 
-  spec(33, "Soren", "Pell", "Winyama", "Winyama", "Paraburdoo", "Dump Truck Operator", "Active", RILEY, 6, "2026-12-23", "2:1"),
+  spec(33, "Soren", "Pell", "Client F", "Client F", "Site R", "Dump Truck Operator", "Active", RILEY, 6, "2026-12-23", "2:1"),
 ];
 
 function spec(
@@ -317,21 +317,21 @@ function blankChecks(): Record<string, CheckValue | null> {
 }
 
 function formsFor(row: Spec) {
-  if (row.dashboard === "MLG Oz") {
+  if (row.dashboard === "Client B") {
     const keys = ["mlg_ced", "mlg_online_inductions", "mlg_labour_hire_table"];
-    if (row.site === "Higginsville" || row.site === "Meeka") {
+    if (row.site === "Site H" || row.site === "Site D") {
       keys.push("westgold_fm015", "westgold_fm143", "wapol_e18");
     }
-    if (row.site === "Evolution") keys.push("evolution_health_declaration");
-    if (row.site === "Paddington") keys.push("norton_induction");
-    if (row.site === "Fortnum") {
+    if (row.site === "Site B") keys.push("evolution_health_declaration");
+    if (row.site === "Site E") keys.push("norton_induction");
+    if (row.site === "Site F") {
       keys.push("gold_fields_health_declaration", "gold_fields_site_access");
     }
-    if (row.site === "Granny Smith") keys.push("gra_ohs_fm097");
-    if (row.site === "Cue") keys.push("sigm_site_access");
+    if (row.site === "Site G") keys.push("gra_ohs_fm097");
+    if (row.site === "Site C") keys.push("sigm_site_access");
     return keys;
   }
-  if (row.dashboard === "Saltbush") {
+  if (row.dashboard === "Client C") {
     return [
       "sb_hr_form_004",
       "sb_hr_form_001",
@@ -341,10 +341,10 @@ function formsFor(row: Spec) {
       "frm_s_vau_co_45",
     ];
   }
-  if (row.dashboard === "MinRes") {
+  if (row.dashboard === "Client E") {
     return ["mrl_medical_declaration", "commonwealth_stat_dec", "inx_company_change"];
   }
-  if (row.dashboard === "Hamptons") {
+  if (row.dashboard === "Client D") {
     return [
       "hamptons_contractor_details",
       "hamptons_genesis",
@@ -355,7 +355,7 @@ function formsFor(row: Spec) {
       "nsr_medical_questionnaire",
     ];
   }
-  if (row.dashboard === "Winyama") return ["winyama_onboarding"];
+  if (row.dashboard === "Client F") return ["winyama_onboarding"];
   return [];
 }
 
@@ -392,7 +392,7 @@ function scoreOf(
 
 function fillChecks(row: Spec, asOf: string) {
   const checks = blankChecks();
-  const qube = row.client.toLowerCase().includes("qube") || row.dashboard === "QUBE Bulk";
+  const qube = row.client === "Client A" || row.dashboard === "Client A";
   const mc = isMc(row.position);
   if (qube) {
     for (const entry of CHECKLIST_ITEMS) {
@@ -407,7 +407,7 @@ function fillChecks(row: Spec, asOf: string) {
     if (!mc) checks.wa_fatigue = "N/A";
     if (mc) checks.fitness_to_drive = "YES";
     for (const key of formsFor(row)) checks[key] = "YES";
-    if (row.dashboard === "Hamptons") checks.client_site_access_approval = null;
+    if (row.dashboard === "Client D") checks.client_site_access_approval = null;
   }
 
   let dotCheckedOn: string | null = null;
@@ -530,7 +530,7 @@ export function buildWorkspace(asOf = perthToday()): SampleWorkspace {
         declarationConfirmed: true,
         syncStatus: "Active - Mobilisation",
         archiveReason: null,
-        tallyUrl: `https://tally.so/r/sample-reference-check?ref=${refN}`,
+        tallyUrl: `https://example.com/forms/sample-reference-check?ref=${refN}`,
       });
       refN += 1;
     }
@@ -558,7 +558,7 @@ export function buildWorkspace(asOf = perthToday()): SampleWorkspace {
       declarationConfirmed: !blankSync,
       syncStatus: archived ? "Archived - Not on Mobilisation" : blankSync ? "" : "Active - Mobilisation",
       archiveReason: archived ? "Not on an open mobilisation" : null,
-      tallyUrl: blankSync ? null : `https://tally.so/r/sample-reference-check?ref=${refN}`,
+      tallyUrl: blankSync ? null : `https://example.com/forms/sample-reference-check?ref=${refN}`,
     });
     refN += 1;
   }
@@ -568,7 +568,7 @@ export function buildWorkspace(asOf = perthToday()): SampleWorkspace {
     .sort((a, b) => a.score.redCount - b.score.redCount)
     .slice(0, 6);
   const mcDriver: SampleForm[] = mcTargets.map((row, index) =>
-    formRow(mcId(index + 1), row, asOf, "https://tally.so/r/sample-mc-driver"),
+    formRow(mcId(index + 1), row, asOf, "https://example.com/forms/sample-mc-driver"),
   );
   for (let extra = 0; extra < 5; extra += 1) {
     mcDriver.push(
@@ -576,7 +576,7 @@ export function buildWorkspace(asOf = perthToday()): SampleWorkspace {
         mcId(7 + extra),
         extra,
         asOf,
-        "https://tally.so/r/sample-mc-driver",
+        "https://example.com/forms/sample-mc-driver",
         true,
       ),
     );
@@ -587,7 +587,7 @@ export function buildWorkspace(asOf = perthToday()): SampleWorkspace {
     .sort((a, b) => a.score.redCount - b.score.redCount)
     .slice(0, 12);
   const allRole: SampleForm[] = allTargets.map((row, index) =>
-    formRow(allRoleId(index + 1), row, asOf, "https://tally.so/r/sample-all-role"),
+    formRow(allRoleId(index + 1), row, asOf, "https://example.com/forms/sample-all-role"),
   );
   for (let extra = 0; extra < 5; extra += 1) {
     allRole.push(
@@ -595,7 +595,7 @@ export function buildWorkspace(asOf = perthToday()): SampleWorkspace {
         allRoleId(13 + extra),
         extra,
         asOf,
-        "https://tally.so/r/sample-all-role",
+        "https://example.com/forms/sample-all-role",
         false,
       ),
     );
@@ -605,8 +605,8 @@ export function buildWorkspace(asOf = perthToday()): SampleWorkspace {
     asOf,
     tenant: {
       id: TENANT_ID,
-      name: "NUCREW",
-      slug: "nucrew",
+      name: "Demo Company",
+      slug: "demo",
       packDestinationEmail: PACK_DESTINATION_EMAIL,
     },
     candidates,

@@ -2,14 +2,13 @@
  * Checklist catalog for one mobilisation.
  *
  * Column keys match candidates.* in supabase/migrations.
- * Rules reproduce the Softr / Airtable formulas:
- * - QUBE (client contains "qube", or client dashboard is "QUBE Bulk") tracks 8 items.
- *   Everything else on a QUBE line is N/A and does not affect the score.
+ * Rules reproduce the mobilisation checklist formulas:
+ * - Client A tracks 8 items. Everything else on a Client A line is N/A.
  * - Otherwise the denominator starts at 26.
  *   WA Fatigue is included only for MC-driver roles.
- *   Client Site Access Approval is dropped for Hamptons.
- *   Each client site form counts only when it has a value, except Saltbush blanks
- *   count as NO, and the NSR medical questionnaire counts for every Hamptons line.
+ *   Client Site Access Approval is dropped for Client D.
+ *   Each client site form counts only when it has a value, except Client C blanks
+ *   count as NO, and one medical questionnaire counts for every Client D line.
  * - MC-driver roles match: a standalone "mc", "road train", "side tipper", or "water cart".
  *   The MC-only lines are WA Fatigue, Fitness to Drive, and the licence (labelled MC licence).
  * - DOT Check counts as YES only when the check date is within the last 30 days.
@@ -35,7 +34,7 @@ export type ChecklistItem = {
   section: SectionId;
   sort: number;
   rule: ItemRule;
-  /** One of the 8 items QUBE actually tracks. */
+  /** One of the 8 items Client A tracks. */
   qube: boolean;
   /** Label used on MC-driver roles. */
   mcLabel?: string;
@@ -67,7 +66,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
   item("registration_form", "Registration Form", 1, 10, "core", true),
   item("letter_of_offer", "Letter of Offer", 1, 20, "core"),
   item("employment_contract", "Employment Contract", 1, 30, "core"),
-  item("astute_payroll", "Astute Payroll", 1, 40, "core"),
+  item("astute_payroll", "Payroll", 1, 40, "core"),
   item("atd", "ATD", 1, 50, "core"),
   item("whs_handbook", "WHS Handbook", 1, 60, "core"),
 
@@ -77,89 +76,89 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
   item("site_specific_forms", "Site-specific forms", 3, 10, "core"),
   item("site_inductions", "Site Inductions", 3, 20, "core"),
   item("client_site_access_approval", "Client Site Access Approval", 3, 30, "hampton_skip"),
-  item("mlg_ced", "MLG CED", 3, 40, "site_optional"),
-  item("mlg_online_inductions", "MLG Online Inductions", 3, 50, "site_optional"),
+  item("mlg_ced", "Site form 01", 3, 40, "site_optional"),
+  item("mlg_online_inductions", "Site form 02", 3, 50, "site_optional"),
   item(
     "evolution_health_declaration",
-    "Evolution Health Declaration (MGO_OHS_FRM_0014 v3.1)",
+    "Site form 03",
     3,
     60,
     "site_optional",
   ),
   item(
     "gold_fields_health_declaration",
-    "Gold Fields Health Declaration (GFA-SUS-FM144 v2.0)",
+    "Site form 04",
     3,
     70,
     "site_optional",
   ),
-  item("gold_fields_site_access", "Gold Fields Site Access Forms", 3, 80, "site_optional"),
+  item("gold_fields_site_access", "Site form 05", 3, 80, "site_optional"),
   item(
     "norton_induction",
-    "Norton Induction Request Form (NGF-WHS-TRG-FRM-079_2)",
+    "Site form 06",
     3,
     90,
     "site_optional",
   ),
-  item("norton_medical_declaration", "Norton Medical Declaration", 3, 100, "display_only"),
-  item("westgold_fm015", "Westgold FM015 Site Access Request", 3, 110, "site_optional"),
+  item("norton_medical_declaration", "Site form 07", 3, 100, "display_only"),
+  item("westgold_fm015", "Site form 08", 3, 110, "site_optional"),
   item(
     "westgold_fm143",
-    "Westgold FM143 Third Party Consent to Disclose NPC Information",
+    "Site form 09",
     3,
     120,
     "site_optional",
   ),
-  item("wapol_e18", "WAPOL E18 Release of Information Consent Form", 3, 130, "site_optional"),
+  item("wapol_e18", "Site form 10", 3, 130, "site_optional"),
   item(
     "hamptons_contractor_details",
-    "Hamptons Contractor Details Form (HR-013 v2)",
+    "Site form 11",
     3,
     140,
     "site_optional",
   ),
-  item("hamptons_genesis", "Hamptons Genesis Contractor Form", 3, 150, "site_optional"),
+  item("hamptons_genesis", "Site form 12", 3, 150, "site_optional"),
   item(
     "nsr_cdo",
-    "NSR CDO Site Entry and Induction Request Form",
+    "Site form 13",
     3,
     160,
     "site_optional",
   ),
   item(
     "nsr_declaration_pending_npc",
-    "NSR Declaration Pending Police Clearance",
+    "Site form 14",
     3,
     170,
     "site_optional",
   ),
   item(
     "nsr_ohs001b",
-    "NSR OHS001B Prescribed and OTC Medication Declaration",
+    "Site form 15",
     3,
     180,
     "site_optional",
   ),
   item(
     "nsr_site_access_medical",
-    "NSR Site Access Personal Medical Details",
+    "Site form 16",
     3,
     190,
     "site_optional",
   ),
-  item("nsr_medical_questionnaire", "NSR Medical Questionnaire", 3, 200, "hampton_or_set"),
-  item("sigm_site_access", "SIGM Site Access Notification Form", 3, 210, "site_optional"),
+  item("nsr_medical_questionnaire", "Site form 17", 3, 200, "hampton_or_set"),
+  item("sigm_site_access", "Site form 18", 3, 210, "site_optional"),
   item(
     "sigm_visitors",
-    "SIGM Visitors and Short-term Access Induction Assessment",
+    "Site form 19",
     3,
     220,
     "site_optional",
   ),
   item("fm077", "FM077 Travel and Accommodation Request", 3, 230, "site_optional"),
   item("fm022", "FM022 Stat Dec Pending NPC", 3, 240, "site_optional"),
-  item("gra_ohs_fm097", "GRA-OHS-FM097 GSM Health Declaration", 3, 250, "site_optional"),
-  item("sig_esd_fm111", "SIG-ESD-FM111 Visitors Site Access Form", 3, 260, "site_optional"),
+  item("gra_ohs_fm097", "Site form 20", 3, 250, "site_optional"),
+  item("sig_esd_fm111", "Site form 21", 3, 260, "site_optional"),
   item(
     "empl_adm_frm_001",
     "EMPL_ADM_FRM_001 Site Entry and Travel Request",
@@ -212,7 +211,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
   ),
   item(
     "mrl_medical_declaration",
-    "MRL-SAF-FRM-0126_01 Contractor Labour Hire Medical Declaration",
+    "Site form 22",
     3,
     410,
     "site_optional",
@@ -227,14 +226,14 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
   item("inx_company_change", "INX Company Change Form", 3, 430, "display_only"),
   item(
     "sb_hr_form_004",
-    "SB-HR-FORM-004 SBC Contractor Employee Details",
+    "Site form 31",
     3,
     440,
     "saltbush",
   ),
   item(
     "sb_hr_form_001",
-    "SB-HR-FORM-001 Personal Health Declaration",
+    "Site form 32",
     3,
     450,
     "saltbush",
@@ -242,33 +241,33 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
   item("statutory_declaration_wa", "Statutory Declaration (WA)", 3, 460, "saltbush"),
   item(
     "bcn_adm_frm_1203",
-    "BCN-ADM-FRM-1203 Jaurdi Site Access Form",
+    "Site form 23",
     3,
     470,
     "saltbush",
   ),
-  item("bcn_whs_frm_0015", "BCN-WHS-FRM-0015 Medical Declaration", 3, 480, "saltbush"),
+  item("bcn_whs_frm_0015", "Site form 24", 3, 480, "saltbush"),
   item(
     "frm_s_vau_co_45",
-    "FRM-S-VAU-CO-45 Site Entry Form (GMD Update)",
+    "Site form 33",
     3,
     490,
     "saltbush",
   ),
   item(
     "winyama_onboarding",
-    "Winyama Employee Onboarding Form (C00-PS-00-400-1000X)",
+    "Site form 25",
     3,
     500,
     "site_optional",
   ),
-  item("jws_medical_declaration", "JWS Medical Declaration Form", 3, 510, "site_optional"),
-  item("jws_myleave", "JWS MyLeave Registration Form", 3, 520, "site_optional"),
-  item("jws_new_staff", "JWS New Staff Employment Details", 3, 530, "site_optional"),
-  item("jws_uniform", "JWS New Starter Uniform Order Form", 3, 540, "site_optional"),
+  item("jws_medical_declaration", "Site form 26", 3, 510, "site_optional"),
+  item("jws_myleave", "Site form 27", 3, 520, "site_optional"),
+  item("jws_new_staff", "Site form 28", 3, 530, "site_optional"),
+  item("jws_uniform", "Site form 29", 3, 540, "site_optional"),
   item(
     "mlg_labour_hire_table",
-    "MLG Labour Hire Information Table",
+    "Site form 30",
     3,
     550,
     "display_only",

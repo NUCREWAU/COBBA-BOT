@@ -1,21 +1,28 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { LogoLockup } from "@/components/brand/logo";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { SignInForm } from "./sign-in-form";
+import { MarketingShell } from "@/components/marketing/site-chrome";
+
+export const metadata: Metadata = {
+  title: "Log in | Cobba Bot",
+  description: "Customer log in for Cobba Bot. Staff sign-in with two-factor arrives in the next release.",
+};
 
 export default function SignInPage() {
   return (
-    <main className="app-shell" style={{ display: "grid", placeItems: "center", padding: 24 }}>
-      <div className="panel" style={{ width: "min(480px, 100%)" }}>
-        <Link href="/" aria-label="COBBA BOT home"><LogoLockup size={42} /></Link>
-        <h1 style={{ margin: "22px 0 8px", fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontWeight: 400, fontSize: 40 }}>
-          Log <span className="accent">in</span>
+    <MarketingShell>
+      <main className="m-wrap" style={{ paddingTop: 48, paddingBottom: 120, maxWidth: 760 }}>
+        <p className="m-kicker">Log in</p>
+        <h1 className="m-h2">
+          Accounts open <span className="m-accent">next</span>
         </h1>
-        <Suspense fallback={<p>Loading sign-in…</p>}>
-          <SignInForm configured={isSupabaseConfigured()} />
-        </Suspense>
-      </div>
-    </main>
+        <p className="m-lede">
+          Staff log in, with a required second factor, is the next build. This page is the doorway. It does not take a password yet.
+        </p>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 28 }}>
+          <Link href="/start-trial" className="m-trial">Start 7-day trial →</Link>
+          <Link href="/book-demo" style={{ color: "#FFFFFF", textDecoration: "none", padding: "13px 18px", borderRadius: 999, border: "1px solid rgba(255,255,255,.25)" }}>Book a demo</Link>
+        </div>
+      </main>
+    </MarketingShell>
   );
 }

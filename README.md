@@ -2,7 +2,7 @@
 
 Mobilisation tracker for labour-hire firms. This repository is the foundation: marketing home, sign-in, a 33-candidate board, checklist scoring, and the database the live workspace will use.
 
-No real candidate data belongs in this repo. The people in `src/lib/sample/workspace.ts` and `supabase/seed.sql` are invented. The seed tenant inbox is `nate@nucrew.com.au`.
+No real candidate data belongs in this repo. The people in `src/lib/sample/workspace.ts` and `supabase/seed.sql` are invented. Demo clients are Client A, Client B and so on. The sample pack inbox is `hello@cobbabot.com.au`.
 
 ## Run it without Supabase
 
@@ -19,7 +19,7 @@ With the placeholders in `.env.example`, `/` is the marketing home and `/app/mob
 1. Create a Supabase project in the Sydney region.
 2. Copy `.env.example` to `.env.local` and fill `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. Apply `supabase/migrations/20261216140000_init.sql`, then `supabase/seed.sql`.
-4. Add a user in Authentication. The `handle_new_user` trigger attaches them to the `nucrew` tenant as staff.
+4. Add a user in Authentication. The `handle_new_user` trigger attaches them to the demo tenant as staff.
 5. Restart the app. `/app` then requires that email and password. There is no second factor in this build.
 
 `npm run generate` rewrites the migration and seed from the checklist catalog and the fictional workspace. `npm test` checks the TypeScript scorer against that SQL on PGlite, including the pack queue.

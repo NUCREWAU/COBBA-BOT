@@ -64,10 +64,10 @@ export function roleFlags(
 ): RoleFlags {
   const name = client.toLowerCase();
   return {
-    qube: name.includes("qube") || clientDashboard === "QUBE Bulk",
-    hampton: name.includes("hampton"),
-    saltbush: name.includes("saltbush"),
-    mlg: name.includes("mlg"),
+    qube: name === "client a" || clientDashboard === "Client A",
+    hampton: name === "client d",
+    saltbush: name === "client c",
+    mlg: name === "client b",
     mc: isMcRole(position),
   };
 }
