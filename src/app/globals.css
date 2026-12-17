@@ -1928,6 +1928,58 @@ textarea {
   color: #9a9a9a;
 }
 
+.mobe-form {
+  display: grid;
+  gap: 18px;
+}
+
+.mobe-form fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+}
+
+.mobe-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.mobe-form input,
+.mobe-form select,
+.mobe-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  font-size: 16px;
+  padding: 12px 14px;
+}
+
+.mobe-check {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mobe-check input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.inline-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
 .track fieldset,
 .desk-form fieldset {
   border: 0;
@@ -1971,8 +2023,19 @@ textarea {
 
 @media (prefers-reduced-motion: reduce) {
   .spin,
-  .live-dot::before {
+  .live-dot::before,
+  .nucrew-icon,
+  .nucrew-sweep {
     animation: none;
+  }
+
+  .nucrew-icon {
+    color: #ffffff;
+    filter: none;
+  }
+
+  .nucrew-sweep {
+    display: none;
   }
 
   .cb-grid,

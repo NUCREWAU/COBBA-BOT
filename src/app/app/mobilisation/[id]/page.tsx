@@ -94,7 +94,7 @@ export default async function MobilisationPage({
   const referenceList = (referenceRows.data ?? []).map((item) => ({
     id: item.id,
     name: refereeName.get(item.referee_id) || "Referee",
-    state: item.submitted_at ? "Returned" : item.held_at ? "Queued until mail is connected" : item.sent_at ? "Emailed" : "Waiting",
+    state: item.submitted_at ? "Returned" : item.held_at ? "Logged. Open the form here" : item.sent_at ? "Emailed" : "Waiting",
     href: item.held_at && !item.submitted_at ? `/reference/${item.token}` : undefined,
   }));
   const candidate = Array.isArray(row.candidates) ? row.candidates[0]?.full_name : row.candidates?.full_name;

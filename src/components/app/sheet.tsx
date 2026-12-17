@@ -118,7 +118,7 @@ export function MobilisationSheet({
       <p className="life-note">Deploy starts the bot from the current checklist. Pause holds it without losing progress. Archive sets it aside and keeps the history.</p>
       {runState === "paused" ? <p className="engine-banner paused">Paused. The bot has stopped. Nothing is deleted, and Deploy picks up from here.</p> : null}
       {runState === "archived" ? <p className="engine-banner archived">Archived. This mobilisation is set aside. The candidate, checklist and files stay here for later.</p> : null}
-      {runState === "running" && !channelsReady ? <p className="engine-banner paused">The bot is deployed. Texts and email send once those keys are connected.</p> : null}
+      {runState === "running" && !channelsReady ? <p className="engine-banner">Text and email are not connected. Each would-be send is on the timeline, and the checklist link on this page keeps the mobilisation moving.</p> : null}
       <p className="life-note">{grokConfigured() ? "Grok writes the texts when it answers. If it does not, Cobba Bot sends the standard line and keeps going." : "Cobba Bot sends the standard line and keeps going. Grok can take over the wording when it is connected."}</p>
       {passNote ? <p className="engine-banner">{passNote}</p> : null}
       {staff && checklistHref ? <p><a href={checklistHref}>Open the candidate checklist</a></p> : null}
@@ -197,7 +197,9 @@ export function MobilisationSheet({
                 ) : null}
                 {staff && item.kind === "contract" ? (
                   <ActionForm action={requestSignature} submit="Send for signing">
-                    <p className="form-note">E-sign stays off until it is connected. Switching it on sends the name, email and note outside Australia.</p>
+                    <input type="hidden" name="mobilisationId" value={mobilisationId} />
+                    <input type="hidden" name="itemId" value={item.id} />
+                    <p className="form-note">E-sign stays off until it is connected. Until then the request is written on the timeline, and a signed file still finishes this item.</p>
                     <label htmlFor={`sign-name-${item.id}`}>Signer name</label>
                     <input id={`sign-name-${item.id}`} name="name" maxLength={120} placeholder="Signer name" />
                     <label htmlFor={`sign-email-${item.id}`}>Signer email</label>

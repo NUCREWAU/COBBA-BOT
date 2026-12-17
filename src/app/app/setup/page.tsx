@@ -93,6 +93,11 @@ export default async function SetupPage() {
           ) : null}
         </div>
         <div>
+          <h2>General form</h2>
+          <p className="form-note">One master form covers the general hire requirements for every client. Site-specific questions stay on each template.</p>
+          <p><Link href="/app/setup/master">Edit the general mobilisation form</Link></p>
+        </div>
+        <div>
           <h2>Document names</h2>
           <p className="form-note">Every upload is renamed with this pattern. Tokens: {"{SURNAME}"} {"{First}"} {"{Document}"} {"{Class}"}.</p>
           <p className="form-note">A licence title picks up the class it can read, for example Drivers Licence (MC).</p>

@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { wouldHaveReference } from "@/lib/engine/copy";
 import { recordEvent } from "@/lib/engine/events";
 import { perthClock } from "@/lib/engine/plan";
 import { safeOrigin } from "@/lib/http/origin";
@@ -73,7 +74,7 @@ async function sendReference(
       tenantId: mob.tenant_id,
       mobilisationId: mob.id,
       kind: "reference",
-      detail: `Reference email for ${name} is queued until mail is connected.`,
+      detail: wouldHaveReference(name),
     });
     return;
   }

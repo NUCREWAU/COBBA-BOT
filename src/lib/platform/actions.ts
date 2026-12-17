@@ -4,12 +4,13 @@ import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { wouldHaveSigning } from "@/lib/engine/copy";
+import { recordEvent } from "@/lib/engine/events";
+import { advanceMobilisation, setMobilisationControl } from "@/lib/engine/run";
 import { safeOrigin } from "@/lib/http/origin";
 import { priceFor, paymentsConfigured } from "@/lib/integrations/billing";
 import { sendEnvelope, signingConfigured } from "@/lib/integrations/sign";
 import { queueEmail } from "./outbox";
-import { advanceMobilisation, setMobilisationControl } from "@/lib/engine/run";
-import { recordEvent } from "@/lib/engine/events";
 import { parseRefereeFields } from "@/lib/references/people";
 import { buildPackZip } from "./pack";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
@@ -370,10 +371,30 @@ export async function savePartnerRequest(_prev: FormState, form: FormData): Prom
 export async function requestSignature(_prev: FormState, form: FormData): Promise<FormState> {
   const session = await requireDesk();
   if (session.profile.role === "candidate") return { message: "This page is for the team." };
+  const mobilisationId = z.string().uuid().safeParse(form.get("mobilisationId"));
   if (!signingConfigured()) {
+    let title = "the contract";
+    const itemId = z.string().uuid().safeParse(form.get("itemId"));
+    if (mobilisationId.success && itemId.success) {
+      const item = await session.supabase
+        .from("mobilisation_items")
+        .select("title")
+        .eq("id", itemId.data)
+        .eq("mobilisation_id", mobilisationId.data)
+        .maybeSingle();
+      if (item.data?.title) title = item.data.title;
+    }
+    if (mobilisationId.success) {
+      await recordEvent(session.supabase, {
+        tenantId: session.profile.tenant_id,
+        mobilisationId: mobilisationId.data,
+        kind: "sent",
+        detail: wouldHaveSigning(title),
+      });
+      revalidatePath(`/app/mobilisation/${mobilisationId.data}`);
+    }
     return {
-      message:
-        "E-sign is not connected. Switching it on sends the name, email and note you type to a service outside Australia.",
+      message: "E-sign is not connected. The request is on the timeline. Upload the signed file to finish this item.",
     };
   }
   const parsed = z

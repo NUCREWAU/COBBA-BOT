@@ -774,6 +774,80 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
+.m-powered {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 4px 48px 28px;
+}
+
+.nucrew-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.nucrew-by {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.nucrew-mark {
+  width: 148px;
+  height: auto;
+  display: block;
+}
+
+.nucrew-icon {
+  color: #ffffff;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nucrew-glow 5.2s ease-in-out infinite;
+}
+
+.nucrew-word {
+  color: #ffffff;
+}
+
+.nucrew-sweep {
+  fill: #f26b1d;
+  opacity: 0;
+  animation: nucrew-sweep 4.4s ease-in-out infinite;
+}
+
+@keyframes nucrew-glow {
+  0%,
+  100% {
+    color: #ffffff;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+
+  50% {
+    color: #f26b1d;
+    filter: drop-shadow(0 0 10px rgba(242, 107, 29, 0.9));
+  }
+}
+
+@keyframes nucrew-sweep {
+  0% {
+    transform: translateX(-36px);
+    opacity: 0;
+  }
+
+  35% {
+    opacity: 0.55;
+  }
+
+  100% {
+    transform: translateX(150px);
+    opacity: 0;
+  }
+}
+
 .m-legal {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -1009,7 +1083,8 @@
   .m-wrap,
   .m-header,
   .m-footer-grid,
-  .m-legal div {
+  .m-legal div,
+  .m-powered {
     padding-left: 20px;
     padding-right: 20px;
   }

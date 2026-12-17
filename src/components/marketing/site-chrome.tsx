@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoLockup } from "@/components/brand/logo";
+import { NucrewMark } from "@/components/brand/nucrew-mark";
 import { site } from "@/lib/site";
 
 export function SiteHeader({ home = false }: { home?: boolean }) {
@@ -93,6 +94,9 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
             <a className="m-fl" href={href("security")}>Security</a>
           </nav>
         </div>
+      </div>
+      <div className="m-powered">
+        <NucrewMark />
       </div>
     </footer>
   );

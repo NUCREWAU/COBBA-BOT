@@ -25,7 +25,7 @@ export default async function PeoplePage() {
           <input id="email" name="email" type="email" maxLength={200} placeholder="Email, optional" />
           <label htmlFor="phone">Mobile</label>
           <input id="phone" name="phone" type="tel" maxLength={40} placeholder="Mobile, optional" />
-          <p className="form-note">Add at least two referees. Cobba Bot emails each one that has an address when you deploy.</p>
+          <p className="form-note">Add at least two referees. On deploy, Cobba Bot emails each one that has an address. If mail is not connected, the request is written on the timeline and the form link stays on the mobilisation.</p>
           <RefereeFields />
         </ActionForm>
         {!people.error && (people.data ?? []).length === 0 ? <p className="empty-state">No one has been added yet.</p> : null}
@@ -37,7 +37,7 @@ export default async function PeoplePage() {
       </div>
       <div>
         <h2 className="desk-title">Deploy a mobilisation</h2>
-        <p className="form-note">Deploy starts the bot immediately. It texts and emails the checklist, then keeps working until you pause or archive it.</p>
+        <p className="form-note">Deploy starts the bot immediately. It texts and emails the checklist when those are connected. Until then each send is written on the timeline, and the checklist link keeps the mobilisation moving.</p>
         {(templates.data ?? []).length === 0 ? (
           <p className="empty-state">
             Add a template first. <Link href="/app/setup">Open setup</Link>

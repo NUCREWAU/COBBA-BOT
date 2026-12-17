@@ -5,12 +5,15 @@ import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import { classFromText } from "../src/lib/documents/class";
 import { renderPdf, splitSides } from "../src/lib/documents/clean";
-import { DEFAULT_SEND, outboundLine } from "../src/lib/engine/copy";
+import { DEFAULT_SEND, outboundLine, wouldHaveChecklist, wouldHavePack, wouldHaveReference, wouldHaveSigning } from "../src/lib/engine/copy";
 import { gatewayChat, grokOutputText, grokRequest, linesFrom } from "../src/lib/engine/grok";
 import { applyNamePattern, packFileName } from "../src/lib/engine/name";
 import { nextRunState, nextStep, perthClock, stepForItem, type BoardItem, type ItemSnapshot } from "../src/lib/engine/plan";
 import { referenceInvite, referenceSlot } from "../src/lib/references/copy";
 import { parseRefereeRows } from "../src/lib/references/people";
+import { candidateSections, masterPlan, readAnswers } from "../src/lib/forms/compose";
+import { answersPdf } from "../src/lib/forms/pdf";
+import { defaultSections } from "../src/lib/forms/master";
 import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
 
 function assert(condition: unknown, message: string) {
@@ -22,6 +25,7 @@ const actions = readFileSync("supabase/migrations/20261217210000_actions.sql", "
 const engine = readFileSync("supabase/migrations/20261218020000_engine.sql", "utf8");
 const clean = readFileSync("supabase/migrations/20261218040000_clean_documents.sql", "utf8");
 const flow = readFileSync("supabase/migrations/20261218050000_flow.sql", "utf8");
+const forms = readFileSync("supabase/migrations/20261218060000_forms.sql", "utf8");
 const db = new PGlite({ extensions: { pgcrypto } });
 
 async function main() {
@@ -117,6 +121,10 @@ assert(
 assert(gatewayChat([{ title: "Licence", kind: "document", step: "send" }], "spacexai/grok-4.20-non-reasoning").model.startsWith("spacexai/grok-"), "the live site asks Grok");
 assert(linesFrom('{"send":"Bring your licence today","nudge":"Still need your licence"}')?.nudge === "Still need your licence", "a Grok reply becomes the text");
 assert(linesFrom("no json here") === null, "a reply that is not JSON is ignored");
+assert(wouldHaveChecklist("General").startsWith("Would have sent the checklist"), "a missing text or email is logged and the flow continues");
+assert(wouldHaveReference("Ada Lee").includes("Ada Lee"), "a missing referee email is logged");
+assert(wouldHavePack("LEE_Ada_Pack.zip", "nate@nucrew.com.au").includes("The pack is stored"), "a missing pack email still stores the pack");
+assert(wouldHaveSigning("Contract").includes("E-sign is not connected"), "a missing e-sign request is logged");
 assert(outboundLine(false, "", DEFAULT_SEND) === DEFAULT_SEND, "a missing Grok reply still sends the standard line");
 assert(outboundLine(true, "Bring your licence", DEFAULT_SEND) === "Bring your licence", "a Grok line is used when Grok answers");
 assert(
@@ -159,6 +167,55 @@ const photo = await sharp({ create: { width: 600, height: 280, channels: 3, back
   .toBuffer();
 assert((await splitSides(photo)).length === 2, "two cards in one photo are split");
 
+const master = defaultSections();
+const masterText = JSON.stringify(master).toLowerCase();
+for (const topic of ["personal", "registration", "address", "emergency", "right_to_work", "tfn", "super", "bank", "licence", "tickets", "references", "medical", "police", "ppe", "availability", "travel", "site_access", "statutory", "consent"]) {
+  assert(master.some((section) => section.key === topic), `the general form includes ${topic}`);
+}
+assert(!/bhp|rio tinto|nucrew|client name/.test(masterText), "the general form has no client names");
+const personal = master.find((section) => section.key === "personal");
+const blankPersonal = personal ? readAnswers(personal, {}, new Set()) : { ok: true as const, empty: false };
+assert(!blankPersonal.ok && blankPersonal.empty, "an empty personal section is still to do");
+const filledPersonal = personal
+  ? readAnswers(personal, { given: "Ada", surname: "Lee", dob: "1990-01-01", mobile: "0400000000", email: "ada@example.com" }, new Set())
+  : { ok: false as const };
+assert(filledPersonal.ok, "a finished personal section is accepted");
+const licence = master.find((section) => section.key === "licence");
+const classed = licence
+  ? readAnswers(licence, { class: "MC", expiry: "2028-01-01", state: "WA" }, new Set(["front"]))
+  : { ok: false as const, classCode: "" };
+assert(classed.ok && classed.classCode === "MC", "a licence keeps the class the candidate typed");
+const registration = master.find((section) => section.key === "registration");
+const blankRegistration = registration ? readAnswers(registration, {}, new Set()) : { ok: true as const, empty: false };
+assert(!blankRegistration.ok, "registration needs a front");
+const filedRegistration = registration ? readAnswers(registration, {}, new Set(["front"])) : { ok: false as const };
+assert(filedRegistration.ok && filedRegistration.fileKeys.includes("front"), "registration files the front");
+const siteAccess = master.find((section) => section.key === "site_access");
+assert(siteAccess?.fields.some((field) => field.kind === "signature"), "site access takes a signature");
+assert(master.some((section) => section.title === "Medical declaration"), "the medical declaration is a master section");
+assert(master.some((section) => section.title === "Statutory declaration"), "the statutory declaration is a master section");
+assert(master.some((section) => section.title === "PPE sizes"), "PPE is a master section");
+assert(master.some((section) => section.title === "Travel"), "travel is a master section");
+const shown = candidateSections({
+  master,
+  refereeCount: 2,
+  items: [
+    { id: "p", title: "Personal details", status: "done", kind: "task", masterKey: "personal", formFields: [], takesFile: true },
+    { id: "d", title: "Drivers licence", status: "queued", kind: "document", masterKey: null, formFields: [], takesFile: true },
+    { id: "s", title: "Site induction", status: "queued", kind: "document", masterKey: null, formFields: [{ key: "gate", label: "Gate", kind: "text", required: true }], takesFile: false },
+  ],
+});
+assert(!shown.some((section) => section.key === "personal"), "a finished section is left off the form");
+assert(!shown.some((section) => section.key === "references"), "referees already on file are left off the form");
+assert(shown.filter((section) => section.key === "licence").length === 1, "a matching template item is not asked twice");
+assert(shown.some((section) => section.title === "Site induction"), "a site question is added to the one form");
+const plan = masterPlan(master, [{ id: "d", title: "Drivers licence", masterKey: null, kind: "document" }]);
+assert(plan.claim.some((row) => row.id === "d" && row.masterKey === "licence" && row.requiresDocument), "an existing licence line is reused");
+assert(!plan.insert.some((row) => row.masterKey === "licence"), "the general licence line is not copied twice");
+assert(plan.insert.some((row) => row.title === "Reference 1" && !row.requiresDocument), "reference lines stay open for the referee");
+const sheet = await answersPdf("Personal details", [{ label: "Surname", value: "Lee" }]);
+assert((await PDFDocument.load(sheet)).getPageCount() === 1, "answers are filed as a PDF");
+
 await db.exec(`
   create extension if not exists pgcrypto;
   create schema if not exists auth;
@@ -200,6 +257,7 @@ await db.exec(actions);
 await db.exec(engine);
 await db.exec(clean);
 await db.exec(flow);
+await db.exec(forms);
 
 const ownerA = "11111111-1111-4111-8111-111111111111";
 const ownerB = "22222222-2222-4222-8222-222222222222";
@@ -324,6 +382,30 @@ try {
   copied = String(error).includes("not allowed");
 }
 assert(copied, "company B cannot start a mobilisation from company A's template");
+
+await asUser(
+  ownerA,
+  `update public.template_items
+   set form_fields = '[{"key":"gate","label":"Gate","kind":"text","required":true}]'::jsonb
+   where template_id = '${template[0]?.id}'`,
+);
+const second = await asUser<{ start_mobilisation: string }>(
+  ownerA,
+  `select public.start_mobilisation('${candidate[0]?.id}', '${template[0]?.id}', current_date)`,
+);
+const copiedFields = await asUser<{ form_fields: { key?: string }[] }>(
+  ownerA,
+  `select form_fields from public.mobilisation_items
+   where mobilisation_id = '${second[0]?.start_mobilisation}' and title = 'Collect a form'`,
+);
+assert(copiedFields[0]?.form_fields?.[0]?.key === "gate", "a site question is copied onto the mobilisation");
+await asUser(
+  ownerA,
+  `insert into public.form_masters (tenant_id, definition)
+   values (public.current_tenant_id(), '{"sections":[]}'::jsonb)`,
+);
+const hiddenMaster = await asUser<{ tenant_id: string }>(ownerB, "select tenant_id from public.form_masters");
+assert(hiddenMaster.length === 0, "company B cannot read company A's general form");
 
 console.log("verify ok");
 }
