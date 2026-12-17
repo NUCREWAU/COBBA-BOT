@@ -5,8 +5,6 @@ import { itemTakesFile } from "@/lib/engine/plan";
 import { advanceMobilisation } from "@/lib/engine/run";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   const gate = await requireApiUser();
   if (gate.response) return gate.response;

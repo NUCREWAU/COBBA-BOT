@@ -1,7 +1,5 @@
 import { submitReference } from "@/lib/references/submit";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
   let form: FormData;

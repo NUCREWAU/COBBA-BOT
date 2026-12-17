@@ -4,8 +4,6 @@ import { itemTakesFile } from "@/lib/engine/plan";
 import { advanceMobilisation } from "@/lib/engine/run";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
   if (token.length < 20 || token.length > 80) {

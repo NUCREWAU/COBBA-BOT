@@ -3,8 +3,6 @@ import { requireApiUser } from "@/lib/auth/guard";
 import { readStored } from "@/lib/documents/save";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 export async function GET(_request: Request, context: { params: Promise<{ id: string; index: string }> }) {
   const gate = await requireApiUser();
   if (gate.response) return gate.response;

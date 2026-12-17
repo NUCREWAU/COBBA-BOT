@@ -2,8 +2,6 @@ import { z } from "zod";
 import { previewPath, readStored } from "@/lib/documents/save";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 export async function GET(request: Request, context: { params: Promise<{ token: string; documentId: string }> }) {
   const { token, documentId } = await context.params;
   if (token.length < 20 || token.length > 80 || !z.string().uuid().safeParse(documentId).success) {

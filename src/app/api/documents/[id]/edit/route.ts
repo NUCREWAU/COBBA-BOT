@@ -3,8 +3,6 @@ import { requireApiUser } from "@/lib/auth/guard";
 import { CleanError, resavePdf } from "@/lib/documents/save";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 const editSchema = z.object({
   rotation: z.number().finite(),
   crop: z.object({

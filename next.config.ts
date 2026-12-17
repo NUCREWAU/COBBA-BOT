@@ -34,7 +34,7 @@ if (process.env.NODE_ENV === "production") {
 }
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["sharp", "mupdf"],
+  serverExternalPackages: ["sharp", "mupdf", "tesseract.js"],
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
