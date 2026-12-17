@@ -8,7 +8,7 @@ import { mailConfigured, sendMail } from "@/lib/integrations/mail";
 import { sendSms, smsConfigured } from "@/lib/integrations/sms";
 import { buildPackZip } from "@/lib/platform/pack";
 import { packFileName, packInbox } from "./name";
-import { nateLines } from "./nate";
+import { nateLines, natePackLine } from "./nate";
 import { nextRunState, nextStep, perthClock, type ItemSnapshot, type RunControl, type Step } from "./plan";
 
 type ItemRow = {
@@ -113,7 +113,7 @@ async function finishPack(supabase: SupabaseClient, mob: MobRow, person: string)
     const mailed = await sendMail({
       to: inbox,
       subject: "Mobilisation pack ready",
-      text: `The mobilisation pack ${fileName} is attached. A copy stays in Sydney.`,
+      text: `${(await natePackLine()) || "The mobilisation pack is attached. A copy stays in Sydney."} File: ${fileName}`,
       attachment: { filename: fileName, content: built.bytes },
     });
     sent = mailed.sent;
@@ -178,9 +178,9 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
   const needsCopy = planned.some((row) => row.step === "send" || row.step === "nudge");
   const lines = needsCopy
     ? await nateLines(planned.map(({ item, step }) => ({ title: item.title, kind: item.kind, step })))
-    : { send: "Cobba Bot here. Your mobilisation checklist is open.", nudge: "Cobba Bot here. Still waiting on your checklist.", usedNate: false };
-  const greet = firstName ? `${lines.send} ${firstName}, open: ${link}` : `${lines.send} ${link}`;
-  const nudgeText = firstName ? `${lines.nudge} ${firstName}, open: ${link}` : `${lines.nudge} ${link}`;
+    : { send: "", nudge: "", usedNate: false };
+  const greet = lines.usedNate ? (firstName ? `${lines.send} ${firstName}, open: ${link}` : `${lines.send} ${link}`) : "";
+  const nudgeText = lines.usedNate ? (firstName ? `${lines.nudge} ${firstName}, open: ${link}` : `${lines.nudge} ${link}`) : "";
 
   const canText = smsConfigured() && Boolean(person?.phone);
   const canMail = mailConfigured() && Boolean(person?.email);
@@ -188,7 +188,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
   const nudgeItems = planned.filter((row) => row.step === "nudge");
 
   let sentOk = false;
-  if (sendItems.length > 0 && link && (canText || canMail)) {
+  if (sendItems.length > 0 && link && lines.usedNate && (canText || canMail)) {
     if (canText && person?.phone) sentOk = (await sendSms(person.phone, greet.slice(0, 600))) || sentOk;
     if (canMail && person?.email) {
       const mailed = await sendMail({
@@ -209,7 +209,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
   }
 
   let nudgeOk = false;
-  if (nudgeItems.length > 0 && link && (canText || canMail)) {
+  if (nudgeItems.length > 0 && link && lines.usedNate && (canText || canMail)) {
     if (canText && person?.phone) nudgeOk = (await sendSms(person.phone, nudgeText.slice(0, 600))) || nudgeOk;
     if (canMail && person?.email) {
       const mailed = await sendMail({

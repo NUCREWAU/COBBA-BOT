@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
-import { grokOutputText, grokRequest } from "../src/lib/engine/grok";
+import { gatewayChat, grokOutputText, grokRequest, linesFrom } from "../src/lib/engine/grok";
 import { packFileName } from "../src/lib/engine/name";
 import { nextRunState, nextStep, perthClock, type ItemSnapshot } from "../src/lib/engine/plan";
 import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
@@ -85,10 +85,13 @@ assert(
 const grokBody = grokRequest([{ title: "Licence", kind: "document", step: "send" }], "grok-4.7");
 assert(grokBody.model === "grok-4.7" && grokBody.store === false, "Grok is called without storing the prompt");
 assert(
-  grokOutputText({ output: [{ content: [{ type: "output_text", text: '{"send":"Hello","nudge":"Again"}' }] }] }) ===
-    '{"send":"Hello","nudge":"Again"}',
+  grokOutputText({ output: [{ content: [{ type: "output_text", text: '{"send":"Hello there","nudge":"Still waiting"}' }] }] }) ===
+    '{"send":"Hello there","nudge":"Still waiting"}',
   "the Grok reply text is read from the response",
 );
+assert(gatewayChat([{ title: "Licence", kind: "document", step: "send" }], "spacexai/grok-4.20-non-reasoning").model.startsWith("spacexai/grok-"), "the live site asks Grok");
+assert(linesFrom('{"send":"Bring your licence today","nudge":"Still need your licence"}')?.nudge === "Still need your licence", "a Grok reply becomes the text");
+assert(linesFrom("no json here") === null, "a reply that is not from Grok is not sent");
 
 await db.exec(`
   create extension if not exists pgcrypto;
