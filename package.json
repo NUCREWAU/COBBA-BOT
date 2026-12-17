@@ -7,8 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx scripts/verify.ts",
-    "generate": "tsx scripts/render-sql.ts"
+    "test": "tsx scripts/verify.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",
@@ -16,6 +15,7 @@
     "@supabase/supabase-js": "^2.120.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.93.0",
     "motion": "^15.0.3",
     "next": "16.5.2",

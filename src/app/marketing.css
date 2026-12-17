@@ -336,6 +336,15 @@
   filter: drop-shadow(0 0 14px rgba(242, 107, 29, 0.7));
 }
 
+.m-logo-slot {
+  display: block;
+  width: 148px;
+  height: 42px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
 .m-why-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

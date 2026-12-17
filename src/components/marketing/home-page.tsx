@@ -35,17 +35,8 @@ const RESEARCH = [
   ["75%+", "of Australian recruiters already use AI.", "https://www.techbusinessnews.com.au/news/artificial-intelligence-ai-already-in-widespread-use-in-australias-recruitment-sector/", "SMARTRECRUITERS AU, 2024 ↗"],
 ];
 
-const PARTNERS = ["DocuSign", "Knight Health", "Twilio", "Redimed", "Kinatico CVCheck", "Sonic HealthPlus", "Checked.com.au"];
-
-const WORKS = [
-  ["DocuSign", "E-signatures"],
-  ["Twilio", "SMS"],
-  ["Kinatico CVCheck", "Police checks"],
-  ["Checked.com.au", "Background checks"],
-  ["Knight Health", "Medicals, D&A"],
-  ["Redimed", "Medicals, D&A"],
-  ["Sonic HealthPlus", "Medicals, D&A"],
-];
+const LOGO_SLOTS = [0, 1, 2, 3, 4, 5];
+const WORKS = ["E-signatures", "SMS", "Police checks", "Background checks", "Medicals, D&A"];
 
 export function HomePage() {
   return (
@@ -74,11 +65,9 @@ export function HomePage() {
         <div className="m-partners">
           <span className="m-partners-label">OFFICIAL PARTNERS</span>
           <div className="m-marquee-mask">
-            <div className="m-marquee" role="list" aria-label="Official partners">
-              {[...PARTNERS, ...PARTNERS].map((name, index) => (
-                <span className="m-plogo" role="listitem" key={`${name}-${index}`}>
-                  {name}
-                </span>
+            <div className="m-marquee" role="list" aria-label="Partner logo slots">
+              {[...LOGO_SLOTS, ...LOGO_SLOTS].map((slot, index) => (
+                <span className="m-logo-slot" role="listitem" key={`${slot}-${index}`} aria-label="Logo slot" />
               ))}
             </div>
           </div>
@@ -289,15 +278,15 @@ export function HomePage() {
             <span style={{ flex: 1, height: 1, background: "rgba(255,255,255,.1)" }} />
           </div>
           <div className="m-works">
-            {WORKS.map(([name, role]) => (
-              <div key={name}>
-                <span className="m-plogo" style={{ opacity: 0.85 }}>{name}</span>
+            {WORKS.map((role) => (
+              <div key={role}>
+                <span className="m-logo-slot" aria-label="Logo slot" />
                 <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(255,255,255,.6)" }}>{role}</span>
               </div>
             ))}
             <div>
-              <span style={{ fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontSize: 18, color: "#FFFFFF" }}>+ Many more coming</span>
-              <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", color: "rgba(255,255,255,.6)" }}>VEVO · DoT · JobAdder · more</span>
+              <span className="m-logo-slot" aria-label="Logo slot" />
+              <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", color: "rgba(255,255,255,.6)" }}>More connections</span>
             </div>
           </div>
         </div>

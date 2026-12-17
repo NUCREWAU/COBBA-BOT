@@ -1,214 +1,211 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { CHECKLIST_ITEMS } from "../src/lib/checklist/catalog";
-import { scoreCandidate, type Checks } from "../src/lib/checklist/score";
-import { buildWorkspace } from "../src/lib/sample/workspace";
-
-const packRoute = readFileSync("src/app/api/mobe-pack/[id]/route.ts", "utf8");
-assert(!/fetch\s*\(/.test(packRoute), "pack route must not call fetch");
-assert(!/nodemailer|resend|sendgrid|smtp/i.test(packRoute), "pack route must not import a mailer");
-assert(packRoute.includes("sent: false"), "pack route reports that nothing was sent");
-
-const asOf = "2026-12-16";
-const workspace = buildWorkspace(asOf);
-
-function tally(values: number[]) {
-  return values.reduce<Record<number, number>>((map, value) => {
-    map[value] = (map[value] ?? 0) + 1;
-    return map;
-  }, {});
-}
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
 
 function assert(condition: unknown, message: string) {
   if (!condition) throw new Error(message);
 }
 
-const reds = workspace.candidates.map((row) => row.score.redCount);
-assert(workspace.candidates.length === 33, "expected 33 candidates");
-assert(workspace.candidates.filter((row) => row.score.ready).length === 7, "expected 7 ready");
-assert(
-  JSON.stringify(tally(reds)) ===
-    JSON.stringify({
-      0: 7,
-      1: 3,
-      2: 3,
-      3: 2,
-      4: 1,
-      6: 5,
-      7: 1,
-      10: 2,
-      13: 1,
-      15: 1,
-      18: 1,
-      19: 1,
-      20: 1,
-      23: 1,
-      24: 2,
-      27: 1,
-    }),
-  `red distribution drifted: ${JSON.stringify(tally(reds))}`,
-);
-assert(
-  workspace.tenant.packDestinationEmail === "hello@cobbabot.com.au",
-  "pack inbox",
-);
-assert(
-  workspace.candidates.every((row) => row.email.endsWith("@example.com")),
-  "candidate emails must stay on example.com",
-);
-assert(
-  workspace.candidates.filter((row) => row.score.qube).every((row) =>
-    CHECKLIST_ITEMS.filter((item) => !item.qube).every(
-      (item) => row.checks[item.key] === "N/A",
-    ),
-  ),
-  "Client A lines keep every non-tracked item as N/A",
-);
+const sql = readFileSync("supabase/migrations/20261217200000_platform.sql", "utf8");
+const actions = readFileSync("supabase/migrations/20261217210000_actions.sql", "utf8");
+const db = new PGlite({ extensions: { pgcrypto } });
 
-const eden = workspace.candidates.find((row) => row.fullName === "Eden Cho");
-assert(eden?.checks.dot_check === "YES" && eden.score.lines.find((line) => line.key === "dot_check")?.red, "stale DOT counts as NO");
+async function main() {
+const sample = boardFromItems([
+  {
+    id: "1",
+    section_label: "Before start",
+    section_order: 0,
+    item_order: 0,
+    title: "First",
+    actor: "bot",
+    requires_document: false,
+    kind: "task",
+    status: "done",
+    note: null,
+  },
+  {
+    id: "2",
+    section_label: "Before start",
+    section_order: 0,
+    item_order: 1,
+    title: "Second",
+    actor: "person",
+    requires_document: false,
+    kind: "task",
+    status: "queued",
+    note: null,
+  },
+]);
+assert(sample.percent === 50, "a half-finished checklist is 50 percent");
+assert(sample.active?.id === "2", "the working row is the first item that is not done");
+assert(sample.active !== null && rowLabel(sample.active, "2") === "Working", "the active row reads Working");
 
-function synthetic(
-  client: string,
-  dashboard: string,
-  position: string,
-  checks: Checks,
-  dotCheckedOn?: string | null,
-) {
-  return scoreCandidate({
-    client,
-    clientDashboard: dashboard,
-    position,
-    checks,
-    dotCheckedOn,
-    asOf,
+await db.exec(`
+  create extension if not exists pgcrypto;
+  create schema if not exists auth;
+  create table if not exists auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text,
+    raw_user_meta_data jsonb not null default '{}'::jsonb
+  );
+  create or replace function auth.uid()
+  returns uuid
+  language sql
+  stable
+  as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  create schema if not exists storage;
+  create table if not exists storage.buckets (
+    id text primary key,
+    name text,
+    public boolean
+  );
+  create table if not exists storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text,
+    name text,
+    owner uuid
+  );
+  create or replace function storage.foldername(name text)
+  returns text[]
+  language sql
+  immutable
+  as $$
+    select string_to_array(name, '/')
+  $$;
+`);
+
+await db.exec(sql);
+await db.exec(actions);
+
+const ownerA = "11111111-1111-4111-8111-111111111111";
+const ownerB = "22222222-2222-4222-8222-222222222222";
+
+await db.exec(`
+  insert into auth.users (id, email, raw_user_meta_data)
+  values
+    ('${ownerA}', 'a@example.com', '{"company":"Company A","full_name":"Ada"}'::jsonb),
+    ('${ownerB}', 'b@example.com', '{"company":"Company B","full_name":"Bea"}'::jsonb);
+`);
+
+async function asUser<T>(userId: string, query: string): Promise<T[]> {
+  return db.transaction(async (tx) => {
+    await tx.exec(`select set_config('request.jwt.claim.sub', '${userId}', true)`);
+    await tx.exec("set local role authenticated");
+    const result = await tx.query<T>(query);
+    return result.rows;
   });
 }
 
-const saltbushBlank = synthetic("Client C", "Client C", "Dump Truck Operator", {});
-assert(saltbushBlank.redCount === 6, `saltbush blank red ${saltbushBlank.redCount}`);
-
-const hamptonBlank = synthetic("Client D", "Client D", "Loader Operator", {});
-assert(
-  hamptonBlank.lines.find((line) => line.key === "nsr_medical_questionnaire")?.red,
-  "hampton blank NSR medical is red",
+const inserted = await asUser<{ id: string }>(
+  ownerA,
+  `insert into public.clients (tenant_id, name)
+   values (public.current_tenant_id(), 'Placeholder')
+   returning id`,
 );
-assert(
-  !hamptonBlank.lines.find((line) => line.key === "client_site_access_approval")?.inTarget,
-  "hampton drops client site access",
+assert(inserted.length === 1, "owner A can add a client in their own company");
+
+const seenByB = await asUser<{ id: string }>(ownerB, "select id from public.clients");
+assert(seenByB.length === 0, "company B cannot read company A's clients");
+
+const seenByA = await asUser<{ name: string }>(ownerA, "select name from public.clients");
+assert(seenByA.length === 1 && seenByA[0]?.name === "Placeholder", "company A still sees its own client");
+
+const stolen = await asUser<{ id: string }>(
+  ownerB,
+  `update public.clients set name = 'Taken' where id = '${inserted[0]?.id}' returning id`,
 );
+assert(stolen.length === 0, "company B cannot update company A's client");
 
-const nonMcFatigue = synthetic("Client B", "Client B", "Dump Truck Operator", {
-  wa_fatigue: "NO",
-});
-assert(!nonMcFatigue.lines.find((line) => line.key === "wa_fatigue")?.red, "WA fatigue is MC only");
+const audits = await asUser<{ entity: string }>(
+  ownerA,
+  "select entity from public.audit_log where action = 'insert' and entity = 'clients'",
+);
+assert(audits.length === 1, "adding a client writes an audit row");
 
-const mcFatigue = synthetic("Client B", "Client B", "Water Cart Operator", {
-  wa_fatigue: "NO",
-  fitness_to_drive: "NO",
-});
-assert(mcFatigue.mc, "water cart is an MC role");
-assert(mcFatigue.lines.find((line) => line.key === "wa_fatigue")?.red, "MC fatigue NO is red");
-assert(mcFatigue.lines.find((line) => line.key === "fitness_to_drive")?.red, "MC fitness NO is red");
-assert(mcFatigue.lines.find((line) => line.key === "drivers_licence")?.label === "MC licence", "MC licence label");
+const auditsForB = await asUser<{ id: string }>(
+  ownerB,
+  "select id from public.audit_log where entity = 'clients'",
+);
+assert(auditsForB.length === 0, "company B cannot read company A's audit log");
 
-const freshDot = synthetic("Client B", "Client B", "Dump Truck Operator", { dot_check: "YES" }, "2026-12-01");
-assert(!freshDot.lines.find((line) => line.key === "dot_check")?.red, "DOT inside 30 days stays YES");
-const oldDot = synthetic("Client B", "Client B", "Dump Truck Operator", { dot_check: "YES" }, "2026-11-01");
-assert(oldDot.lines.find((line) => line.key === "dot_check")?.red, "DOT older than 30 days is NO");
-
-async function main() {
-const db = new PGlite();
-await db.exec(`
-  create schema if not exists auth;
-  create table if not exists auth.users (
-    id uuid primary key,
-    email text,
-    raw_user_meta_data jsonb
-  );
-  create or replace function auth.uid() returns uuid
-  language sql stable as $$ select null::uuid $$;
-`);
-await db.exec(readFileSync("supabase/migrations/20261216140000_init.sql", "utf8"));
-await db.exec(readFileSync("supabase/seed.sql", "utf8"));
-await db.exec(`
-  create or replace function public.perth_today()
-  returns date language sql stable as $$ select date '2026-12-16' $$;
-`);
-
-const scored = await db.query<{
-  full_name: string;
-  red_count: number;
-  yellow_count: number;
-  ready_target: number;
-  pct_complete: string;
-  ready: boolean;
-  ready_label: string;
-  red_list: string;
-  mobe_checklist: string;
-  last_call_flag: string;
-}>(`
-  select full_name, red_count, yellow_count, ready_target, pct_complete::text,
-         ready, ready_label, red_list, mobe_checklist, last_call_flag
-  from candidate_mobilisation
-`);
-
-assert(scored.rows.length === 33, `sql rows ${scored.rows.length}`);
-for (const row of scored.rows) {
-  const sample = workspace.candidates.find((candidate) => candidate.fullName === row.full_name);
-  if (!sample) throw new Error(`missing ${row.full_name}`);
-  assert(row.red_count === sample.score.redCount, `${row.full_name} red ${row.red_count} != ${sample.score.redCount}`);
-  assert(row.yellow_count === sample.score.yellowCount, `${row.full_name} yellow ${row.yellow_count} != ${sample.score.yellowCount}`);
-  assert(row.ready_target === sample.score.readyTarget, `${row.full_name} target ${row.ready_target} != ${sample.score.readyTarget}`);
-  assert(row.ready === sample.score.ready, `${row.full_name} ready mismatch`);
-  assert(row.ready_label === sample.score.readyLabel, `${row.full_name} label`);
-  assert(row.red_list === sample.score.redList, `${row.full_name} red list\nSQL ${row.red_list}\nTS  ${sample.score.redList}`);
-  assert(row.mobe_checklist === sample.score.mobeChecklist, `${row.full_name} checklist mismatch`);
-  const pct = Number(row.pct_complete);
-  assert(Math.abs(pct - sample.score.pctComplete) < 1e-9, `${row.full_name} pct ${pct} != ${sample.score.pctComplete}`);
-  assert(row.last_call_flag === sample.lastCallFlag, `${row.full_name} call ${row.last_call_flag} != ${sample.lastCallFlag}`);
+let blocked = false;
+try {
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+  await asUser(ownerA, "select public.register_login_attempt('a@example.com')");
+} catch (error) {
+  blocked = String(error).includes("rate limited");
 }
+assert(blocked, "login attempts are rate limited");
 
-const pack = await db.query<{ pack_destination_email: string }>(
-  "select pack_destination_email from tenants",
-);
-assert(pack.rows[0]?.pack_destination_email === "hello@cobbabot.com.au", "seed pack email");
+const people = await db.query<{ n: number }>("select count(*)::int as n from public.candidates");
+assert(people.rows[0]?.n === 0, "the database starts with no candidates");
 
-const before = await db.query<{ n: string }>("select count(*)::text as n from pack_send_log");
-assert(before.rows[0]?.n === "0", "seed must not queue a pack");
+const clientId = inserted[0]?.id;
+const site = await asUser<{ id: string }>(
+  ownerA,
+  `insert into public.sites (tenant_id, client_id, name)
+   values (public.current_tenant_id(), '${clientId}', 'Site')
+   returning id`,
+);
+const role = await asUser<{ id: string }>(
+  ownerA,
+  `insert into public.roles (tenant_id, name)
+   values (public.current_tenant_id(), 'Operator')
+   returning id`,
+);
+const template = await asUser<{ id: string }>(
+  ownerA,
+  `insert into public.templates (tenant_id, client_id, site_id, role_id, name)
+   values (public.current_tenant_id(), '${clientId}', '${site[0]?.id}', '${role[0]?.id}', 'Blank template')
+   returning id`,
+);
+await asUser(
+  ownerA,
+  `insert into public.template_items
+     (tenant_id, template_id, section_label, section_order, item_order, title, actor, kind)
+   values
+     (public.current_tenant_id(), '${template[0]?.id}', 'Before start', 0, 0, 'Collect a form', 'bot', 'task')`,
+);
+const candidate = await asUser<{ id: string }>(
+  ownerA,
+  `insert into public.candidates (tenant_id, full_name)
+   values (public.current_tenant_id(), 'Example Person')
+   returning id`,
+);
+const started = await asUser<{ start_mobilisation: string }>(
+  ownerA,
+  `select public.start_mobilisation('${candidate[0]?.id}', '${template[0]?.id}', current_date)`,
+);
+assert(Boolean(started[0]?.start_mobilisation), "a company can start a mobilisation from its own template");
 
-const felix = workspace.candidates.find((row) => row.fullName === "Felix Adeyemi");
-const harper = workspace.candidates.find((row) => row.fullName === "Harper Quinn");
-if (!felix || !harper) throw new Error("missing flip candidates");
-const sets = CHECKLIST_ITEMS.map((item) => {
-  const value = harper.checks[item.key];
-  return `${item.key} = ${value == null ? "null" : `'${value}'`}`;
-}).join(", ");
-await db.query(
-  `update candidates set ${sets}, dot_checked_on = $1, pack_sent_at = null where full_name = 'Felix Adeyemi'`,
-  [harper.dotCheckedOn],
-);
-const queued = await db.query<{ status: string; destination_email: string; detail: string }>(
-  `select status, destination_email, detail
-   from pack_send_log l
-   join candidates c on c.id = l.candidate_id
-   where c.full_name = 'Felix Adeyemi'`,
-);
-assert(queued.rows.length === 1, `expected one queue row, got ${queued.rows.length}`);
-assert(queued.rows[0]?.status === "queued", "status queued");
-assert(queued.rows[0]?.destination_email === "hello@cobbabot.com.au", "queue destination");
-assert(!queued.rows[0]?.detail.toLowerCase().includes("sent to"), "log must not claim an email was sent");
+const hidden = await asUser<{ id: string }>(ownerB, "select id from public.mobilisations");
+assert(hidden.length === 0, "company B cannot read company A's mobilisation");
+const hiddenItems = await asUser<{ id: string }>(ownerB, "select id from public.mobilisation_items");
+assert(hiddenItems.length === 0, "company B cannot read company A's checklist");
 
-await db.query(`update candidates set site = site where full_name = 'Felix Adeyemi'`);
-const still = await db.query<{ n: string }>(
-  `select count(*)::text as n from pack_send_log l
-   join candidates c on c.id = l.candidate_id
-   where c.full_name = 'Felix Adeyemi'`,
-);
-assert(still.rows[0]?.n === "1", "trigger is guarded to one queue row");
+let copied = false;
+try {
+  await asUser(
+    ownerB,
+    `select public.start_mobilisation('${candidate[0]?.id}', '${template[0]?.id}', current_date)`,
+  );
+} catch (error) {
+  copied = String(error).includes("not allowed");
+}
+assert(copied, "company B cannot start a mobilisation from company A's template");
 
 console.log("verify ok");
-await db.close();
 }
 
 main().catch((error) => {

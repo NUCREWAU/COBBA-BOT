@@ -2,11 +2,9 @@
 
 The product name is always COBBA BOT. Public pages never name a customer and never mention a form vendor.
 
-Stack: Next.js App Router, TypeScript, Tailwind CSS v4, shadcn/ui, Motion, lucide-react, Supabase via `@supabase/ssr`. Functions are pinned to `syd1`. Checklist rules live in `src/lib/checklist` and are mirrored by `scripts/render-sql.ts`. Change the catalog, then run `npm run generate` and `npm test`.
+Stack: Next.js App Router, TypeScript, Tailwind CSS v4, Supabase via `@supabase/ssr`. Functions are pinned to `syd1`. The database starts empty. Companies add their own templates in the app. Do not seed clients, people, checklists or partner logos.
 
-Never commit real candidate names, phones, emails, documents, or CSV exports. Sample people stay fictional. Do not send email from the Mobe Pack stub.
-
-Auth is email and password. Do not add a second factor unless the product decision changes. When Supabase env is missing or still the example placeholder, `/app` renders the sample workspace and the proxy does not redirect.
+Never commit real candidate names, phones, emails, documents, or secrets. Team accounts require an authenticator. When Supabase env is missing, `/app` says the database is not connected. It does not show sample people.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -1,0 +1,52 @@
+export type ChecklistItem = {
+  id: string;
+  section_label: string;
+  section_order: number;
+  item_order: number;
+  title: string;
+  actor: string;
+  requires_document: boolean;
+  kind: string;
+  status: string;
+  note: string | null;
+};
+
+export function percentFromStatuses(statuses: string[]) {
+  if (statuses.length === 0) return 0;
+  const done = statuses.filter((status) => status === "done").length;
+  return Math.round((done / statuses.length) * 100);
+}
+
+export function boardFromItems(items: ChecklistItem[]) {
+  const ordered = [...items].sort(
+    (a, b) => a.section_order - b.section_order || a.item_order - b.item_order || a.title.localeCompare(b.title),
+  );
+  const total = ordered.length;
+  const done = ordered.filter((item) => item.status === "done").length;
+  const active = ordered.find((item) => item.status !== "done") ?? null;
+  const needsYou = ordered.filter((item) => item.status === "needs_you");
+  const groups: { label: string; order: number; items: ChecklistItem[] }[] = [];
+  for (const item of ordered) {
+    const last = groups[groups.length - 1];
+    if (!last || last.order !== item.section_order || last.label !== item.section_label) {
+      groups.push({ label: item.section_label, order: item.section_order, items: [item] });
+    } else {
+      last.items.push(item);
+    }
+  }
+  return {
+    total,
+    done,
+    percent: percentFromStatuses(ordered.map((item) => item.status)),
+    active,
+    needsYou,
+    groups,
+  };
+}
+
+export function rowLabel(item: ChecklistItem, activeId: string | null) {
+  if (item.status === "done") return "Done";
+  if (item.id === activeId) return "Working";
+  if (item.status === "needs_you") return "Needs you";
+  return "Queued";
+}

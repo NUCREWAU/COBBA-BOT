@@ -2,9 +2,11 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { isSupabaseConfigured } from "./config";
 
 export async function createClient() {
+  await connection();
   if (!isSupabaseConfigured()) {
     throw new Error("Supabase is not configured.");
   }

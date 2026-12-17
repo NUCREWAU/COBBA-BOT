@@ -1,27 +1,45 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { LogoLockup } from "@/components/brand/logo";
+import { signOut } from "@/lib/auth/actions";
+import { requireUser } from "@/lib/auth/guard";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export default function AppLayout({ children }: { children: ReactNode }) {
-  const sample = !isSupabaseConfigured();
+export const instant = false;
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  if (!isSupabaseConfigured()) {
+    return (
+      <div className="app-shell">
+        <p className="sample-banner">This copy is not connected to the Sydney database.</p>
+      </div>
+    );
+  }
+  const session = await requireUser();
+  const path = (await headers()).get("x-cobba-path") ?? "";
+  const staff = session.profile.role !== "candidate";
+  const passed = session.verified && session.assurance === "aal2";
+  if (path.startsWith("/app/mfa")) {
+    if (staff && passed) redirect("/app/mobilisation");
+  } else if (staff && !passed) {
+    redirect("/app/mfa");
+  }
   return (
     <div className="app-shell">
       <header className="app-bar">
-        <Link href="/" aria-label="COBBA BOT home">
+        <Link href="/app/mobilisation" aria-label="Cobba Bot workspace">
           <LogoLockup size={40} />
         </Link>
-        <nav style={{ display: "flex", gap: 18, alignItems: "center" }}>
+        <nav className="desk-nav">
           <Link href="/app/mobilisation">Mobilisations</Link>
-          <Link href="/sign-in" style={{ color: "#FFB68A" }}>{sample ? "Preview" : "Account"}</Link>
+          <form action={signOut}>
+            <button className="text-button" type="submit">Log out</button>
+          </form>
         </nav>
       </header>
-      {sample ? (
-        <p className="sample-banner">
-          Sample workspace. Supabase is not configured, so these 33 mobilisations are fictional. Nothing here is a real person.
-        </p>
-      ) : null}
-      {children}
+      <div className="desk">{children}</div>
     </div>
   );
 }
