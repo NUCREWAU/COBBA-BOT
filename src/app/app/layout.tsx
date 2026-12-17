@@ -26,6 +26,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   } else if (staff && !passed) {
     redirect("/app/mfa");
   }
+  const manager = session.profile.role === "owner" || session.profile.role === "admin";
   return (
     <div className="app-shell">
       <header className="app-bar">
@@ -34,6 +35,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </Link>
         <nav className="desk-nav">
           <Link href="/app/mobilisation">Mobilisations</Link>
+          {staff ? <Link href="/app/people">People</Link> : null}
+          {staff ? <Link href="/app/setup">Setup</Link> : null}
+          {manager ? <Link href="/app/team">Team</Link> : null}
           <form action={signOut}>
             <button className="text-button" type="submit">Log out</button>
           </form>

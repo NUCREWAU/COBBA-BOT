@@ -36,6 +36,12 @@ export default async function MobilisationListPage() {
       {!error && rows.length === 0 ? (
         <p className="empty-state">
           No one is in mobilisation yet.
+          {session.profile.role === "candidate" ? null : (
+            <>
+              {" "}
+              <Link href="/app/people">Add a person</Link> after you have a template.
+            </>
+          )}
         </p>
       ) : null}
       <div className="card-grid">

@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ActionForm } from "@/components/app/action-form";
+import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
+import { saveClient, saveRole, saveSite, saveTemplate } from "@/lib/platform/actions";
+
+export const metadata: Metadata = { title: "Setup | Cobba Bot" };
+export const instant = false;
+
+export default async function SetupPage() {
+  const session = await requireDesk();
+  if (session.profile.role === "candidate") return <p className="empty-state">This page is for the team.</p>;
+  const writer = canWriteSetup(session.profile.role);
+  const clients = await session.supabase.from("clients").select("id, name").order("name");
+  const sites = await session.supabase.from("sites").select("id, name, client_id").order("name");
+  const roles = await session.supabase.from("roles").select("id, name").order("name");
+  const templates = await session.supabase.from("templates").select("id, name").order("created_at", { ascending: false });
+  return (
+    <section>
+      <p className="sheet-kicker">Setup</p>
+      <h1 className="desk-title">Clients, sites, roles and templates</h1>
+      {writer ? null : <p className="form-note">You can view the setup. An owner or admin can change it.</p>}
+      <div className="desk-grid">
+        <div>
+          <h2>Clients</h2>
+          {(clients.data ?? []).length === 0 ? <p className="empty-state">No clients yet.</p> : null}
+          <ul className="data-list">{(clients.data ?? []).map((row) => <li key={row.id}>{row.name}</li>)}</ul>
+          {writer ? (
+            <ActionForm action={saveClient} submit="Add client">
+              <label htmlFor="client-name">Client name</label>
+              <input id="client-name" name="name" required maxLength={160} placeholder="Client name" />
+            </ActionForm>
+          ) : null}
+        </div>
+        <div>
+          <h2>Sites</h2>
+          {(sites.data ?? []).length === 0 ? <p className="empty-state">No sites yet.</p> : null}
+          <ul className="data-list">{(sites.data ?? []).map((row) => <li key={row.id}>{row.name}</li>)}</ul>
+          {writer ? (
+            <ActionForm action={saveSite} submit="Add site">
+              <label htmlFor="site-client">Client</label>
+              <select id="site-client" name="clientId" required defaultValue="">
+                <option value="" disabled>Choose a client</option>
+                {(clients.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </select>
+              <label htmlFor="site-name">Site name</label>
+              <input id="site-name" name="name" required maxLength={160} placeholder="Site name" />
+            </ActionForm>
+          ) : null}
+        </div>
+        <div>
+          <h2>Job roles</h2>
+          {(roles.data ?? []).length === 0 ? <p className="empty-state">No job roles yet.</p> : null}
+          <ul className="data-list">{(roles.data ?? []).map((row) => <li key={row.id}>{row.name}</li>)}</ul>
+          {writer ? (
+            <ActionForm action={saveRole} submit="Add job role">
+              <label htmlFor="role-name">Job role</label>
+              <input id="role-name" name="name" required maxLength={160} placeholder="Job role" />
+            </ActionForm>
+          ) : null}
+        </div>
+        <div>
+          <h2>Templates</h2>
+          {(templates.data ?? []).length === 0 ? <p className="empty-state">No templates yet.</p> : null}
+          <ul className="data-list">
+            {(templates.data ?? []).map((row) => (
+              <li key={row.id}><Link href={`/app/setup/${row.id}`}>{row.name}</Link></li>
+            ))}
+          </ul>
+          {writer ? (
+            <ActionForm action={saveTemplate} submit="Add template">
+              <label htmlFor="template-name">Template name</label>
+              <input id="template-name" name="name" required maxLength={160} placeholder="Template name" />
+              <label htmlFor="template-client">Client</label>
+              <select id="template-client" name="clientId" required defaultValue="">
+                <option value="" disabled>Choose a client</option>
+                {(clients.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </select>
+              <label htmlFor="template-site">Site</label>
+              <select id="template-site" name="siteId" required defaultValue="">
+                <option value="" disabled>Choose a site</option>
+                {(sites.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </select>
+              <label htmlFor="template-role">Job role</label>
+              <select id="template-role" name="roleId" required defaultValue="">
+                <option value="" disabled>Choose a job role</option>
+                {(roles.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </select>
+            </ActionForm>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
