@@ -59,6 +59,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
             <li><a href={href("how")}>How it works</a></li>
             <li><a href={href("pricing")}>Pricing</a></li>
             <li><a href={href("security")}>Security</a></li>
+            <li><a href={href("stack")}>Replace your stack</a></li>
             <li><Link href="/book-demo">Book a demo</Link></li>
           </ul>
         </nav>

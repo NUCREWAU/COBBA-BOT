@@ -4,7 +4,7 @@ export async function recordEvent(
   supabase: SupabaseClient,
   input: { tenantId: string; mobilisationId: string; kind: string; detail: string },
 ) {
-  const detail = input.detail.replace(/\s+/g, " ").trim().slice(0, 240);
+  const detail = input.detail.replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").trim().slice(0, 3800);
   if (!detail) return;
   const recent = await supabase
     .from("mobilisation_events")

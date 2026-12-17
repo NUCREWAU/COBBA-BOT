@@ -15,6 +15,8 @@ import { DEFAULT_NUDGE, DEFAULT_SEND, outboundLine, wouldHaveChecklist, wouldHav
 import { packFileName, packInbox } from "./name";
 import { natePackLine, natePass } from "./nate";
 import { attachMasterChecklist } from "@/lib/forms/attach";
+import { contractPreview } from "@/lib/signing/email";
+import { ensureSignRequests } from "@/lib/signing/requests";
 import { activeSection, nextRunState, perthClock, stepForItem, type BoardItem, type ItemSnapshot, type RunControl, type Step } from "./plan";
 
 type ItemRow = {
@@ -31,6 +33,8 @@ type ItemRow = {
   section_label: string;
   section_order: number;
   item_order: number;
+  stage: number;
+  sign_template_id: string | null;
 };
 
 type MobRow = {
@@ -98,6 +102,7 @@ export async function setMobilisationControl(supabase: SupabaseClient, id: strin
     detail: "Mobilisation started.",
   });
   await attachMasterChecklist(supabase, id, mob.tenant_id);
+  await ensureSignRequests(supabase, id);
   await supabase.from("mobilisation_items").update({ status: "in_progress" }).eq("mobilisation_id", id).eq("status", "queued");
   await advanceMobilisation(supabase, id, { force: true });
 }
@@ -197,7 +202,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
   const [itemsResult, personResult] = await Promise.all([
     supabase
       .from("mobilisation_items")
-      .select("id, title, kind, actor, requires_document, status, nudge_count, last_nudged_at, sent_at, viewed_at, section_label, section_order, item_order")
+      .select("id, title, kind, actor, requires_document, status, nudge_count, last_nudged_at, sent_at, viewed_at, section_label, section_order, item_order, stage, sign_template_id")
       .eq("mobilisation_id", id),
     supabase.from("candidates").select("full_name, email, phone").eq("id", mob.candidate_id).maybeSingle(),
   ]);
@@ -221,6 +226,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
         requests.some((row) => row.mobilisation_item_id === item.id && row.status === "result"),
       ),
       sectionOrder: item.section_order,
+      stage: item.stage ?? 2,
     }));
   const started = activeSection(boardOf());
   let planned: { item: ItemRow; step: Step }[] = [];
@@ -267,9 +273,42 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
     const canMail = mailConfigured() && Boolean(person?.email);
     const sendItems = actionable.filter((row) => row.step === "send");
     const nudgeItems = actionable.filter((row) => row.step === "nudge");
+    const signSend = sendItems.length > 0 && sendItems.every((row) => row.item.sign_template_id);
     let sentOk = false;
     let heldSend = false;
-    if (sendItems.length > 0 && link && (canText || canMail)) {
+    if (signSend && link && !person?.email) {
+      heldSend = true;
+      await recordEvent(supabase, {
+        tenantId: mob.tenant_id,
+        mobilisationId: mob.id,
+        kind: "flag",
+        detail: `Needs you: ${sendItems[0]?.item.title ?? "the contract"} has no email for the signing link.`,
+      });
+    } else if (signSend && link && person?.email) {
+      heldSend = true;
+      const preview = contractPreview({
+        to: person.email,
+        first: firstName,
+        role: mob.role_name,
+        client: mob.client_name,
+        documents: sendItems.map((row) => row.item.title),
+        link,
+      });
+      await recordEvent(supabase, {
+        tenantId: mob.tenant_id,
+        mobilisationId: mob.id,
+        kind: "sent",
+        detail: preview.timeline,
+      });
+      await supabase.from("outbox").insert({
+        tenant_id: mob.tenant_id,
+        channel: "email",
+        recipient: preview.to,
+        subject: preview.subject,
+        body: preview.body,
+        status: "queued",
+      });
+    } else if (sendItems.length > 0 && link && (canText || canMail)) {
       if (canText && person?.phone) sentOk = (await sendSms(person.phone, greet.slice(0, 600))) || sentOk;
       if (canMail && person?.email) {
         const mailed = await sendMail({ to: person.email, subject: "Your Cobba Bot checklist", text: greet.slice(0, 600) });

@@ -98,6 +98,11 @@ export default async function SetupPage() {
           <p><Link href="/app/setup/master">Edit the general mobilisation form</Link></p>
         </div>
         <div>
+          <h2>E-sign templates</h2>
+          <p className="form-note">Contracts, letters of offer, site forms and declarations. Fields are placed from the PDF, then reused on any checklist.</p>
+          <p><Link href="/app/setup/documents">Open e-sign templates</Link></p>
+        </div>
+        <div>
           <h2>Document names</h2>
           <p className="form-note">Every upload is renamed with this pattern. Tokens: {"{SURNAME}"} {"{First}"} {"{Document}"} {"{Class}"}.</p>
           <p className="form-note">A licence title picks up the class it can read, for example Drivers Licence (MC).</p>

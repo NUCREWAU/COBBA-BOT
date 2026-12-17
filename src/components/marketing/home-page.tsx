@@ -35,13 +35,22 @@ const RESEARCH = [
   ["75%+", "of Australian recruiters already use AI.", "https://www.techbusinessnews.com.au/news/artificial-intelligence-ai-already-in-widespread-use-in-australias-recruitment-sector/", "SMARTRECRUITERS AU, 2024 ↗"],
 ];
 
-const LOGO_SLOTS = [0, 1, 2, 3, 4, 5];
-const WORKS: { caption: string; name?: string }[] = [
-  { caption: "E-signatures" },
-  { caption: "SMS", name: "Kudosity" },
-  { caption: "Police checks" },
-  { caption: "Background checks" },
-  { caption: "Medicals, D&A" },
+const STACK = [
+  ["Native PDF E-Signing & Audit Trails", "DocuSign, Adobe Sign", "$180+/mo"],
+  ["Custom Mobilisation & Intake Forms", "Tally, Jotform, Typeform", "$120+/mo"],
+  ["Automated Reference Checking", "Xref, Referoo", "$450+/mo"],
+  ["Client & Mobilisation Portal", "Softr, Custom Portals", "$250+/mo"],
+  ["Live Compliance & Red-Item Tracker", "Airtable, Spreadsheets", "$200+/mo"],
+  ["Workflow & Stage Automation", "Zapier, Make", "$180+/mo"],
+  ["2-Way Candidate SMS & Email Chasing", "Separate SMS & Mail Tools", "$220+/mo"],
+  ["Auto-Crop, Rename & Pack Bundling", "PDF Tools + Manual Admin", "$900+/mo"],
+  ["100% Sydney, Australia Data Residency", "Offshore Multi-Vendor Stack", "Unique to Cobba Bot"],
+];
+
+const FUNNEL = [
+  ["01", "Intake & e-sign", "Custom checklists, built-in 19-section form, auto-detected PDF contracts and in-app e-signing."],
+  ["02", "Auto-chase & verify", "Automated email and SMS chasing, referee links, live red-item tracking and expiry alerts."],
+  ["03", "Site-ready pack", "Auto-cropped named PDFs, Sydney Audit Certificates, 100% mobilisation pack and client portal."],
 ];
 
 export function HomePage() {
@@ -67,22 +76,6 @@ export function HomePage() {
             <p className="m-fine">CARD REQUIRED · NO CHARGE UNTIL DAY 8 · CANCEL ANYTIME</p>
           </div>
           <HeroVisual />
-        </div>
-        <div className="m-partners">
-          <span className="m-partners-label">OFFICIAL PARTNERS</span>
-          <div className="m-marquee-mask">
-            <div className="m-marquee" role="list" aria-label="Partner logo slots">
-              {[...LOGO_SLOTS, ...LOGO_SLOTS].map((slot, index) =>
-                slot === 2 ? (
-                  <span className="m-plogo" role="listitem" key={`${slot}-${index}`}>
-                    Kudosity
-                  </span>
-                ) : (
-                  <span className="m-logo-slot" role="listitem" key={`${slot}-${index}`} aria-label="Logo slot" />
-                ),
-              )}
-            </div>
-          </div>
         </div>
       </section>
 
@@ -131,7 +124,7 @@ export function HomePage() {
             </Step>
             <Step n="02" title="It" accent="chases" after=", so you don't" body="By text and email, 7am to 7pm, until it has everything. Three nudges with no reply and it tells you.">
               <div className="m-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <span className="m-card-label">Kudosity · 07:02</span>
+                <span className="m-card-label">TEXT · 07:02</span>
                 <div style={{ alignSelf: "flex-start", maxWidth: "84%", background: "#F3F2EE", borderRadius: "16px 16px 16px 4px", padding: "12px 14px", fontSize: 14, lineHeight: 1.5, color: "#0B0B0C" }}>
                   G&apos;day Jake, Cobba Bot here. Congrats on the loader role! Tap the link and snap your licence and tickets. Takes 4 minutes.
                 </div>
@@ -263,7 +256,7 @@ export function HomePage() {
 
       <section className="m-section" id="security">
         <div className="m-wrap">
-          <p className="m-kicker">06 // Security and integrations</p>
+          <p className="m-kicker">06 // Security</p>
           <div className="m-split" style={{ alignItems: "end", gap: 48 }}>
             <h2 className="m-h2">
               Your data stays in <span className="m-accent">Australia</span>.
@@ -285,38 +278,77 @@ export function HomePage() {
               <span className="m-chip" key={chip}>{chip}</span>
             ))}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 72 }}>
-            <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.2em", color: "#F26B1D" }}>WORKS WITH</span>
-            <span style={{ flex: 1, height: 1, background: "rgba(255,255,255,.1)" }} />
+        </div>
+      </section>
+
+      <section className="m-section" id="stack">
+        <div className="m-wrap">
+          <p className="m-kicker">07 // Replace your stack</p>
+          <h2 className="m-h2">
+            Stop paying for <span className="m-accent">eight logins</span>
+          </h2>
+          <p className="m-intro">
+            One Sydney workspace for the contract, the form, the references and the pack. The figures beside the old tools are indicative monthly estimates for an Australian team, in AUD. They are not quotes.
+          </p>
+          <div className="m-funnel">
+            <div className="m-pills">
+              {["Contracts", "Letters of offer", "Forms", "References", "SMS chase", "Compliance", "Packs", "Portal"].map((pill) => (
+                <span className="m-pill" key={pill}>{pill}</span>
+              ))}
+            </div>
+            {FUNNEL.map(([num, title, body]) => (
+              <article className="m-tier" key={num}>
+                <span>Stage {num}</span>
+                <strong>{title}</strong>
+                <p>{body}</p>
+              </article>
+            ))}
           </div>
-          <div className="m-works">
-            {WORKS.map((item) => (
-              <div key={item.caption}>
-                {item.name ? (
-                  <span className="m-plogo">{item.name}</span>
-                ) : (
-                  <span className="m-logo-slot" aria-label="Logo slot" />
-                )}
-                <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(255,255,255,.6)" }}>{item.caption}</span>
+          <div className="m-stack-cta">
+            <Link href="/start-trial" className="m-trial">START 7-DAY FREE TRIAL</Link>
+          </div>
+          <div className="m-stack" role="table" aria-label="What Cobba Bot replaces">
+            <div className="m-stack-row m-stack-head" role="row">
+              <span role="columnheader">Features</span>
+              <span role="columnheader">Replaces</span>
+              <span role="columnheader">Other tools</span>
+              <span role="columnheader">Cobba Bot</span>
+            </div>
+            {STACK.map(([feature, replaces, price]) => (
+              <div className="m-stack-row" role="row" key={feature}>
+                <strong role="cell">{feature}</strong>
+                <span role="cell">{replaces}</span>
+                <span role="cell">{price}</span>
+                <span role="cell" className="m-stack-yes">Included</span>
               </div>
             ))}
-            <div>
-              <span className="m-logo-slot" aria-label="Logo slot" />
-              <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(255,255,255,.6)" }}>More connections</span>
+            <div className="m-stack-total">
+              <p className="m-stack-overall">Overall price</p>
+              <div>
+                <span>Other tools</span>
+                <strong>$2,500+ / MONTH</strong>
+                <p>Plus 15–25 hrs/week chasing across 8 logins.</p>
+              </div>
+              <div>
+                <span>Cobba Bot</span>
+                <strong>FROM $1,490 / MONTH</strong>
+                <p>Bronze $1,490 · Silver $2,990 · Gold $4,990 · 7-day free trial. Hosted in Sydney, with native PDF e-signing included.</p>
+              </div>
             </div>
           </div>
+          <p className="m-note">COMPETITOR FIGURES ARE INDICATIVE MONTHLY TEAM ESTIMATES IN AUD, EX GST. NOT QUOTES. COBBA BOT PRICES ARE AUD EX GST.</p>
         </div>
       </section>
 
       <section className="m-section m-paper" id="pricing">
         <div className="m-wrap">
-          <p className="m-kicker">07 // Pricing</p>
+          <p className="m-kicker">08 // Pricing</p>
           <h2 className="m-h2" style={{ color: "#0B0B0C" }}>
             About a sixth of <span className="m-accent">one</span> employee
           </h2>
           <div className="m-prices">
             <Price name="BRONZE" price="$1,490" band="1–15 active mobes" people="Up to 1 person" saving="83–86%" hot={false} items={["Live tracker and portal", "Chasing by SMS and email", "E-sign", "Expiry alerts", "Daily red list", "Packs typically out within 24 hours"]} />
-            <Price name="SILVER · MOST POPULAR" price="$2,990" band="16–49 active mobes" people="Up to 2 people" saving="83–86%" hot items={["Everything in Bronze", "24/7 triggers", "Full pack builds", "JobAdder filing", "Reference checks"]} />
+            <Price name="SILVER · MOST POPULAR" price="$2,990" band="16–49 active mobes" people="Up to 2 people" saving="83–86%" hot items={["Everything in Bronze", "24/7 triggers", "Full pack builds", "Native PDF e-sign", "Reference checks"]} />
             <Price name="GOLD" price="$4,990" band="50+ active mobes" people="Up to 3 people" saving="81–85%" hot={false} items={["Everything in Silver", "Client portal", "Custom per-site packs", "Inbox monitoring", "Priority support"]} />
           </div>
           <p style={{ margin: "28px 0 0", textAlign: "center", fontSize: 13, lineHeight: 1.6, color: "#6B6B6B" }}>

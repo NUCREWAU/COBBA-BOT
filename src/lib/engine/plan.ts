@@ -73,17 +73,35 @@ export function itemTakesFile(item: { kind: string; requiresDocument?: boolean; 
   return Boolean(item.requiresDocument || item.requires_document) || item.kind === "document" || item.kind === "contract";
 }
 
-export type BoardItem = ItemSnapshot & { sectionOrder: number };
+export type BoardItem = ItemSnapshot & { sectionOrder: number; stage?: number };
+
+function itemStage(item: { stage?: number }) {
+  return item.stage ?? 2;
+}
+
+export function activeStage(items: { kind: string; status: string; stage?: number }[]) {
+  const stages = [...new Set(items.filter((item) => item.kind !== "pack").map((item) => itemStage(item)))].sort((a, b) => a - b);
+  for (const stage of stages) {
+    if (items.some((item) => item.kind !== "pack" && itemStage(item) === stage && item.status !== "done")) return stage;
+  }
+  return null;
+}
 
 export function activeSection(items: BoardItem[]) {
-  const orders = [...new Set(items.filter((item) => item.kind !== "pack").map((item) => item.sectionOrder))].sort((a, b) => a - b);
+  const stage = activeStage(items);
+  const scoped = stage === null ? items : items.filter((item) => item.kind === "pack" || itemStage(item) === stage);
+  const orders = [...new Set(scoped.filter((item) => item.kind !== "pack").map((item) => item.sectionOrder))].sort((a, b) => a - b);
   for (const order of orders) {
-    if (items.some((item) => item.kind !== "pack" && item.sectionOrder === order && item.status !== "done")) return order;
+    if (scoped.some((item) => item.kind !== "pack" && item.sectionOrder === order && item.status !== "done")) return order;
   }
   return null;
 }
 
 export function stepForItem(item: BoardItem, board: BoardItem[], input: { awake: boolean; now: number }): Step {
+  const stage = activeStage(board);
+  if (item.kind !== "pack" && item.status !== "done" && item.status !== "needs_you" && stage !== null && itemStage(item) !== stage) {
+    return "wait";
+  }
   const current = activeSection(board);
   if (item.kind !== "pack" && item.status !== "done" && item.status !== "needs_you" && current !== null && item.sectionOrder !== current) {
     return "wait";

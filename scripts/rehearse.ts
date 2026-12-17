@@ -100,6 +100,7 @@ async function main() {
     "supabase/migrations/20261218040000_clean_documents.sql",
     "supabase/migrations/20261218050000_flow.sql",
     "supabase/migrations/20261218060000_forms.sql",
+    "supabase/migrations/20261218070000_signing.sql",
   ]) {
     await db.exec(readFileSync(file, "utf8"));
   }
