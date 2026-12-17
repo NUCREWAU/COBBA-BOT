@@ -1,0 +1,107 @@
+import "server-only";
+
+import { once } from "node:events";
+import net from "node:net";
+import tls from "node:tls";
+
+function configured() {
+  return Boolean(process.env.SMTP_HOST?.trim());
+}
+
+async function readReply(socket: net.Socket) {
+  let data = "";
+  for (;;) {
+    const chunk = await new Promise<Buffer>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("timeout")), 10000);
+      socket.once("data", (buf) => {
+        clearTimeout(timer);
+        resolve(buf);
+      });
+      socket.once("error", (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+    data += chunk.toString("utf8");
+    const lines = data.split(/\r?\n/).filter(Boolean);
+    const last = lines[lines.length - 1] ?? "";
+    if (/^\d{3} /.test(last)) return Number(last.slice(0, 3));
+  }
+}
+
+function dotStuff(text: string) {
+  return text.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
+}
+
+async function deliver(input: { to: string; subject: string; text: string }) {
+  const host = process.env.SMTP_HOST!.trim();
+  const port = Number(process.env.SMTP_PORT || 587);
+  const user = process.env.SMTP_USER ?? "";
+  const pass = process.env.SMTP_PASS ?? "";
+  const from = process.env.SMTP_FROM || "hello@cobbabot.com.au";
+  const implicit = process.env.SMTP_SECURE === "true" || port === 465;
+  const socket = implicit
+    ? tls.connect({ host, port, servername: host })
+    : net.connect({ host, port });
+  socket.setTimeout(10000);
+  if (!implicit) await once(socket, "connect");
+  else await once(socket, "secureConnect");
+  const expect = async (ok: number[]) => {
+    const code = await readReply(socket);
+    if (!ok.includes(code)) throw new Error("smtp");
+  };
+  const say = async (line: string, ok: number[]) => {
+    socket.write(`${line}\r\n`);
+    await expect(ok);
+  };
+  await expect([220]);
+  await say(`EHLO cobbabot.com.au`, [250]);
+  let channel: net.Socket = socket;
+  if (!implicit) {
+    socket.write("STARTTLS\r\n");
+    await expect([220]);
+    const secure = tls.connect({ socket, servername: host });
+    await once(secure, "secureConnect");
+    channel = secure;
+  }
+  const speak = async (line: string, ok: number[]) => {
+    channel.write(`${line}\r\n`);
+    const code = await readReply(channel);
+    if (!ok.includes(code)) throw new Error("smtp");
+  };
+  await speak("EHLO cobbabot.com.au", [250]);
+  if (user) {
+    await speak("AUTH LOGIN", [334]);
+    await speak(Buffer.from(user).toString("base64"), [334]);
+    await speak(Buffer.from(pass).toString("base64"), [235]);
+  }
+  await speak(`MAIL FROM:<${from}>`, [250]);
+  await speak(`RCPT TO:<${input.to}>`, [250, 251]);
+  await speak("DATA", [354]);
+  const subject = input.subject.replace(/[\r\n]/g, " ").slice(0, 180);
+  const body = [
+    `From: Cobba Bot <${from}>`,
+    `To: <${input.to}>`,
+    `Subject: ${subject}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    dotStuff(input.text),
+    ".",
+  ].join("\r\n");
+  channel.write(`${body}\r\n`);
+  const code = await readReply(channel);
+  channel.write("QUIT\r\n");
+  channel.end();
+  if (code !== 250) throw new Error("smtp");
+}
+
+export async function sendMail(input: { to: string; subject: string; text: string }) {
+  if (!configured()) return { sent: false as const };
+  try {
+    await deliver(input);
+    return { sent: true as const };
+  } catch {
+    return { sent: false as const };
+  }
+}
