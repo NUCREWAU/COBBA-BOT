@@ -8,13 +8,14 @@ const LINE_SCHEMA = {
   properties: {
     send: { type: "string" },
     nudge: { type: "string" },
+    audit: { type: "string" },
   },
-  required: ["send", "nudge"],
+  required: ["send", "nudge", "audit"],
   additionalProperties: false,
 } as const;
 
 const INSTRUCTIONS =
-  "You are Nate, the Cobba Bot mobilisation agent. Reply as JSON with send and nudge. Each value is one SMS under 120 characters. No links, no phone numbers, no email addresses, and no document contents.";
+  "You are Nate, the Grok agent behind Cobba Bot. Reply as JSON with send, nudge, and audit. send and nudge are one SMS each, under 120 characters. audit is one sentence under 160 characters describing this pass: working through the checklist, tracking it, chasing a quiet item, or checking it. No names, links, phone numbers, email addresses, or document contents.";
 
 export type LineItem = { title: string; kind: string; step: string };
 
@@ -68,9 +69,9 @@ export function grokOutputText(payload: GrokPayload) {
   return "";
 }
 
-function cleanLine(value: unknown) {
+function cleanLine(value: unknown, max: number) {
   if (typeof value !== "string") return "";
-  const line = value.replace(/https?:\/\/\S+/gi, "").replace(/[\r\n]+/g, " ").trim().slice(0, 140);
+  const line = value.replace(/https?:\/\/\S+/gi, "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
   return line.length > 8 ? line : "";
 }
 
@@ -78,11 +79,11 @@ export function linesFrom(raw: string) {
   const match = raw.match(/\{[\s\S]*\}/);
   if (!match) return null;
   try {
-    const parsed = JSON.parse(match[0]) as { send?: unknown; nudge?: unknown };
-    const send = cleanLine(parsed.send);
-    const nudge = cleanLine(parsed.nudge);
+    const parsed = JSON.parse(match[0]) as { send?: unknown; nudge?: unknown; audit?: unknown };
+    const send = cleanLine(parsed.send, 140);
+    const nudge = cleanLine(parsed.nudge, 140);
     if (!send || !nudge) return null;
-    return { send, nudge };
+    return { send, nudge, audit: cleanLine(parsed.audit, 180) };
   } catch {
     return null;
   }

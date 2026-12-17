@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/app/action-form";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
-import { saveClient, saveRole, saveSite, saveTemplate } from "@/lib/platform/actions";
+import { DEFAULT_NAME_PATTERN } from "@/lib/engine/name";
+import { saveClient, saveDocumentPattern, saveRole, saveSite, saveTemplate } from "@/lib/platform/actions";
 
 export const metadata: Metadata = { title: "Setup | Cobba Bot" };
 export const instant = false;
@@ -15,6 +16,8 @@ export default async function SetupPage() {
   const sites = await session.supabase.from("sites").select("id, name, client_id").order("name");
   const roles = await session.supabase.from("roles").select("id, name").order("name");
   const templates = await session.supabase.from("templates").select("id, name").order("created_at", { ascending: false });
+  const tenant = await session.supabase.from("tenants").select("document_name_pattern").eq("id", session.profile.tenant_id).maybeSingle();
+  const pattern = tenant.data?.document_name_pattern || DEFAULT_NAME_PATTERN;
   return (
     <section>
       <p className="sheet-kicker">Setup</p>
@@ -88,6 +91,19 @@ export default async function SetupPage() {
               </select>
             </ActionForm>
           ) : null}
+        </div>
+        <div>
+          <h2>Document names</h2>
+          <p className="form-note">Every upload is renamed with this pattern. Tokens: {"{SURNAME}"} {"{First}"} {"{Document}"} {"{Class}"}.</p>
+          <p className="form-note">A licence title picks up the class it can read, for example Drivers Licence (MC).</p>
+          {writer ? (
+            <ActionForm action={saveDocumentPattern} submit="Save pattern">
+              <label htmlFor="pattern">Pattern</label>
+              <input id="pattern" name="pattern" required maxLength={180} defaultValue={pattern} />
+            </ActionForm>
+          ) : (
+            <p>{pattern}</p>
+          )}
         </div>
       </div>
     </section>

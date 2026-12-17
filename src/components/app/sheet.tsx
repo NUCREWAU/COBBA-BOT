@@ -1,6 +1,8 @@
 import { DeskPulse } from "@/components/app/desk-pulse";
 import { ActionForm } from "@/components/app/action-form";
+import { PageEditor } from "@/components/app/page-editor";
 import { UploadForm } from "@/components/app/upload-form";
+import { itemTakesFile } from "@/lib/engine/plan";
 import { grokConfigured } from "@/lib/engine/nate";
 import { mailConfigured } from "@/lib/integrations/mail";
 import { smsConfigured } from "@/lib/integrations/sms";
@@ -9,6 +11,8 @@ import { boardFromItems, type ChecklistItem } from "@/lib/platform/progress";
 
 type Doc = { id: string; mobilisation_item_id: string; file_name: string; check_status: string };
 type RequestRow = { mobilisation_item_id: string; kind: string; status: string; detail: string | null; created_at: string };
+type TimelineEvent = { id: string; at: string; detail: string };
+type ReferenceRow = { id: string; name: string; state: string; href?: string };
 type RunState = "draft" | "running" | "paused" | "archived" | "complete";
 
 function checkLabel(status: string) {
@@ -56,6 +60,10 @@ export function MobilisationSheet({
   requests,
   packId,
   staff,
+  passNote,
+  timeline,
+  references,
+  checklistHref,
 }: {
   mobilisationId: string;
   person: string;
@@ -69,6 +77,10 @@ export function MobilisationSheet({
   requests: RequestRow[];
   packId: string | null;
   staff: boolean;
+  passNote: string;
+  timeline: TimelineEvent[];
+  references: ReferenceRow[];
+  checklistHref: string;
 }) {
   const board = boardFromItems(items);
   const channelsReady = mailConfigured() || smsConfigured();
@@ -107,7 +119,33 @@ export function MobilisationSheet({
       {runState === "paused" ? <p className="engine-banner paused">Paused. The bot has stopped. Nothing is deleted, and Deploy picks up from here.</p> : null}
       {runState === "archived" ? <p className="engine-banner archived">Archived. This mobilisation is set aside. The candidate, checklist and files stay here for later.</p> : null}
       {runState === "running" && !channelsReady ? <p className="engine-banner paused">The bot is deployed. Texts and email send once those keys are connected.</p> : null}
-      <p className="life-note">{grokConfigured() ? "Grok writes every text and every nudge. Nothing is sent until Grok answers." : "Grok writes every text and every nudge. Nothing is sent until Grok is connected."}</p>
+      <p className="life-note">{grokConfigured() ? "Grok writes the texts when it answers. If it does not, Cobba Bot sends the standard line and keeps going." : "Cobba Bot sends the standard line and keeps going. Grok can take over the wording when it is connected."}</p>
+      {passNote ? <p className="engine-banner">{passNote}</p> : null}
+      {staff && checklistHref ? <p><a href={checklistHref}>Open the candidate checklist</a></p> : null}
+      <h2>Automatic steps</h2>
+      {timeline.length === 0 ? <p className="form-note">Nothing has run yet. Deploy starts the timeline.</p> : null}
+      {timeline.length > 0 ? (
+        <ol className="timeline">
+          {timeline.map((event) => (
+            <li key={event.id}>
+              <time dateTime={event.at}>
+                {new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(event.at))}
+              </time>
+              <span>{event.detail}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {references.length > 0 ? (
+        <ul className="data-list">
+          {references.map((row) => (
+            <li key={row.id}>
+              {row.name} · {row.state}
+              {row.href ? <> · <a href={row.href}>Open the reference form</a></> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div className="sheet-bar" aria-hidden="true">
         <span style={{ width: `${board.percent}%` }} />
       </div>
@@ -131,8 +169,11 @@ export function MobilisationSheet({
                   <ul className="file-list">
                     {files.map((file) => (
                       <li key={file.id}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img className="page-preview" src={`/api/documents/${file.id}/preview`} alt="" />
                         <a href={`/api/documents/${file.id}`}>{file.file_name}</a>
                         <span>{checkLabel(file.check_status)}</span>
+                        {staff ? <PageEditor documentId={file.id} /> : null}
                       </li>
                     ))}
                   </ul>
@@ -143,7 +184,7 @@ export function MobilisationSheet({
                     {note.detail ? ` · ${note.detail}` : ""}
                   </p>
                 ))}
-                {item.requires_document || item.kind === "document" ? <UploadForm itemId={item.id} /> : null}
+                {itemTakesFile(item) && item.status !== "done" ? <UploadForm itemId={item.id} /> : null}
                 {staff && (item.kind === "medical" || item.kind === "background") ? (
                   <ActionForm action={savePartnerRequest} submit="Save result">
                     <input type="hidden" name="mobilisationId" value={mobilisationId} />

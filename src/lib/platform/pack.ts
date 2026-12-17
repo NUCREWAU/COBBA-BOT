@@ -38,7 +38,19 @@ export async function buildPackZip(
     .sort((a, b) => a.section_order - b.section_order || a.item_order - b.item_order)
     .map((item) => `${item.section_label}: ${item.title} — Done`);
   zip.file("index.txt", `${input.title}\n\n${lines.join("\n")}\n`);
-  for (const doc of docs.data ?? []) {
+  const seen = new Set<string>();
+  const references = await supabase
+    .from("reference_requests")
+    .select("storage_path, file_name")
+    .eq("mobilisation_id", input.mobilisationId)
+    .not("storage_path", "is", null);
+  const files = [
+    ...(docs.data ?? []).map((doc) => ({ storage_path: doc.storage_path, file_name: doc.file_name })),
+    ...(references.data ?? []).map((doc) => ({ storage_path: doc.storage_path as string, file_name: doc.file_name })),
+  ];
+  for (const doc of files) {
+    if (!doc.storage_path || seen.has(doc.storage_path)) continue;
+    seen.add(doc.storage_path);
     const file = await admin.storage.from("documents").download(doc.storage_path);
     if (file.data) {
       const bytes = new Uint8Array(await file.data.arrayBuffer());

@@ -1883,6 +1883,64 @@ textarea {
   color: #f26b1d;
 }
 
+.page-preview {
+  display: block;
+  width: min(100%, 280px);
+  margin: 8px 0;
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+.crop-stage {
+  width: min(100%, 480px);
+  height: auto;
+  background: #ffffff;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: move;
+}
+
+.page-editor {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.page-editor select {
+  margin-left: 8px;
+}
+
+.timeline {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 20px;
+  padding: 0;
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 12px;
+}
+
+.timeline time {
+  color: #9a9a9a;
+}
+
+.track fieldset,
+.desk-form fieldset {
+  border: 0;
+  margin: 18px 0;
+  padding: 0;
+}
+
+.track fieldset legend,
+.desk-form fieldset legend {
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+
 @keyframes cobba-spin {
   to {
     transform: rotate(360deg);

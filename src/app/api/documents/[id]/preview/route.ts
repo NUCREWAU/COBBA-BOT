@@ -1,0 +1,25 @@
+import { z } from "zod";
+import { requireApiUser } from "@/lib/auth/guard";
+import { previewPath, readStored } from "@/lib/documents/save";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const gate = await requireApiUser();
+  if (gate.response) return gate.response;
+  if (!gate.session) return Response.json({ ok: false, message: "Sign in first." }, { status: 401 });
+  const { id } = await context.params;
+  if (!z.string().uuid().safeParse(id).success) {
+    return Response.json({ ok: false, message: "That file could not be found." }, { status: 404 });
+  }
+  const doc = await gate.session.supabase.from("documents").select("storage_path").eq("id", id).maybeSingle();
+  if (!doc.data) return Response.json({ ok: false, message: "That file could not be found." }, { status: 404 });
+  const admin = createAdminClient();
+  if (!admin) return Response.json({ ok: false, message: "Downloads are not connected." }, { status: 503 });
+  const bytes = await readStored(admin, previewPath(doc.data.storage_path));
+  if (!bytes) return Response.json({ ok: false, message: "That preview is not ready." }, { status: 404 });
+  return new Response(new Uint8Array(bytes), {
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+  });
+}

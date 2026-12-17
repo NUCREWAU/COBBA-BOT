@@ -7,9 +7,13 @@ import { documentChecksEnabled } from "@/lib/integrations/checks";
 import { mailConfigured, sendMail } from "@/lib/integrations/mail";
 import { sendSms, smsConfigured } from "@/lib/integrations/sms";
 import { buildPackZip } from "@/lib/platform/pack";
+import { chaseReferences } from "@/lib/references/outreach";
+import { recordEvent } from "./events";
+import { referenceSlot } from "@/lib/references/copy";
+import { DEFAULT_NUDGE, DEFAULT_SEND, outboundLine } from "./copy";
 import { packFileName, packInbox } from "./name";
-import { nateLines, natePackLine } from "./nate";
-import { nextRunState, nextStep, perthClock, type ItemSnapshot, type RunControl, type Step } from "./plan";
+import { natePackLine, natePass } from "./nate";
+import { activeSection, nextRunState, perthClock, stepForItem, type BoardItem, type ItemSnapshot, type RunControl, type Step } from "./plan";
 
 type ItemRow = {
   id: string;
@@ -55,6 +59,7 @@ function snapshot(item: ItemRow, files: { check_status: string }[], hasResult: b
     hasAnyFile: files.length > 0,
     hasResult,
     checksOn: documentChecksEnabled(),
+    holdsOpen: referenceSlot(item.title) !== null,
   };
 }
 
@@ -84,6 +89,12 @@ export async function setMobilisationControl(supabase: SupabaseClient, id: strin
   if (control === "archive") patch.archived_at = now;
   await supabase.from("mobilisations").update(patch).eq("id", id);
   if (control !== "deploy") return;
+  await recordEvent(supabase, {
+    tenantId: mob.tenant_id,
+    mobilisationId: mob.id,
+    kind: "deploy",
+    detail: "Mobilisation started.",
+  });
   await supabase.from("mobilisation_items").update({ status: "in_progress" }).eq("mobilisation_id", id).eq("status", "queued");
   await advanceMobilisation(supabase, id, { force: true });
 }
@@ -109,7 +120,7 @@ async function finishPack(supabase: SupabaseClient, mob: MobRow, person: string)
   await supabase.from("mobilisation_items").update({ status: "done" }).eq("mobilisation_id", mob.id).eq("kind", "pack");
   const inbox = packInbox();
   let sent = false;
-  if (inbox.includes("@") && built.bytes) {
+  if (mailConfigured() && inbox.includes("@") && built.bytes) {
     const mailed = await sendMail({
       to: inbox,
       subject: "Mobilisation pack ready",
@@ -117,18 +128,25 @@ async function finishPack(supabase: SupabaseClient, mob: MobRow, person: string)
       attachment: { filename: fileName, content: built.bytes },
     });
     sent = mailed.sent;
-    await supabase.from("outbox").insert({
-      tenant_id: mob.tenant_id,
-      channel: "email",
-      recipient: inbox,
-      subject: "Mobilisation pack ready",
-      body: "Mobilisation pack is ready.",
-      status: sent ? "sent" : "queued",
-    });
   }
+  await recordEvent(supabase, {
+    tenantId: mob.tenant_id,
+    mobilisationId: mob.id,
+    kind: "pack",
+    detail: sent ? `Pack emailed as ${fileName}.` : `Pack stored as ${fileName}. Email waits until mail is connected.`,
+  });
+  if (!sent) return;
+  await supabase.from("outbox").insert({
+    tenant_id: mob.tenant_id,
+    channel: "email",
+    recipient: inbox,
+    subject: "Mobilisation pack ready",
+    body: "Mobilisation pack is ready.",
+    status: "sent",
+  });
   await supabase
     .from("mobilisations")
-    .update({ run_state: "complete", pack_sent_at: sent ? new Date().toISOString() : mob.pack_sent_at })
+    .update({ run_state: "complete", pack_sent_at: new Date().toISOString() })
     .eq("id", mob.id);
 }
 
@@ -145,6 +163,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
   if (!options?.force) claim = claim.or(`last_tick_at.is.null,last_tick_at.lt.${cutoff}`);
   const claimed = await claim.select("id");
   if (!claimed.data?.length) return;
+  await chaseReferences(supabase, mob, nowMs);
 
   const [itemsResult, personResult] = await Promise.all([
     supabase
@@ -164,65 +183,125 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
   const docs = docsResult.data ?? [];
   const requests = requestsResult.data ?? [];
   const clock = perthClock(new Date(nowMs));
-  const planned = items.map((item) => {
-    const files = docs.filter((doc) => doc.mobilisation_item_id === item.id);
-    const hasResult = requests.some((row) => row.mobilisation_item_id === item.id && row.status === "result");
-    const step = nextStep(snapshot(item, files, hasResult), { awake: clock.awake, now: nowMs });
-    return { item, step };
-  });
-
-  const token = mob.access_token;
-  const origin = token ? await safeOrigin() : "";
-  const link = token ? `${origin}/track/${token}` : "";
-  const firstName = (person?.full_name ?? "").trim().split(/\s+/)[0] || "";
-  const needsCopy = planned.some((row) => row.step === "send" || row.step === "nudge");
-  const lines = needsCopy
-    ? await nateLines(planned.map(({ item, step }) => ({ title: item.title, kind: item.kind, step })))
-    : { send: "", nudge: "", usedNate: false };
-  const greet = lines.usedNate ? (firstName ? `${lines.send} ${firstName}, open: ${link}` : `${lines.send} ${link}`) : "";
-  const nudgeText = lines.usedNate ? (firstName ? `${lines.nudge} ${firstName}, open: ${link}` : `${lines.nudge} ${link}`) : "";
-
-  const canText = smsConfigured() && Boolean(person?.phone);
-  const canMail = mailConfigured() && Boolean(person?.email);
-  const sendItems = planned.filter((row) => row.step === "send");
-  const nudgeItems = planned.filter((row) => row.step === "nudge");
-
-  let sentOk = false;
-  if (sendItems.length > 0 && link && lines.usedNate && (canText || canMail)) {
-    if (canText && person?.phone) sentOk = (await sendSms(person.phone, greet.slice(0, 600))) || sentOk;
-    if (canMail && person?.email) {
-      const mailed = await sendMail({
-        to: person.email,
-        subject: "Your Cobba Bot checklist",
-        text: greet.slice(0, 600),
-      });
-      sentOk = mailed.sent || sentOk;
-      await supabase.from("outbox").insert({
-        tenant_id: mob.tenant_id,
-        channel: "email",
-        recipient: person.email,
-        subject: "Your Cobba Bot checklist",
-        body: "Checklist link sent.",
-        status: mailed.sent ? "sent" : "queued",
+  const local = items.map((item) => ({ ...item }));
+  const boardOf = (): BoardItem[] =>
+    local.map((item) => ({
+      ...snapshot(
+        item,
+        docs.filter((doc) => doc.mobilisation_item_id === item.id),
+        requests.some((row) => row.mobilisation_item_id === item.id && row.status === "result"),
+      ),
+      sectionOrder: item.section_order,
+    }));
+  const started = activeSection(boardOf());
+  let planned: { item: ItemRow; step: Step }[] = [];
+  let messaged = false;
+  const now = new Date(nowMs).toISOString();
+  for (let round = 0; round < 8; round += 1) {
+    const board = boardOf();
+    planned = local.map((item, index) => ({
+      item,
+      step: stepForItem(board[index], board, { awake: clock.awake, now: nowMs }),
+    }));
+    let moved = false;
+    for (const row of planned) {
+      if (row.step === "complete" && row.item.status !== "done") {
+        await applyStep(supabase, mob, row.item, "complete", { sentOk: false, nudgeOk: false, now });
+        row.item.status = "done";
+        moved = true;
+      } else if (row.step === "progress" && row.item.status !== "in_progress") {
+        await applyStep(supabase, mob, row.item, "progress", { sentOk: false, nudgeOk: false, now });
+        row.item.status = "in_progress";
+        moved = true;
+      }
+    }
+    if (moved) continue;
+    if (messaged) break;
+    const actionable = planned.filter((row) => row.step === "send" || row.step === "nudge" || row.step === "flag");
+    if (actionable.length === 0) break;
+    const token = mob.access_token;
+    const origin = token ? await safeOrigin() : "";
+    const link = token ? `${origin}/track/${token}` : "";
+    const firstName = (person?.full_name ?? "").trim().split(/\s+/)[0] || "";
+    const pass = await natePass(planned.map(({ item, step }) => ({ title: item.title, kind: item.kind, step })));
+    await supabase.rpc("log_mobilisation_pass", {
+      p_mobilisation: mob.id,
+      p_note: pass.audit,
+      p_steps: planned.map(({ item, step }) => ({ title: item.title.slice(0, 80), step, grok: pass.usedNate })),
+    });
+    const sendLine = outboundLine(pass.usedNate, pass.send, DEFAULT_SEND);
+    const nudgeLine = outboundLine(pass.usedNate, pass.nudge, DEFAULT_NUDGE);
+    const greet = firstName ? `${sendLine} ${firstName}, open: ${link}` : `${sendLine} ${link}`;
+    const nudgeText = firstName ? `${nudgeLine} ${firstName}, open: ${link}` : `${nudgeLine} ${link}`;
+    const canText = smsConfigured() && Boolean(person?.phone);
+    const canMail = mailConfigured() && Boolean(person?.email);
+    const sendItems = actionable.filter((row) => row.step === "send");
+    const nudgeItems = actionable.filter((row) => row.step === "nudge");
+    let sentOk = false;
+    if (sendItems.length > 0 && link && (canText || canMail)) {
+      if (canText && person?.phone) sentOk = (await sendSms(person.phone, greet.slice(0, 600))) || sentOk;
+      if (canMail && person?.email) {
+        const mailed = await sendMail({ to: person.email, subject: "Your Cobba Bot checklist", text: greet.slice(0, 600) });
+        sentOk = mailed.sent || sentOk;
+        await supabase.from("outbox").insert({
+          tenant_id: mob.tenant_id,
+          channel: "email",
+          recipient: person.email,
+          subject: "Your Cobba Bot checklist",
+          body: "Checklist link sent.",
+          status: mailed.sent ? "sent" : "queued",
+        });
+      }
+    }
+    let nudgeOk = false;
+    if (nudgeItems.length > 0 && link && (canText || canMail)) {
+      if (canText && person?.phone) nudgeOk = (await sendSms(person.phone, nudgeText.slice(0, 600))) || nudgeOk;
+      if (canMail && person?.email) {
+        const mailed = await sendMail({ to: person.email, subject: "Cobba Bot is still waiting", text: nudgeText.slice(0, 600) });
+        nudgeOk = mailed.sent || nudgeOk;
+      }
+    }
+    if (sentOk && sendItems[0]) {
+      await recordEvent(supabase, {
+        tenantId: mob.tenant_id,
+        mobilisationId: mob.id,
+        kind: "sent",
+        detail: `Sent the checklist for ${sendItems[0].item.section_label}.`,
       });
     }
-  }
-
-  let nudgeOk = false;
-  if (nudgeItems.length > 0 && link && lines.usedNate && (canText || canMail)) {
-    if (canText && person?.phone) nudgeOk = (await sendSms(person.phone, nudgeText.slice(0, 600))) || nudgeOk;
-    if (canMail && person?.email) {
-      const mailed = await sendMail({
-        to: person.email,
-        subject: "Cobba Bot is still waiting",
-        text: nudgeText.slice(0, 600),
+    if (nudgeOk && nudgeItems.length > 0) {
+      await recordEvent(supabase, {
+        tenantId: mob.tenant_id,
+        mobilisationId: mob.id,
+        kind: "nudge",
+        detail: `Chased ${nudgeItems.map((row) => row.item.title).join(", ")}.`,
       });
-      nudgeOk = mailed.sent || nudgeOk;
     }
+    let finished = false;
+    for (const row of actionable) {
+      await applyStep(supabase, mob, row.item, row.step, { sentOk, nudgeOk, now });
+      const automatic = row.item.actor === "bot" && row.item.kind === "task" && !row.item.requires_document;
+      if (row.step === "send" && (sentOk || automatic)) {
+        row.item.sent_at = now;
+        row.item.status = automatic ? "done" : "sent";
+        if (automatic) finished = true;
+      }
+      if (row.step === "nudge" && nudgeOk) row.item.nudge_count += 1;
+      if (row.step === "flag") row.item.status = "needs_you";
+    }
+    messaged = true;
+    if (!finished) break;
   }
-
-  for (const { item, step } of planned) {
-    await applyStep(supabase, mob, item, step, { sentOk, nudgeOk, now: new Date(nowMs).toISOString() });
+  const nextSection = activeSection(boardOf());
+  if (started !== null && nextSection !== null && started !== nextSection) {
+    const from = local.find((item) => item.section_order === started)?.section_label ?? "that section";
+    const to = local.find((item) => item.section_order === nextSection)?.section_label ?? "the next section";
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "section",
+      detail: `Finished ${from}. Starting ${to}.`,
+    });
   }
 
   const fresh = await supabase.from("mobilisation_items").select("status, kind").eq("mobilisation_id", id);
@@ -242,6 +321,12 @@ async function applyStep(
 ) {
   if (step === "progress" && item.status !== "in_progress") {
     await supabase.from("mobilisation_items").update({ status: "in_progress" }).eq("id", item.id);
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "progress",
+      detail: `Started ${item.title}.`,
+    });
   }
   if ((item.kind === "medical" || item.kind === "background") && step !== "wait" && step !== "complete") {
     const existing = await supabase
@@ -278,11 +363,23 @@ async function applyStep(
       })
       .eq("id", item.id);
   }
-  if (step === "flag") {
+  if (step === "flag" && item.status !== "needs_you") {
     await supabase.from("mobilisation_items").update({ status: "needs_you" }).eq("id", item.id);
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "flag",
+      detail: `Needs you: ${item.title}.`,
+    });
   }
   if (step === "complete" && item.status !== "done") {
     await supabase.from("mobilisation_items").update({ status: "done" }).eq("id", item.id);
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "done",
+      detail: `Finished ${item.title}.`,
+    });
   }
 }
 

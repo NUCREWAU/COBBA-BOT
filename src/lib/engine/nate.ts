@@ -44,15 +44,20 @@ async function askGrok(items: LineItem[]) {
   return "";
 }
 
-export async function nateLines(items: LineItem[]) {
-  if (items.length === 0) return { send: "", nudge: "", usedNate: false };
+export async function natePass(items: LineItem[]) {
+  if (items.length === 0) return { send: "", nudge: "", audit: "", usedNate: false };
   try {
     const lines = linesFrom(await askGrok(items));
-    if (!lines) return { send: "", nudge: "", usedNate: false };
+    if (!lines) return { send: "", nudge: "", audit: "", usedNate: false };
     return { ...lines, usedNate: true };
   } catch {
-    return { send: "", nudge: "", usedNate: false };
+    return { send: "", nudge: "", audit: "", usedNate: false };
   }
+}
+
+export async function nateLines(items: LineItem[]) {
+  const pass = await natePass(items);
+  return { send: pass.send, nudge: pass.nudge, usedNate: pass.usedNate };
 }
 
 export async function natePackLine() {

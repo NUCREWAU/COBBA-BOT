@@ -34,6 +34,7 @@ if (process.env.NODE_ENV === "production") {
 }
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["sharp", "mupdf"],
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {

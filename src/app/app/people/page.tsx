@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/app/action-form";
+import { RefereeFields } from "@/components/app/referee-fields";
 import { requireDesk } from "@/lib/auth/guard";
 import { saveCandidate, startMobilisation } from "@/lib/platform/actions";
 
@@ -24,11 +25,13 @@ export default async function PeoplePage() {
           <input id="email" name="email" type="email" maxLength={200} placeholder="Email, optional" />
           <label htmlFor="phone">Mobile</label>
           <input id="phone" name="phone" type="tel" maxLength={40} placeholder="Mobile, optional" />
+          <p className="form-note">Add at least two referees. Cobba Bot emails each one that has an address when you deploy.</p>
+          <RefereeFields />
         </ActionForm>
         {!people.error && (people.data ?? []).length === 0 ? <p className="empty-state">No one has been added yet.</p> : null}
         <ul className="data-list">
           {(people.data ?? []).map((person) => (
-            <li key={person.id}>{person.full_name}</li>
+            <li key={person.id}><Link href={`/app/people/${person.id}`}>{person.full_name}</Link></li>
           ))}
         </ul>
       </div>

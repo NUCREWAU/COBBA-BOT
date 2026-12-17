@@ -8,7 +8,9 @@ import { safeOrigin } from "@/lib/http/origin";
 import { priceFor, paymentsConfigured } from "@/lib/integrations/billing";
 import { sendEnvelope, signingConfigured } from "@/lib/integrations/sign";
 import { queueEmail } from "./outbox";
-import { setMobilisationControl } from "@/lib/engine/run";
+import { advanceMobilisation, setMobilisationControl } from "@/lib/engine/run";
+import { recordEvent } from "@/lib/engine/events";
+import { parseRefereeFields } from "@/lib/references/people";
 import { buildPackZip } from "./pack";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
 
@@ -160,15 +162,95 @@ export async function saveCandidate(_prev: FormState, form: FormData): Promise<F
       phone: String(form.get("phone") ?? "").trim(),
     });
   if (!parsed.success) return { message: firstIssue(parsed.error) };
-  const { error } = await session.supabase.from("candidates").insert({
-    tenant_id: session.profile.tenant_id,
-    full_name: parsed.data.fullName,
-    email: parsed.data.email || null,
-    phone: parsed.data.phone || null,
-  });
-  if (error) return { message: "That person could not be saved." };
+  const referees = parseRefereeFields(form);
+  if (!referees.ok) return { message: referees.message };
+  const inserted = await session.supabase
+    .from("candidates")
+    .insert({
+      tenant_id: session.profile.tenant_id,
+      full_name: parsed.data.fullName,
+      email: parsed.data.email || null,
+      phone: parsed.data.phone || null,
+    })
+    .select("id")
+    .single();
+  if (inserted.error || !inserted.data) return { message: "That person could not be saved." };
+  const saved = await session.supabase.from("referees").insert(
+    referees.rows.map((row) => ({
+      tenant_id: session.profile.tenant_id,
+      candidate_id: inserted.data.id,
+      first_name: row.firstName,
+      surname: row.surname,
+      company: row.company,
+      position_title: row.position,
+      email: row.email || null,
+      mobile: row.mobile || null,
+    })),
+  );
+  if (saved.error) return { message: "The person was saved, but the referees were not. Open the person and add them." };
   revalidatePath("/app/people");
   return { message: "Saved." };
+}
+
+export async function updateCandidate(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireDesk();
+  if (session.profile.role === "candidate") return { message: "This page is for the team." };
+  const id = uuidSchema.safeParse(form.get("candidateId"));
+  if (!id.success) return { message: "That person could not be found." };
+  const parsed = z
+    .object({
+      fullName: z.string().trim().min(1, "Add a name").max(120),
+      email: z.string().trim().email("Use an email address").max(200).or(z.literal("")),
+      phone: z.string().trim().max(40).optional().or(z.literal("")),
+    })
+    .safeParse({
+      fullName: form.get("fullName"),
+      email: String(form.get("email") ?? "").trim(),
+      phone: String(form.get("phone") ?? "").trim(),
+    });
+  if (!parsed.success) return { message: firstIssue(parsed.error) };
+  const referees = parseRefereeFields(form);
+  if (!referees.ok) return { message: referees.message };
+  const updated = await session.supabase
+    .from("candidates")
+    .update({
+      full_name: parsed.data.fullName,
+      email: parsed.data.email || null,
+      phone: parsed.data.phone || null,
+    })
+    .eq("id", id.data);
+  if (updated.error) return { message: "That person could not be saved." };
+  for (const row of referees.rows) {
+    const payload = {
+      tenant_id: session.profile.tenant_id,
+      candidate_id: id.data,
+      first_name: row.firstName,
+      surname: row.surname,
+      company: row.company,
+      position_title: row.position,
+      email: row.email || null,
+      mobile: row.mobile || null,
+    };
+    const validId = row.id && z.string().uuid().safeParse(row.id).success ? row.id : "";
+    const result = validId
+      ? await session.supabase.from("referees").update(payload).eq("id", validId).eq("candidate_id", id.data)
+      : await session.supabase.from("referees").insert(payload);
+    if (result.error) return { message: "The referees could not be saved." };
+  }
+  revalidatePath("/app/people");
+  revalidatePath(`/app/people/${id.data}`);
+  return { message: "Saved." };
+}
+
+export async function saveDocumentPattern(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireDesk();
+  if (!canWriteSetup(session.profile.role)) return { message: "An owner or admin can change this." };
+  const pattern = z.string().trim().min(3, "Add a pattern.").max(180).safeParse(form.get("pattern"));
+  if (!pattern.success) return { message: firstIssue(pattern.error) };
+  const saved = await session.supabase.rpc("save_document_pattern", { p_pattern: pattern.data });
+  if (saved.error) return { message: "That pattern could not be saved. Use the tokens and avoid slashes." };
+  revalidatePath("/app/setup");
+  return { message: "Saved. The next upload uses this name." };
 }
 
 export async function startMobilisation(_prev: FormState, form: FormData): Promise<FormState> {
@@ -234,6 +316,13 @@ export async function setItemStatus(form: FormData) {
   const patch = status === "queued" ? { status, nudge_count: 0, last_nudged_at: null } : { status };
   const { error } = await session.supabase.from("mobilisation_items").update(patch).eq("id", itemId);
   if (error) redirect(`${back}?notice=check`);
+  await recordEvent(session.supabase, {
+    tenantId: session.profile.tenant_id,
+    mobilisationId,
+    kind: "done",
+    detail: status === "done" ? "The team marked an item done." : "The team sent an item back to the bot.",
+  });
+  await advanceMobilisation(session.supabase, mobilisationId, { force: true });
   revalidatePath(back);
   redirect(back);
 }
@@ -265,8 +354,17 @@ export async function savePartnerRequest(_prev: FormState, form: FormData): Prom
     detail: parsed.data.detail || null,
   });
   if (error) return { message: "That could not be saved." };
+  if (parsed.data.status === "result") {
+    await recordEvent(session.supabase, {
+      tenantId: session.profile.tenant_id,
+      mobilisationId: parsed.data.mobilisationId,
+      kind: "result",
+      detail: parsed.data.kind === "medical" ? "Medical result saved." : "Background result saved.",
+    });
+    await advanceMobilisation(session.supabase, parsed.data.mobilisationId, { force: true });
+  }
   revalidatePath(`/app/mobilisation/${parsed.data.mobilisationId}`);
-  return { message: "Saved. Nothing was sent outside Cobba Bot." };
+  return { message: "Saved. Cobba Bot moves on from here." };
 }
 
 export async function requestSignature(_prev: FormState, form: FormData): Promise<FormState> {

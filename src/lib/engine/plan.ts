@@ -14,9 +14,20 @@ export type ItemSnapshot = {
   hasAnyFile: boolean;
   hasResult: boolean;
   checksOn: boolean;
+  holdsOpen: boolean;
 };
 
 const NUDGE_GAP_MS = 4 * 60 * 60 * 1000;
+
+function quietSince(item: ItemSnapshot) {
+  return item.lastNudgedAt ?? item.viewedAt ?? item.sentAt;
+}
+
+function gapOpen(item: ItemSnapshot, now: number) {
+  const since = quietSince(item);
+  if (!since) return true;
+  return now - new Date(since).getTime() >= NUDGE_GAP_MS;
+}
 
 export function nextRunState(current: string, control: RunControl) {
   if (control === "archive") return "archived";
@@ -40,23 +51,42 @@ export function perthClock(date: Date) {
 
 function documentReady(item: ItemSnapshot) {
   if (item.hasAcceptedFile) return true;
-  return item.hasAnyFile && !item.checksOn && (item.requiresDocument || item.kind === "document");
+  return item.hasAnyFile && !item.checksOn && (item.requiresDocument || item.kind === "document" || item.kind === "contract");
 }
 
 export function nextStep(item: ItemSnapshot, input: { awake: boolean; now: number }): Step {
   if (item.status === "done" || item.status === "needs_you" || item.kind === "pack") return "wait";
   if (item.status === "queued") return "progress";
-  if (!item.sentAt) return "send";
-  if (documentReady(item)) return "complete";
+  if (documentReady(item) || (item.holdsOpen && (item.hasAnyFile || item.hasAcceptedFile))) return "complete";
   if ((item.kind === "medical" || item.kind === "background") && item.hasResult) return "complete";
-  if (item.actor === "bot" && item.kind === "task" && !item.requiresDocument) return "complete";
-  if (item.viewedAt || item.status === "viewed") {
-    if (item.kind === "contract") return "wait";
-    if (!item.requiresDocument && item.kind === "task") return "complete";
-    return "progress";
-  }
+  if (item.actor === "bot" && item.kind === "task" && !item.requiresDocument && !item.holdsOpen) return "complete";
+  if (!item.sentAt) return "send";
+  const seen = Boolean(item.viewedAt) || item.status === "viewed";
+  if (seen && !item.requiresDocument && item.kind === "task" && !item.holdsOpen) return "complete";
   if (!input.awake) return "wait";
   if (item.nudgeCount >= 3) return "flag";
-  if (item.lastNudgedAt && input.now - new Date(item.lastNudgedAt).getTime() < NUDGE_GAP_MS) return "wait";
+  if (!gapOpen(item, input.now)) return seen ? "progress" : "wait";
   return "nudge";
+}
+
+export function itemTakesFile(item: { kind: string; requiresDocument?: boolean; requires_document?: boolean }) {
+  return Boolean(item.requiresDocument || item.requires_document) || item.kind === "document" || item.kind === "contract";
+}
+
+export type BoardItem = ItemSnapshot & { sectionOrder: number };
+
+export function activeSection(items: BoardItem[]) {
+  const orders = [...new Set(items.filter((item) => item.kind !== "pack").map((item) => item.sectionOrder))].sort((a, b) => a - b);
+  for (const order of orders) {
+    if (items.some((item) => item.kind !== "pack" && item.sectionOrder === order && item.status !== "done")) return order;
+  }
+  return null;
+}
+
+export function stepForItem(item: BoardItem, board: BoardItem[], input: { awake: boolean; now: number }): Step {
+  const current = activeSection(board);
+  if (item.kind !== "pack" && item.status !== "done" && item.status !== "needs_you" && current !== null && item.sectionOrder !== current) {
+    return "wait";
+  }
+  return nextStep(item, input);
 }

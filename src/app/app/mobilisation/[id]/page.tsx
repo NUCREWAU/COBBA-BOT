@@ -16,6 +16,7 @@ type Mob = {
   role_name: string;
   start_on: string | null;
   run_state: "draft" | "running" | "paused" | "archived" | "complete";
+  access_token: string | null;
   candidates: { full_name: string } | { full_name: string }[] | null;
 };
 
@@ -32,7 +33,7 @@ export default async function MobilisationPage({
   await advanceMobilisation(session.supabase, id);
   const mob = await session.supabase
     .from("mobilisations")
-    .select("id, client_name, site_name, role_name, start_on, run_state, candidates(full_name)")
+    .select("id, client_name, site_name, role_name, start_on, run_state, access_token, candidates(full_name)")
     .eq("id", id)
     .maybeSingle();
   if (mob.error) return <p className="empty-state">That mobilisation could not be loaded.</p>;
@@ -56,6 +57,46 @@ export default async function MobilisationPage({
         .in("mobilisation_item_id", itemIds)
     : { data: [], error: null };
   const pack = await session.supabase.from("packs").select("id").eq("mobilisation_id", id).maybeSingle();
+  const staff = session.profile.role !== "candidate";
+  const pass = staff
+    ? await session.supabase
+        .from("audit_log")
+        .select("detail")
+        .eq("entity", "mobilisations")
+        .eq("entity_id", id)
+        .eq("action", "pass")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const passDetail = pass.data?.detail as { note?: unknown } | null;
+  const passNote = typeof passDetail?.note === "string" ? passDetail.note : "";
+  const events = staff
+    ? await session.supabase
+        .from("mobilisation_events")
+        .select("id, detail, created_at")
+        .eq("mobilisation_id", id)
+        .order("created_at", { ascending: true })
+        .limit(80)
+    : { data: [] };
+  const referenceRows = staff
+    ? await session.supabase
+        .from("reference_requests")
+        .select("id, referee_id, sent_at, held_at, submitted_at, token")
+        .eq("mobilisation_id", id)
+    : { data: [] };
+  const refereeIds = (referenceRows.data ?? []).map((item) => item.referee_id);
+  const refereePeople = refereeIds.length
+    ? await session.supabase.from("referees").select("id, first_name, surname").in("id", refereeIds)
+    : { data: [] };
+  const refereeName = new Map((refereePeople.data ?? []).map((item) => [item.id, `${item.first_name} ${item.surname}`]));
+  const timeline = (events.data ?? []).map((event) => ({ id: event.id, at: event.created_at, detail: event.detail }));
+  const referenceList = (referenceRows.data ?? []).map((item) => ({
+    id: item.id,
+    name: refereeName.get(item.referee_id) || "Referee",
+    state: item.submitted_at ? "Returned" : item.held_at ? "Queued until mail is connected" : item.sent_at ? "Emailed" : "Waiting",
+    href: item.held_at && !item.submitted_at ? `/reference/${item.token}` : undefined,
+  }));
   const candidate = Array.isArray(row.candidates) ? row.candidates[0]?.full_name : row.candidates?.full_name;
   return (
     <section>
@@ -73,7 +114,11 @@ export default async function MobilisationPage({
         documents={documents.data ?? []}
         requests={requests.data ?? []}
         packId={pack.data?.id ?? null}
-        staff={session.profile.role !== "candidate"}
+        staff={staff}
+        passNote={passNote}
+        timeline={timeline}
+        references={referenceList}
+        checklistHref={staff && row.access_token ? `/track/${row.access_token}` : ""}
       />
     </section>
   );

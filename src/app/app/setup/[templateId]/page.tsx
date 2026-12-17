@@ -25,6 +25,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ templ
     <section>
       <p><Link href="/app/setup">Setup</Link></p>
       <h1 className="desk-title">{template.data.name}</h1>
+      <p className="form-note">Sections run in order. Name referee lines Reference 1 and Reference 2. A document line takes the file. A Cobba Bot task with no file finishes on its own.</p>
       {(items.data ?? []).length === 0 ? <p className="empty-state">This template has no checklist yet.</p> : null}
       <ul className="data-list">
         {(items.data ?? []).map((item) => (
