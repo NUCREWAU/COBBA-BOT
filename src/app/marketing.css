@@ -1153,8 +1153,17 @@
     animation: none;
   }
 
-  .m-marquee .m-logo-slot:nth-child(n + 7) {
+  .m-marquee > :nth-child(n + 7) {
     display: none;
+  }
+
+  .m-marquee > .m-plogo:nth-child(-n + 6) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(50% - 5px);
+    height: 42px;
+    box-sizing: border-box;
   }
 
   .m-logo-slot {

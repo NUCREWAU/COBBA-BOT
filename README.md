@@ -18,14 +18,14 @@ Copy `.env.example` to `.env.local` and set the public Supabase URL and anon key
 
 ## Accounts
 
-Creating an account makes an empty company and an owner. Team accounts need an authenticator before the workspace opens. Candidates can use an email link. Text-message codes stay off until the SMS keys and the service role key are both set.
+Creating an account makes an empty company and an owner. Team accounts need an authenticator before the workspace opens. Candidates can use an email link. Text-message codes stay off until the Kudosity key, the registered sender, and the service role key are set.
 
 Sessions end after 30 idle minutes, or 12 hours, whichever comes first.
 
 ## What stays off until you add keys
 
 - Email waits in the Sydney queue unless `SMTP_HOST` points at a mail server you choose.
-- Text messages wait until the SMS keys are set.
+- Text messages wait until `KUDOSITY_API_KEY` and `KUDOSITY_SENDER` are set. Sends go through Kudosity.
 - Files and pack downloads wait until the service role key is set. The bucket is private. Download links last 60 seconds.
 - Document checks stay off unless `XAI_DOCUMENT_CHECKS=on`. That sends the image outside Australia.
 - Card checkout stays off until the Stripe keys and price ids are set. Stripe processes the payment outside Australia.

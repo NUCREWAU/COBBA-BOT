@@ -36,7 +36,13 @@ const RESEARCH = [
 ];
 
 const LOGO_SLOTS = [0, 1, 2, 3, 4, 5];
-const WORKS = ["E-signatures", "SMS", "Police checks", "Background checks", "Medicals, D&A"];
+const WORKS: { caption: string; name?: string }[] = [
+  { caption: "E-signatures" },
+  { caption: "SMS", name: "Kudosity" },
+  { caption: "Police checks" },
+  { caption: "Background checks" },
+  { caption: "Medicals, D&A" },
+];
 
 export function HomePage() {
   return (
@@ -66,9 +72,15 @@ export function HomePage() {
           <span className="m-partners-label">OFFICIAL PARTNERS</span>
           <div className="m-marquee-mask">
             <div className="m-marquee" role="list" aria-label="Partner logo slots">
-              {[...LOGO_SLOTS, ...LOGO_SLOTS].map((slot, index) => (
-                <span className="m-logo-slot" role="listitem" key={`${slot}-${index}`} aria-label="Logo slot" />
-              ))}
+              {[...LOGO_SLOTS, ...LOGO_SLOTS].map((slot, index) =>
+                slot === 2 ? (
+                  <span className="m-plogo" role="listitem" key={`${slot}-${index}`}>
+                    Kudosity
+                  </span>
+                ) : (
+                  <span className="m-logo-slot" role="listitem" key={`${slot}-${index}`} aria-label="Logo slot" />
+                ),
+              )}
             </div>
           </div>
         </div>
@@ -119,7 +131,7 @@ export function HomePage() {
             </Step>
             <Step n="02" title="It" accent="chases" after=", so you don't" body="By text and email, 7am to 7pm, until it has everything. Three nudges with no reply and it tells you.">
               <div className="m-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <span className="m-card-label">SMS · 07:02</span>
+                <span className="m-card-label">Kudosity · 07:02</span>
                 <div style={{ alignSelf: "flex-start", maxWidth: "84%", background: "#F3F2EE", borderRadius: "16px 16px 16px 4px", padding: "12px 14px", fontSize: 14, lineHeight: 1.5, color: "#0B0B0C" }}>
                   G&apos;day Jake, Cobba Bot here. Congrats on the loader role! Tap the link and snap your licence and tickets. Takes 4 minutes.
                 </div>
@@ -278,10 +290,14 @@ export function HomePage() {
             <span style={{ flex: 1, height: 1, background: "rgba(255,255,255,.1)" }} />
           </div>
           <div className="m-works">
-            {WORKS.map((role) => (
-              <div key={role}>
-                <span className="m-logo-slot" aria-label="Logo slot" />
-                <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(255,255,255,.6)" }}>{role}</span>
+            {WORKS.map((item) => (
+              <div key={item.caption}>
+                {item.name ? (
+                  <span className="m-plogo">{item.name}</span>
+                ) : (
+                  <span className="m-logo-slot" aria-label="Logo slot" />
+                )}
+                <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(255,255,255,.6)" }}>{item.caption}</span>
               </div>
             ))}
             <div>
