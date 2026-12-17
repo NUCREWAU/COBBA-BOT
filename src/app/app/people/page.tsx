@@ -33,13 +33,14 @@ export default async function PeoplePage() {
         </ul>
       </div>
       <div>
-        <h2 className="desk-title">Start a mobilisation</h2>
+        <h2 className="desk-title">Deploy a mobilisation</h2>
+        <p className="form-note">Deploy starts the bot immediately. It texts and emails the checklist, then keeps working until you pause or archive it.</p>
         {(templates.data ?? []).length === 0 ? (
           <p className="empty-state">
             Add a template first. <Link href="/app/setup">Open setup</Link>
           </p>
         ) : (
-          <ActionForm action={startMobilisation} submit="Start">
+          <ActionForm action={startMobilisation} submit="Deploy">
             <label htmlFor="candidateId">Person</label>
             <select id="candidateId" name="candidateId" required defaultValue="">
               <option value="" disabled>Choose a person</option>

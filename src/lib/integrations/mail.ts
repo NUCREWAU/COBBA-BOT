@@ -1,10 +1,11 @@
 import "server-only";
 
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import net from "node:net";
 import tls from "node:tls";
 
-function configured() {
+export function mailConfigured() {
   return Boolean(process.env.SMTP_HOST?.trim());
 }
 
@@ -33,7 +34,35 @@ function dotStuff(text: string) {
   return text.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
 }
 
-async function deliver(input: { to: string; subject: string; text: string }) {
+function attachmentBody(input: { to: string; subject: string; text: string; filename: string; content: Uint8Array }, from: string) {
+  const boundary = `cobba${randomBytes(8).toString("hex")}`;
+  const filename = input.filename.replace(/[^\w.\-]+/g, "_").slice(0, 120);
+  const encoded = Buffer.from(input.content)
+    .toString("base64")
+    .replace(/(.{76})/g, "$1\r\n");
+  return [
+    `From: Cobba Bot <${from}>`,
+    `To: <${input.to}>`,
+    `Subject: ${input.subject}`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    dotStuff(input.text),
+    `--${boundary}`,
+    `Content-Type: application/zip; name="${filename}"`,
+    "Content-Transfer-Encoding: base64",
+    `Content-Disposition: attachment; filename="${filename}"`,
+    "",
+    encoded,
+    `--${boundary}--`,
+    ".",
+  ].join("\r\n");
+}
+
+async function deliver(input: { to: string; subject: string; text: string; attachment?: { filename: string; content: Uint8Array } }) {
   const host = process.env.SMTP_HOST!.trim();
   const port = Number(process.env.SMTP_PORT || 587);
   const user = process.env.SMTP_USER ?? "";
@@ -79,16 +108,18 @@ async function deliver(input: { to: string; subject: string; text: string }) {
   await speak(`RCPT TO:<${input.to}>`, [250, 251]);
   await speak("DATA", [354]);
   const subject = input.subject.replace(/[\r\n]/g, " ").slice(0, 180);
-  const body = [
-    `From: Cobba Bot <${from}>`,
-    `To: <${input.to}>`,
-    `Subject: ${subject}`,
-    "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=utf-8",
-    "",
-    dotStuff(input.text),
-    ".",
-  ].join("\r\n");
+  const body = input.attachment
+    ? attachmentBody({ ...input, subject, filename: input.attachment.filename, content: input.attachment.content }, from)
+    : [
+        `From: Cobba Bot <${from}>`,
+        `To: <${input.to}>`,
+        `Subject: ${subject}`,
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=utf-8",
+        "",
+        dotStuff(input.text),
+        ".",
+      ].join("\r\n");
   channel.write(`${body}\r\n`);
   const code = await readReply(channel);
   channel.write("QUIT\r\n");
@@ -96,8 +127,13 @@ async function deliver(input: { to: string; subject: string; text: string }) {
   if (code !== 250) throw new Error("smtp");
 }
 
-export async function sendMail(input: { to: string; subject: string; text: string }) {
-  if (!configured()) return { sent: false as const };
+export async function sendMail(input: {
+  to: string;
+  subject: string;
+  text: string;
+  attachment?: { filename: string; content: Uint8Array };
+}) {
+  if (!mailConfigured()) return { sent: false as const };
   try {
     await deliver(input);
     return { sent: true as const };

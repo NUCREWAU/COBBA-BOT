@@ -8,6 +8,7 @@ import { safeOrigin } from "@/lib/http/origin";
 import { priceFor, paymentsConfigured } from "@/lib/integrations/billing";
 import { sendEnvelope, signingConfigured } from "@/lib/integrations/sign";
 import { queueEmail } from "./outbox";
+import { setMobilisationControl } from "@/lib/engine/run";
 import { buildPackZip } from "./pack";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
 
@@ -191,8 +192,33 @@ export async function startMobilisation(_prev: FormState, form: FormData): Promi
     p_start: parsed.data.startOn || null,
   });
   if (started.error || !started.data) return { message: "Add a template first." };
+  await setMobilisationControl(session.supabase, String(started.data), "deploy");
   revalidatePath("/app/mobilisation");
   redirect(`/app/mobilisation/${started.data}`);
+}
+
+async function controlMobilisation(form: FormData, control: "deploy" | "pause" | "archive") {
+  const session = await requireDesk();
+  const mobilisationId = String(form.get("mobilisationId") ?? "");
+  const back = `/app/mobilisation/${mobilisationId}`;
+  if (session.profile.role === "candidate") redirect("/app/mobilisation");
+  if (!z.string().uuid().safeParse(mobilisationId).success) redirect("/app/mobilisation");
+  await setMobilisationControl(session.supabase, mobilisationId, control);
+  revalidatePath(back);
+  revalidatePath("/app/mobilisation");
+  redirect(back);
+}
+
+export async function deployMobilisation(form: FormData) {
+  await controlMobilisation(form, "deploy");
+}
+
+export async function pauseMobilisation(form: FormData) {
+  await controlMobilisation(form, "pause");
+}
+
+export async function archiveMobilisation(form: FormData) {
+  await controlMobilisation(form, "archive");
 }
 
 export async function setItemStatus(form: FormData) {
@@ -205,7 +231,8 @@ export async function setItemStatus(form: FormData) {
   if (!z.string().uuid().safeParse(itemId).success || !["queued", "done", "needs_you"].includes(status)) {
     redirect(`${back}?notice=check`);
   }
-  const { error } = await session.supabase.from("mobilisation_items").update({ status }).eq("id", itemId);
+  const patch = status === "queued" ? { status, nudge_count: 0, last_nudged_at: null } : { status };
+  const { error } = await session.supabase.from("mobilisation_items").update(patch).eq("id", itemId);
   if (error) redirect(`${back}?notice=check`);
   revalidatePath(back);
   redirect(back);

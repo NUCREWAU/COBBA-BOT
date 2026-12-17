@@ -12,19 +12,18 @@ async function ensureBucket(admin: NonNullable<ReturnType<typeof createAdminClie
 
 export async function buildPackZip(
   supabase: SupabaseClient,
-  input: { tenantId: string; mobilisationId: string; title: string },
+  input: { tenantId: string; mobilisationId: string; title: string; fileName?: string },
 ) {
   const admin = createAdminClient();
   if (!admin) return { ok: false as const, message: "Pack storage is not connected." };
   const items = await supabase
     .from("mobilisation_items")
-    .select("id, title, status, section_label, section_order, item_order")
+    .select("id, title, status, kind, section_label, section_order, item_order")
     .eq("mobilisation_id", input.mobilisationId);
   if (items.error || !items.data) return { ok: false as const, message: "The pack could not be built." };
   if (items.data.length === 0) return { ok: false as const, message: "This mobilisation has no checklist yet." };
-  if (items.data.some((item) => item.status !== "done")) {
-    return { ok: false as const, message: "The pack waits until every item is done." };
-  }
+  const waiting = items.data.some((item) => item.kind !== "pack" && item.status !== "done");
+  if (waiting) return { ok: false as const, message: "The pack waits until every item is done." };
   const docs = await supabase
     .from("documents")
     .select("storage_path, file_name, mobilisation_item_id")
@@ -63,5 +62,5 @@ export async function buildPackZip(
     { onConflict: "mobilisation_id" },
   );
   if (saved.error) return { ok: false as const, message: "The pack could not be stored." };
-  return { ok: true as const, message: "The pack is stored in Sydney." };
+  return { ok: true as const, message: "The pack is stored in Sydney.", bytes, fileName: input.fileName };
 }

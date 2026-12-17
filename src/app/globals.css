@@ -1672,6 +1672,223 @@ textarea {
   border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+.sheet.engine {
+  background: #0c0c0e;
+  color: #f4f4f4;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 80px rgba(242, 107, 29, 0.12);
+}
+
+.sheet.engine.is-paused {
+  box-shadow: 0 0 0 1px #f26b1d, 0 0 48px rgba(242, 107, 29, 0.2);
+}
+
+.sheet.engine.is-archived {
+  box-shadow: none;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.sheet.engine a,
+.sheet.engine .form-note {
+  color: #ffb68a;
+}
+
+.life-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.life-controls button {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #ffffff;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.life-controls button.is-on {
+  background: #f26b1d;
+  color: #050505;
+  border-color: #f26b1d;
+}
+
+.life-controls button.pause.is-on {
+  background: transparent;
+  color: #f26b1d;
+}
+
+.life-controls button.archive {
+  border-style: dashed;
+}
+
+.life-controls button.archive.is-on {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  border-style: dashed;
+}
+
+.life-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.life-note {
+  margin: 12px 0 0;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.engine-banner {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+
+.engine-banner.paused {
+  background: rgba(242, 107, 29, 0.14);
+  border: 1px solid #f26b1d;
+}
+
+.engine-banner.archived {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.engine-list {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.engine-row {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.engine-row.is-working strong {
+  color: #ffb68a;
+}
+
+.status-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-toggle span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 6px 10px;
+  color: rgba(255, 255, 255, 0.45);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.status-toggle span.is-on,
+.status-toggle.is-done span {
+  color: #050505;
+  background: #f26b1d;
+  border-color: #f26b1d;
+}
+
+.needs-flag {
+  display: inline-flex;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 90, 78, 0.7);
+  color: #ff5a4e;
+  padding: 6px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.spin {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(5, 5, 5, 0.25);
+  border-top-color: #050505;
+  border-radius: 50%;
+  animation: cobba-spin 0.8s linear infinite;
+}
+
+.live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #f26b1d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.live-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f26b1d;
+  box-shadow: 0 0 12px #f26b1d;
+  animation: cobba-spin 1.4s linear infinite;
+}
+
+.mobe-card.is-paused {
+  border-color: #f26b1d;
+}
+
+.mobe-card.is-archived {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+.track {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 20px 80px;
+}
+
+.track h1 {
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-size: 42px;
+  letter-spacing: -0.04em;
+}
+
+.track ul {
+  list-style: none;
+  padding: 0;
+}
+
+.track li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.track em {
+  font-style: normal;
+  color: #f26b1d;
+}
+
+@keyframes cobba-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 720px) {
   .desk-grid,
   .sheet-head,
@@ -1695,6 +1912,11 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .spin,
+  .live-dot::before {
+    animation: none;
+  }
+
   .cb-grid,
   .cb-scan,
   .cb-face,

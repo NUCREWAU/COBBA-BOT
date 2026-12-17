@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MobilisationSheet } from "@/components/app/sheet";
+import { advanceMobilisation } from "@/lib/engine/run";
 import { requireDesk } from "@/lib/auth/guard";
 import type { ChecklistItem } from "@/lib/platform/progress";
 
@@ -14,6 +15,7 @@ type Mob = {
   site_name: string;
   role_name: string;
   start_on: string | null;
+  run_state: "draft" | "running" | "paused" | "archived" | "complete";
   candidates: { full_name: string } | { full_name: string }[] | null;
 };
 
@@ -27,9 +29,10 @@ export default async function MobilisationPage({
   const { id } = await params;
   const query = await searchParams;
   const session = await requireDesk();
+  await advanceMobilisation(session.supabase, id);
   const mob = await session.supabase
     .from("mobilisations")
-    .select("id, client_name, site_name, role_name, start_on, candidates(full_name)")
+    .select("id, client_name, site_name, role_name, start_on, run_state, candidates(full_name)")
     .eq("id", id)
     .maybeSingle();
   if (mob.error) return <p className="empty-state">That mobilisation could not be loaded.</p>;
@@ -37,7 +40,7 @@ export default async function MobilisationPage({
   const row = mob.data as Mob;
   const items = await session.supabase
     .from("mobilisation_items")
-    .select("id, section_label, section_order, item_order, title, actor, requires_document, kind, status, note")
+    .select("id, section_label, section_order, item_order, title, actor, requires_document, kind, status, note, sent_at, viewed_at")
     .eq("mobilisation_id", id);
   const itemIds = (items.data ?? []).map((item) => item.id);
   const documents = itemIds.length
@@ -65,6 +68,7 @@ export default async function MobilisationPage({
         siteName={row.site_name}
         roleName={row.role_name}
         startOn={row.start_on}
+        runState={row.run_state ?? "draft"}
         items={(items.data ?? []) as ChecklistItem[]}
         documents={documents.data ?? []}
         requests={requests.data ?? []}

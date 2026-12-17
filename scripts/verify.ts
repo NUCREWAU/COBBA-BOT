@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { packFileName } from "../src/lib/engine/name";
+import { nextRunState, nextStep, perthClock, type ItemSnapshot } from "../src/lib/engine/plan";
 import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
 
 function assert(condition: unknown, message: string) {
@@ -9,6 +11,7 @@ function assert(condition: unknown, message: string) {
 
 const sql = readFileSync("supabase/migrations/20261217200000_platform.sql", "utf8");
 const actions = readFileSync("supabase/migrations/20261217210000_actions.sql", "utf8");
+const engine = readFileSync("supabase/migrations/20261218020000_engine.sql", "utf8");
 const db = new PGlite({ extensions: { pgcrypto } });
 
 async function main() {
@@ -40,7 +43,44 @@ const sample = boardFromItems([
 ]);
 assert(sample.percent === 50, "a half-finished checklist is 50 percent");
 assert(sample.active?.id === "2", "the working row is the first item that is not done");
-assert(sample.active !== null && rowLabel(sample.active, "2") === "Working", "the active row reads Working");
+assert(sample.active !== null && rowLabel(sample.active, "2") === "Queued", "a queued row reads Queued");
+
+const noon = perthClock(new Date("2026-06-15T04:00:00.000Z"));
+const night = perthClock(new Date("2026-06-15T14:00:00.000Z"));
+assert(noon.awake && noon.hour === 12, "midday in Perth is inside the nudge window");
+assert(!night.awake, "10pm in Perth is outside the nudge window");
+assert(nextRunState("running", "pause") === "paused", "pause holds a deployed mobilisation");
+assert(nextRunState("paused", "pause") === "paused", "pause does not change a paused mobilisation");
+assert(nextRunState("archived", "pause") === "archived", "pause does not wake an archive");
+assert(nextRunState("paused", "deploy") === "running", "deploy resumes a pause");
+assert(nextRunState("archived", "deploy") === "running", "deploy brings an archive back");
+assert(nextRunState("running", "archive") === "archived", "archive sets a mobilisation aside");
+
+const waiting: ItemSnapshot = {
+  status: "sent",
+  kind: "document",
+  actor: "person",
+  requiresDocument: true,
+  nudgeCount: 0,
+  lastNudgedAt: null,
+  sentAt: "2026-06-15T00:00:00.000Z",
+  viewedAt: null,
+  hasAcceptedFile: false,
+  hasAnyFile: false,
+  hasResult: false,
+  checksOn: false,
+};
+assert(nextStep({ ...waiting, status: "queued", sentAt: null }, { awake: false, now: Date.parse("2026-06-15T14:00:00.000Z") }) === "progress", "a new item starts in progress");
+assert(nextStep({ ...waiting, status: "in_progress", sentAt: null }, { awake: false, now: Date.parse("2026-06-15T14:00:00.000Z") }) === "send", "the first contact goes out even at night");
+assert(nextStep(waiting, { awake: true, now: Date.parse("2026-06-15T04:00:00.000Z") }) === "nudge", "an unanswered item is nudged in the daytime");
+assert(nextStep(waiting, { awake: false, now: Date.parse("2026-06-15T14:00:00.000Z") }) === "wait", "nudges wait outside 7am to 7pm");
+assert(nextStep({ ...waiting, nudgeCount: 3 }, { awake: true, now: Date.parse("2026-06-15T08:00:00.000Z") }) === "flag", "the third miss flags a person");
+assert(nextStep({ ...waiting, status: "viewed", viewedAt: "2026-06-15T05:00:00.000Z", hasAnyFile: true }, { awake: true, now: Date.parse("2026-06-15T06:00:00.000Z") }) === "complete", "a stored file finishes the item when checks are off");
+assert(
+  packFileName({ person: "Jake Morrison", client: "Client A", site: "Site A", role: "Loader operator" }) ===
+    "MORRISON_Jake_Client-A_Site-A_Loader-operator_MobePack.zip",
+  "the pack uses a surname-first file name",
+);
 
 await db.exec(`
   create extension if not exists pgcrypto;
@@ -80,6 +120,7 @@ await db.exec(`
 
 await db.exec(sql);
 await db.exec(actions);
+await db.exec(engine);
 
 const ownerA = "11111111-1111-4111-8111-111111111111";
 const ownerB = "22222222-2222-4222-8222-222222222222";

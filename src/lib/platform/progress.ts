@@ -9,6 +9,8 @@ export type ChecklistItem = {
   kind: string;
   status: string;
   note: string | null;
+  sent_at?: string | null;
+  viewed_at?: string | null;
 };
 
 export function percentFromStatuses(statuses: string[]) {
@@ -46,7 +48,10 @@ export function boardFromItems(items: ChecklistItem[]) {
 
 export function rowLabel(item: ChecklistItem, activeId: string | null) {
   if (item.status === "done") return "Done";
-  if (item.id === activeId) return "Working";
   if (item.status === "needs_you") return "Needs you";
+  if (item.status === "sent") return "Sent";
+  if (item.status === "viewed") return "Viewed";
+  if (item.status === "in_progress") return "In progress";
+  if (item.id === activeId) return "Queued";
   return "Queued";
 }

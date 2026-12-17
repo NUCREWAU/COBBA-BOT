@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/auth/guard";
+import { advanceMobilisation } from "@/lib/engine/run";
 import { checkDocument } from "@/lib/integrations/checks";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -53,5 +54,7 @@ export async function POST(request: Request) {
   if (review.ran && review.status !== "pending") {
     await admin.from("documents").update({ check_status: review.status }).eq("id", attached.data).eq("tenant_id", session.profile.tenant_id);
   }
+  const parent = await session.supabase.from("mobilisation_items").select("mobilisation_id").eq("id", itemId.data).maybeSingle();
+  if (parent.data?.mobilisation_id) await advanceMobilisation(session.supabase, parent.data.mobilisation_id, { force: true });
   return Response.json({ ok: true, message: review.ran ? "Stored in Sydney and sent for a check." : "Stored in Sydney." });
 }

@@ -26,6 +26,8 @@ Sessions end after 30 idle minutes, or 12 hours, whichever comes first.
 
 - Email waits in the Sydney queue unless `SMTP_HOST` points at a mail server you choose.
 - Text messages wait until `KUDOSITY_API_KEY` and `KUDOSITY_SENDER` are set. Sends go through Kudosity.
+- Deploy on a person starts the mobilisation bot straight away. Pause holds it and keeps every step. Archive sets it aside and keeps the history. Nudges run from 7am to 7pm Perth time, three times, then a person is flagged. The pack is built at 100 percent and emailed when mail is connected.
+- Nate drafts those texts when `XAI_API_KEY` is set. That call leaves Australia. The checklist steps still run without it.
 - Files and pack downloads wait until the service role key is set. The bucket is private. Download links last 60 seconds.
 - Document checks stay off unless `XAI_DOCUMENT_CHECKS=on`. That sends the image outside Australia.
 - Card checkout stays off until the Stripe keys and price ids are set. Stripe processes the payment outside Australia.
