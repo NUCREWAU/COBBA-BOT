@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { grokOutputText, grokRequest } from "../src/lib/engine/grok";
 import { packFileName } from "../src/lib/engine/name";
 import { nextRunState, nextStep, perthClock, type ItemSnapshot } from "../src/lib/engine/plan";
 import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
@@ -80,6 +81,13 @@ assert(
   packFileName({ person: "Jake Morrison", client: "Client A", site: "Site A", role: "Loader operator" }) ===
     "MORRISON_Jake_Client-A_Site-A_Loader-operator_MobePack.zip",
   "the pack uses a surname-first file name",
+);
+const grokBody = grokRequest([{ title: "Licence", kind: "document", step: "send" }], "grok-4.7");
+assert(grokBody.model === "grok-4.7" && grokBody.store === false, "Grok is called without storing the prompt");
+assert(
+  grokOutputText({ output: [{ content: [{ type: "output_text", text: '{"send":"Hello","nudge":"Again"}' }] }] }) ===
+    '{"send":"Hello","nudge":"Again"}',
+  "the Grok reply text is read from the response",
 );
 
 await db.exec(`

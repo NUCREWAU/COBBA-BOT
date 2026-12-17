@@ -1,6 +1,7 @@
 import { DeskPulse } from "@/components/app/desk-pulse";
 import { ActionForm } from "@/components/app/action-form";
 import { UploadForm } from "@/components/app/upload-form";
+import { grokConfigured } from "@/lib/engine/nate";
 import { mailConfigured } from "@/lib/integrations/mail";
 import { smsConfigured } from "@/lib/integrations/sms";
 import { archiveMobilisation, deployMobilisation, pauseMobilisation, requestSignature, savePartnerRequest, setItemStatus } from "@/lib/platform/actions";
@@ -106,6 +107,7 @@ export function MobilisationSheet({
       {runState === "paused" ? <p className="engine-banner paused">Paused. The bot has stopped. Nothing is deleted, and Deploy picks up from here.</p> : null}
       {runState === "archived" ? <p className="engine-banner archived">Archived. This mobilisation is set aside. The candidate, checklist and files stay here for later.</p> : null}
       {runState === "running" && !channelsReady ? <p className="engine-banner paused">The bot is deployed. Texts and email send once those keys are connected.</p> : null}
+      <p className="life-note">{grokConfigured() ? "Nate drafts the texts through the Grok API. The checklist steps stay here." : "Nate is wired to the Grok API. Add the Grok key and the texts come from Grok. Until then the bot uses its own lines."}</p>
       <div className="sheet-bar" aria-hidden="true">
         <span style={{ width: `${board.percent}%` }} />
       </div>
