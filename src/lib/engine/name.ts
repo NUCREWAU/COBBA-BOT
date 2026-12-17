@@ -15,5 +15,5 @@ export function packFileName(input: { person: string; client: string; site: stri
 }
 
 export function packInbox() {
-  return (process.env.PACK_NOTIFY_EMAIL || "nate@newcrew.com.au").trim();
+  return (process.env.PACK_NOTIFY_EMAIL || "nate@nucrew.com.au").trim();
 }
