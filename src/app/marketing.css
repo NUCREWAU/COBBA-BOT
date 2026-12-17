@@ -1124,6 +1124,43 @@
   .m-bot:focus-within .m-bubble {
     display: none;
   }
+
+  .m-partners {
+    height: auto;
+    padding: 18px 20px 22px;
+    flex-wrap: wrap;
+  }
+
+  .m-partners-label {
+    width: 100%;
+    height: auto;
+    padding: 0 0 10px;
+    background: none;
+  }
+
+  .m-marquee-mask {
+    flex: 1 1 100%;
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .m-marquee {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+    white-space: normal;
+    animation: none;
+  }
+
+  .m-marquee .m-logo-slot:nth-child(n + 7) {
+    display: none;
+  }
+
+  .m-logo-slot {
+    width: calc(50% - 5px);
+    box-sizing: border-box;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

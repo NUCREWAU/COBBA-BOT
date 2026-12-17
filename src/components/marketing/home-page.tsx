@@ -286,7 +286,7 @@ export function HomePage() {
             ))}
             <div>
               <span className="m-logo-slot" aria-label="Logo slot" />
-              <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", color: "rgba(255,255,255,.6)" }}>More connections</span>
+              <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(255,255,255,.6)" }}>More connections</span>
             </div>
           </div>
         </div>

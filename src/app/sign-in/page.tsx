@@ -27,7 +27,7 @@ export default async function SignInPage({
           Open your <span className="m-accent">workspace</span>
         </h1>
         {params.notice === "ended" ? <p className="m-lede">Your session ended. Sign in again.</p> : null}
-        <h2 className="m-kicker">Team</h2>
+        <h2 className="m-kicker" style={{ marginTop: 36 }}>Team</h2>
         <ActionForm action={signInStaff} className="m-form" buttonClass="m-trial" submit="Log in">
           <label className="m-sr" htmlFor="email">Work email</label>
           <input id="email" name="email" type="email" required maxLength={200} placeholder="Work email" autoComplete="username" />
@@ -37,12 +37,12 @@ export default async function SignInPage({
         <p className="m-lede">
           New company? <Link href="/sign-up">Create an empty account</Link>
         </p>
-        <h2 className="m-kicker">Email link</h2>
+        <h2 className="m-kicker" style={{ marginTop: 36 }}>Email link</h2>
         <ActionForm action={sendMagicLink} className="m-form" buttonClass="m-trial" submit="Email me a link">
           <label className="m-sr" htmlFor="magic-email">Email</label>
           <input id="magic-email" name="email" type="email" required maxLength={200} placeholder="Email" autoComplete="email" />
         </ActionForm>
-        <h2 className="m-kicker">Text code</h2>
+        <h2 className="m-kicker" style={{ marginTop: 36 }}>Text code</h2>
         <ActionForm action={requestSmsCode} className="m-form" buttonClass="m-trial" submit="Text me a code">
           <label className="m-sr" htmlFor="phone">Mobile</label>
           <input id="phone" name="phone" type="tel" required maxLength={40} placeholder="Mobile" autoComplete="tel" />
