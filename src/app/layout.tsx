@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Instrument_Serif, Inter, Space_Grotesk } from "next/font/google";
-import { CornerBot } from "@/components/marketing/corner-bot";
-import { PointerEyes } from "@/components/marketing/pointer-eyes";
+import { AmbientField } from "@/components/brand/ambient-field";
+import { PublicChrome } from "@/components/brand/public-chrome";
+import { ScrollLasers } from "@/components/brand/scroll-lasers";
+import { ScrollReveal } from "@/components/brand/scroll-reveal";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -42,9 +44,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${space.variable} ${instrument.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <AmbientField />
+        <ScrollLasers />
+        <ScrollReveal />
         {children}
-        <PointerEyes />
-        <CornerBot />
+        <PublicChrome />
       </body>
     </html>
   );

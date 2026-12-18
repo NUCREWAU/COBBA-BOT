@@ -5,7 +5,7 @@ import { useState } from "react";
 const TIPS = [
   "G'day! I'm Cobba Bot. Poke me for a tip.",
   "I never clock off. 168 hours a week.",
-  "Most Mobe Packs go out within 24 hours of the documents arriving.",
+  "Most onboarding packs go out within 24 hours of the documents arriving.",
   "My server is in Sydney, Australia.",
   "Try me free for 7 days. No charge till day 8.",
 ];

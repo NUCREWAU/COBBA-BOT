@@ -1,8 +1,8 @@
 export const site = {
   name: "Cobba Bot",
-  title: "Cobba Bot | Your back office, on autopilot",
+  title: "Cobba Bot | Onboarding on autopilot",
   description:
-    "AI mobilisation software for labour hire and mining. Cobba Bot chases, checks and files every mobilisation document, 24/7. Your data stays in Australia.",
+    "Onboarding on autopilot. From offer to mobilized. Cobba Bot chases, checks and files every onboarding document, 24/7. Your data stays in Australia.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://cobbabot.com.au",
   email: "hello@cobbabot.com.au",
   phoneDisplay: "08 6400 5344",

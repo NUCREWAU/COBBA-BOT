@@ -26,7 +26,7 @@ const originalFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   calls.push(url);
-  if (url.includes("transmitmessage.com") || url.includes("api.x.ai") || url.includes("ai-gateway.vercel.sh")) {
+    if (url.includes("transmitmessage.com") || url.includes("transmitsms.com") || url.includes("api.x.ai") || url.includes("ai-gateway.vercel.sh")) {
     throw new Error(`The rehearsal tried to reach ${new URL(url).host}`);
   }
   return originalFetch(input, init);
@@ -44,9 +44,15 @@ process.env.KUDOSITY_SENDER = "Cobba";
 async function main() {
   const settings = kudositySettings();
   assert(settings.key === "rehearsal-key" && settings.secret === "rehearsal-secret" && settings.sender === "Cobba", "texts read the Kudosity key, secret and sender");
-  assert(smsConfigured() === false, "texts stay switched off");
-  assert((await sendSms("0400000000", "Your Cobba Bot checklist is ready.")) === false, "a text is not sent");
-  assert(!calls.some((url) => url.includes("transmitmessage.com")), "Kudosity was not called");
+  assert(smsConfigured() === true, "texts switch on when the Kudosity key, secret and sender are set");
+  assert((await sendSms("0400000000", "Your Cobba Bot sign-in code is 123456")) === false, "a product name is not sent");
+  assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("transmitsms.com")), "Kudosity was not called");
+  delete process.env.KUDOSITY_API_KEY;
+  delete process.env.KUDOSITY_API_SECRET;
+  delete process.env.KUDOSITY_SENDER;
+  assert(smsConfigured() === false, "texts stay in rehearsal when the Kudosity values are missing");
+  assert((await sendSms("0400000000", "Your onboarding checklist is ready.")) === false, "a text is not sent");
+  assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("transmitsms.com")), "Kudosity was not called");
 
   const missingPack = await buildPackZip({} as SupabaseClient, {
     tenantId: owner,
@@ -102,6 +108,10 @@ async function main() {
     "supabase/migrations/20261218050000_flow.sql",
     "supabase/migrations/20261218060000_forms.sql",
     "supabase/migrations/20261218070000_signing.sql",
+    "supabase/migrations/20261218120000_brand_logo.sql",
+    "supabase/migrations/20261218130000_section_automation.sql",
+    "supabase/migrations/20261218140000_item_enabled.sql",
+    "supabase/migrations/20261218150000_business_profile.sql",
   ]) {
     await db.exec(readFileSync(file, "utf8"));
   }
@@ -172,7 +182,7 @@ async function main() {
   assert(details.some((detail) => detail.includes("Would have sent the checklist")), "the checklist send is on the timeline");
   assert(details.some((detail) => detail.includes("Would have emailed Pat Stone")), "Pat's reference is on the timeline");
   assert(details.some((detail) => detail.includes("Would have emailed Jo Brown")), "Jo's reference is on the timeline");
-  assert(!calls.some((url) => url.includes("transmitmessage.com")), "deploy did not send a text");
+  assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("transmitsms.com")), "deploy did not send a text");
 
   const mob = await client.from("mobilisations").select("access_token, run_state").eq("id", mobilisationId).maybeSingle();
   const token = String(mob.data?.access_token ?? "");
@@ -345,15 +355,17 @@ async function main() {
   );
   const timeline = await client.from("mobilisation_events").select("detail").eq("mobilisation_id", mobilisationId).order("created_at");
   const lines = ((timeline.data ?? []) as { detail: string }[]).map((event) => event.detail);
-  const sent = await client.from("outbox").select("status").eq("tenant_id", (await asUser<{ tenant_id: string }>("select public.current_tenant_id() as tenant_id"))[0]?.tenant_id);
+  const outbox = await client.from("outbox").select("status").eq("tenant_id", (await asUser<{ tenant_id: string }>("select public.current_tenant_id() as tenant_id"))[0]?.tenant_id);
   assert(waiting.length === 0, `items still open: ${waiting.map((item) => item.title).join(", ")}`);
   assert(finished.data?.run_state === "complete", "the mobilisation reaches the pack");
   assert(pack.data?.status === "ready" && files.has(String(pack.data.storage_path)), "the pack is stored");
   const zip = await JSZip.loadAsync(files.get(String(pack.data?.storage_path)) ?? new Uint8Array());
   assert(Boolean(zip.file("index.txt")), "the pack lists the finished items");
-  assert(lines.some((line) => line.includes("Would have emailed") && line.includes("nate@nucrew.com.au")), "the pack email is on the timeline");
-  assert(!((sent.data ?? []) as { status: string }[]).some((row) => row.status === "sent"), "nothing was marked sent");
-  assert(!calls.some((url) => url.includes("transmitmessage.com")), "the rehearsal sent no text");
+  assert(lines.some((line) => line.includes("Nothing was emailed")), "the pack stays ready to send and is not emailed on its own");
+  const packed = await client.from("mobilisations").select("pack_sent_at").eq("id", mobilisationId).maybeSingle();
+  assert(!packed.data?.pack_sent_at, "building the pack does not mark it sent");
+  assert(!((outbox.data ?? []) as { status: string }[]).some((row) => row.status === "sent"), "nothing was marked sent");
+  assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("transmitsms.com")), "the rehearsal sent no text");
   console.log("rehearse ok");
 }
 

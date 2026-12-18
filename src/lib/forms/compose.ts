@@ -13,11 +13,13 @@ export type LiveItem = {
   takesFile: boolean;
   sectionOrder?: number;
   itemOrder?: number;
+  sectionLabel?: string;
 };
 
 export type ShownSection = FormSection & {
   itemId: string | null;
   extra: boolean;
+  sectionLabel?: string;
 };
 
 export type PlannedItem = {
@@ -120,13 +122,13 @@ export function candidateSections(input: { master: FormSection[]; items: LiveIte
     if (section) {
       if (section.key === "references" && input.refereeCount >= 2) continue;
       const extra = item.formFields.filter((field) => !section.fields.some((base) => base.key === field.key));
-      shown.push({ ...section, fields: [...section.fields, ...extra], itemId: item.id, extra: false });
+      shown.push({ ...section, fields: [...section.fields, ...extra], itemId: item.id, extra: false, sectionLabel: item.sectionLabel });
       continue;
     }
     const fields = siteFields(item);
     if (fields.length === 0) continue;
     const itemKind = item.kind === "document" ? "document" : "task";
-    shown.push({ key: `site_${item.id}`, title: item.title, itemKind, fields, itemId: item.id, extra: true });
+    shown.push({ key: `site_${item.id}`, title: item.title, itemKind, fields, itemId: item.id, extra: true, sectionLabel: item.sectionLabel });
   }
   return shown;
 }

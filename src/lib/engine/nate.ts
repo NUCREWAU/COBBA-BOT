@@ -62,7 +62,7 @@ export async function nateLines(items: LineItem[]) {
 
 export async function natePackLine() {
   try {
-    const lines = linesFrom(await askGrok([{ title: "Mobilisation pack", kind: "pack", step: "complete" }]));
+    const lines = linesFrom(await askGrok([{ title: "Onboarding pack", kind: "pack", step: "complete" }]));
     return lines?.send ?? "";
   } catch {
     return "";

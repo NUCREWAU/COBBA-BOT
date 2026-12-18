@@ -5,7 +5,7 @@ import { MarketingShell } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = {
   title: "Start a 7-day trial | Cobba Bot",
-  description: "Start a 7-day Cobba Bot trial. Card needed later, no charge until day 8. Your details stay in Australia.",
+  description: "Start a 7-day Cobba Bot trial. Onboarding on autopilot, from offer to mobilized.",
 };
 
 export default function StartTrialPage() {
@@ -14,10 +14,10 @@ export default function StartTrialPage() {
       <main className="m-wrap" style={{ paddingTop: 48, paddingBottom: 96 }}>
         <p className="m-kicker">7-day trial</p>
         <h1 className="m-h2">
-          Start on the <span className="m-accent">next</span> mobe
+          Onboarding on <span className="m-accent">autopilot</span>
         </h1>
         <p className="m-lede">
-          Bronze $1,490, Silver $2,990, Gold $4,990 a month. Leave your details and Cobba Bot keeps them in Sydney.
+          From offer to mobilized. Bronze $1,490, Silver $2,990, Gold $4,990 a month. Leave your details and Cobba Bot keeps them in Sydney.
         </p>
         <Suspense fallback={<p>Loading the form…</p>}>
           <LeadForm kind="trial" />

@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+
+export function ScrollLasers() {
+  const pathname = usePathname();
+  const calm = pathname.startsWith("/app") || pathname.startsWith("/track") || pathname.startsWith("/reference");
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    let frame = 0;
+    const onScroll = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        setProgress(Math.min(1, Math.max(0, window.scrollY / max)));
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  return (
+    <div className={calm ? "scroll-lasers is-calm" : "scroll-lasers"} aria-hidden="true" style={{ ["--scroll" as string]: String(progress) }}>
+      <span className="laser laser-a" />
+      <span className="laser laser-b" />
+      <span className="laser laser-c" />
+    </div>
+  );
+}

@@ -13,7 +13,7 @@
 }
 
 .m-site {
-  background: #050505;
+  background: transparent;
   color: #f2f2f2;
   overflow: clip;
 }
@@ -81,7 +81,7 @@
   position: relative;
   height: auto;
   overflow: hidden;
-  background: #050505;
+  background: transparent;
   color: #f2f2f2;
 }
 
@@ -183,6 +183,14 @@
   padding-bottom: 56px;
   min-height: 640px;
   box-sizing: border-box;
+}
+
+.m-hero-sub {
+  margin: 16px 0 0;
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: #f26b1d;
 }
 
 .m-hero h1 {

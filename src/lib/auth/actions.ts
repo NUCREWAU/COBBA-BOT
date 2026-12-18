@@ -4,6 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeOrigin } from "@/lib/http/origin";
+import { signInSms } from "@/lib/brand/outbound";
 import { sendSms, smsConfigured } from "@/lib/integrations/sms";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -18,6 +19,21 @@ const passwordSchema = z.string().min(10, "Use at least 10 characters").max(200)
 
 function limited(message: string | undefined) {
   return (message ?? "").toLowerCase().includes("rate limited");
+}
+
+async function companyForPhone(phone: string) {
+  const admin = createAdminClient();
+  if (!admin) return "";
+  const digits = phone.replace(/[^\d]/g, "");
+  const local = digits.startsWith("61") ? `0${digits.slice(2)}` : digits;
+  const people = await admin.from("candidates").select("phone, tenant_id").not("phone", "is", null);
+  const match = (people.data ?? []).find((row) => {
+    const stored = String(row.phone ?? "").replace(/[^\d]/g, "");
+    return stored === digits || stored === local || (stored.startsWith("0") && `61${stored.slice(1)}` === digits);
+  });
+  if (!match?.tenant_id) return "";
+  const tenant = await admin.from("tenants").select("name").eq("id", match.tenant_id).maybeSingle();
+  return String(tenant.data?.name ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
 async function gateAttempt(email: string) {
@@ -42,7 +58,7 @@ export async function signInStaff(_prev: FormState, form: FormData): Promise<For
   const supabase = await createClient();
   const signed = await supabase.auth.signInWithPassword(parsed.data);
   if (signed.error) return { message: "Those details were not accepted." };
-  redirect("/app/mobilisation");
+  redirect("/app");
 }
 
 export async function signUpOwner(_prev: FormState, form: FormData): Promise<FormState> {
@@ -153,7 +169,8 @@ export async function requestSmsCode(_prev: FormState, form: FormData): Promise<
     };
   }
   if (stored.data === true) {
-    const sent = await sendSms(parsed.data, `Your Cobba Bot sign-in code is ${code}`);
+    const company = await companyForPhone(parsed.data);
+    const sent = await sendSms(parsed.data, signInSms(company, code));
     if (!sent) return { message: "The text could not be sent. Use the email link." };
   }
   return { message: "If an account matches, a text is on the way." };
@@ -216,5 +233,5 @@ export async function verifyMfa(_prev: MfaState, form: FormData): Promise<MfaSta
   if (challenge.error || !challenge.data) return { message: "That code was not accepted." };
   const verified = await session.supabase.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code });
   if (verified.error) return { message: "That code was not accepted." };
-  redirect("/app/mobilisation");
+  redirect("/app");
 }

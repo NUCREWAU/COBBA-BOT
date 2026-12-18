@@ -1,11 +1,6 @@
 import "server-only";
 
-const SEND_URL = "https://api.transmitmessage.com/v2/sms";
-
-/** Live texts stay off until Matt asks for them to go out. */
-function smsLive() {
-  return false;
-}
+const SEND_URL = "https://api.transmitsms.com/send-sms.json";
 
 export function kudositySettings() {
   return {
@@ -17,7 +12,7 @@ export function kudositySettings() {
 
 export function smsConfigured() {
   const settings = kudositySettings();
-  return smsLive() && Boolean(settings.key && settings.secret && settings.sender);
+  return Boolean(settings.key && settings.secret && settings.sender);
 }
 
 function recipient(phone: string) {
@@ -29,24 +24,26 @@ function recipient(phone: string) {
 export async function sendSms(to: string, content: string) {
   const settings = kudositySettings();
   const destination = recipient(to);
-  if (!smsLive() || !settings.key || !settings.secret || !settings.sender || destination.length < 8) return false;
+  const message = content.replace(/\s+/g, " ").trim().slice(0, 600);
+  if (!smsConfigured() || destination.length < 8 || !message || /cobba/i.test(message)) return false;
   const token = Buffer.from(`${settings.key}:${settings.secret}`).toString("base64");
+  const body = new URLSearchParams({
+    message,
+    to: destination,
+    from: settings.sender,
+  });
   try {
     const response = await fetch(SEND_URL, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
         Accept: "application/json",
         Authorization: `Basic ${token}`,
-        "x-api-key": settings.key,
       },
-      body: JSON.stringify({
-        message: content.slice(0, 600),
-        sender: settings.sender,
-        recipient: destination,
-      }),
+      body,
     });
-    return response.ok;
+    const payload = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
+    return response.ok && payload?.error?.code === "SUCCESS";
   } catch {
     return false;
   }

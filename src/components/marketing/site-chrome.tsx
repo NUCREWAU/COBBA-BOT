@@ -8,7 +8,7 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
   return (
     <header className="m-header">
       <div className="m-wrap m-header-bar">
-        <Link href={home ? "#top" : "/"} className="m-lockup" aria-label="Cobba Bot home" style={{ textDecoration: "none" }}>
+        <Link href={home ? "#top" : "/"} className="m-lockup" aria-label="Cobba Bot, onboarding on autopilot" style={{ textDecoration: "none" }}>
           <LogoLockup />
         </Link>
         <nav className="m-nav" aria-label="Main">
@@ -36,12 +36,11 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
             <LogoLockup size={38} />
           </Link>
           <p style={{ margin: "26px 0 0", fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontSize: 30, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.03em" }}>
-            Your back office,
-            <br />
-            on <span className="m-accent">autopilot</span>.
+            Onboarding on <span className="m-accent">autopilot</span>.
           </p>
+          <p style={{ margin: "10px 0 0", fontSize: 16, color: "#F26B1D" }}>From offer to mobilized</p>
           <p itemProp="description" style={{ margin: "14px 0 0", maxWidth: 340, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,.66)" }}>
-            AI that chases, checks and files every mobilisation document, around the clock. Built for labour hire and mining.
+            AI that chases, checks and files every onboarding document, around the clock. Built for labour hire and mining.
           </p>
           <p style={{ margin: "12px 0 0", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.14em", color: "#F26B1D" }}>
             MADE IN PERTH · SERVER IN SYDNEY

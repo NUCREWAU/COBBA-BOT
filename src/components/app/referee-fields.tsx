@@ -29,7 +29,7 @@ export function RefereeFields({ rows }: { rows?: Row[] }) {
           <label htmlFor={`referee-position-${index}`}>Position title</label>
           <input id={`referee-position-${index}`} name="refereePosition" required maxLength={160} defaultValue={row.position ?? ""} />
           <label htmlFor={`referee-email-${index}`}>Email</label>
-          <input id={`referee-email-${index}`} name="refereeEmail" type="email" maxLength={200} defaultValue={row.email ?? ""} placeholder="Email, so Cobba Bot can write to them" />
+          <input id={`referee-email-${index}`} name="refereeEmail" type="email" maxLength={200} defaultValue={row.email ?? ""} placeholder="Email, so the reference request can be sent" />
           <label htmlFor={`referee-mobile-${index}`}>Mobile</label>
           <input id={`referee-mobile-${index}`} name="refereeMobile" type="tel" maxLength={40} defaultValue={row.mobile ?? ""} placeholder="Mobile, optional" />
         </fieldset>

@@ -58,8 +58,8 @@ export function LeadForm({ kind }: { kind: Kind }) {
       <input id="company" name="company" required maxLength={160} placeholder="Company" autoComplete="organization" />
       <label className="m-sr" htmlFor="phone">Phone</label>
       <input id="phone" name="phone" maxLength={40} placeholder="Phone (optional)" autoComplete="tel" />
-      <label className="m-sr" htmlFor="mobes">Active mobes a month</label>
-      <input id="mobes" name="mobes" inputMode="numeric" min={0} max={10000} placeholder="Active mobes a month" />
+      <label className="m-sr" htmlFor="mobes">Active onboardings a month</label>
+      <input id="mobes" name="mobes" inputMode="numeric" min={0} max={10000} placeholder="Active onboardings a month" />
       {kind === "trial" ? (
         <>
           <label className="m-sr" htmlFor="plan">Plan</label>

@@ -46,12 +46,12 @@ export async function submitCandidateForm(token: string, form: FormData) {
     // The form can still collect referee details below.
   }
   const [itemsResult, personResult, refereeResult] = await Promise.all([
-    admin.from("mobilisation_items").select("id, title, status, kind, master_key, form_fields, requires_document, section_order, item_order").eq("mobilisation_id", mob.data.id),
+    admin.from("mobilisation_items").select("id, title, status, kind, master_key, form_fields, requires_document, section_order, item_order, enabled").eq("mobilisation_id", mob.data.id),
     admin.from("candidates").select("full_name").eq("id", mob.data.candidate_id).maybeSingle(),
     admin.from("referees").select("id", { count: "exact", head: true }).eq("candidate_id", mob.data.candidate_id),
   ]);
   const master = await loadMaster(admin, mob.data.tenant_id);
-  const items: LiveItem[] = (itemsResult.data ?? []).map((item) => ({
+  const items: LiveItem[] = (itemsResult.data ?? []).filter((item) => item.enabled !== false).map((item) => ({
     id: item.id,
     title: item.title,
     status: item.status,
@@ -121,5 +121,5 @@ export async function submitCandidateForm(token: string, form: FormData) {
     const lead = saved.length > 0 ? `Saved ${saved.join(", ")}. ` : "";
     return { ok: false, saved: saved.length > 0, message: `${lead}Still needed: ${missing.join(", ")}.` };
   }
-  return { ok: true, saved: saved.length > 0, message: saved.length > 0 ? "Saved. Cobba Bot will keep going." : "This form is already complete." };
+  return { ok: true, saved: saved.length > 0, message: saved.length > 0 ? "Saved. The rest of the checklist keeps going." : "This form is already complete." };
 }

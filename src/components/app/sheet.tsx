@@ -6,7 +6,7 @@ import { itemTakesFile } from "@/lib/engine/plan";
 import { grokConfigured } from "@/lib/engine/nate";
 import { mailConfigured } from "@/lib/integrations/mail";
 import { smsConfigured } from "@/lib/integrations/sms";
-import { archiveMobilisation, deployMobilisation, pauseMobilisation, requestSignature, savePartnerRequest, setItemStatus } from "@/lib/platform/actions";
+import { archiveMobilisation, buildPack, deployMobilisation, pauseMobilisation, requestSignature, savePartnerRequest, sendPack, setItemStatus, toggleOnboardingItem } from "@/lib/platform/actions";
 import { boardFromItems, type ChecklistItem } from "@/lib/platform/progress";
 
 type Doc = { id: string; mobilisation_item_id: string; file_name: string; check_status: string };
@@ -59,6 +59,8 @@ export function MobilisationSheet({
   documents,
   requests,
   packId,
+  packEmail,
+  packSent,
   staff,
   passNote,
   timeline,
@@ -76,6 +78,8 @@ export function MobilisationSheet({
   documents: Doc[];
   requests: RequestRow[];
   packId: string | null;
+  packEmail: string;
+  packSent: boolean;
   staff: boolean;
   passNote: string;
   timeline: TimelineEvent[];
@@ -103,7 +107,7 @@ export function MobilisationSheet({
         <div className="life-controls">
           <form action={deployMobilisation}>
             <input type="hidden" name="mobilisationId" value={mobilisationId} />
-            <button className={runState === "running" ? "is-on" : ""} type="submit" disabled={runState === "running"}>Save & Deploy</button>
+            <button className={runState === "running" ? "is-on" : ""} type="submit" disabled={runState === "running"}>Deploy</button>
           </form>
           <form action={pauseMobilisation}>
             <input type="hidden" name="mobilisationId" value={mobilisationId} />
@@ -115,10 +119,10 @@ export function MobilisationSheet({
           </form>
         </div>
       ) : null}
-      <p className="life-note">Save & Deploy starts the bot from the current checklist. A stage 1 contract asks the candidate to sign first. The rest of the checklist and reference checks open once it is signed. Pause holds it without losing progress. Archive sets it aside and keeps the history.</p>
+      <p className="life-note">Deploy starts the bot from this Client, Site and Role checklist and opens the live form. A stage 1 contract asks the candidate to sign first. The rest of the checklist and reference checks open once it is signed. Pause holds it without losing progress. Archive sets it aside and keeps the history.</p>
       {runState === "paused" ? <p className="engine-banner paused">Paused. The bot has stopped. Nothing is deleted, and Deploy picks up from here.</p> : null}
-      {runState === "archived" ? <p className="engine-banner archived">Archived. This mobilisation is set aside. The candidate, checklist and files stay here for later.</p> : null}
-      {runState === "running" && !channelsReady ? <p className="engine-banner">Text and email are not connected. Each would-be send is on the timeline, and the checklist link on this page keeps the mobilisation moving.</p> : null}
+      {runState === "archived" ? <p className="engine-banner archived">Archived. This onboarding is set aside. The candidate, checklist and files stay here for later.</p> : null}
+      {runState === "running" && !channelsReady ? <p className="engine-banner">Text and email are not connected. Each would-be send is on the timeline, and the checklist link on this page keeps the onboarding moving.</p> : null}
       <p className="life-note">{grokConfigured() ? "Grok writes the texts when it answers. If it does not, Cobba Bot sends the standard line and keeps going." : "Cobba Bot sends the standard line and keeps going. Grok can take over the wording when it is connected."}</p>
       {passNote ? <p className="engine-banner">{passNote}</p> : null}
       {staff && checklistHref ? <p><a href={checklistHref}>Open the candidate checklist</a></p> : null}
@@ -149,7 +153,7 @@ export function MobilisationSheet({
       <div className="sheet-bar" aria-hidden="true">
         <span style={{ width: `${board.percent}%` }} />
       </div>
-      {board.total === 0 ? <p className="empty-state">This mobilisation has no checklist yet.</p> : null}
+      {board.total === 0 ? <p className="empty-state">This onboarding has no checklist yet.</p> : null}
       {board.needsYou.length > 0 ? <p className="needs-flag">A person needs to step in: {board.needsYou.map((item) => item.title).join(", ")}</p> : null}
       <ul className="engine-list">
         {items
@@ -159,11 +163,20 @@ export function MobilisationSheet({
             const files = documents.filter((doc) => doc.mobilisation_item_id === item.id);
             const notes = requests.filter((row) => row.mobilisation_item_id === item.id);
             return (
-              <li key={item.id} className={item.status === "in_progress" ? "engine-row is-working" : "engine-row"}>
+              <li key={item.id} className={`${item.status === "in_progress" ? "engine-row is-working" : "engine-row"}${item.enabled === false ? " is-off" : ""}`}>
                 <div>
                   <span className="sheet-kicker">{item.section_label}</span>
                   <strong>{item.title}</strong>
                 </div>
+                {staff ? (
+                  <form action={toggleOnboardingItem}>
+                    <input type="hidden" name="mobilisationId" value={mobilisationId} />
+                    <input type="hidden" name="itemId" value={item.id} />
+                    <button className={item.enabled === false ? "item-toggle is-off" : "item-toggle"} type="submit">
+                      {item.enabled === false ? "Off" : "On"}
+                    </button>
+                  </form>
+                ) : null}
                 <StatusToggle item={item} />
                 {files.length > 0 ? (
                   <ul className="file-list">
@@ -223,7 +236,20 @@ export function MobilisationSheet({
       <footer className="sheet-foot">
         {board.needsYou.length > 0 ? <p>The bot stopped chasing these after three nudges.</p> : <p>{runState === "running" ? "Cobba Bot is working this checklist." : "Nothing is being chased right now."}</p>}
       </footer>
-      {packId ? <p><a href={`/api/packs/${packId}`}>Download pack</a></p> : null}
+      {staff ? (
+        <div className="pack-actions">
+          <ActionForm action={buildPack} submit="Build / Download Mobe Pack ZIP">
+            <input type="hidden" name="mobilisationId" value={mobilisationId} />
+          </ActionForm>
+          {packId ? <p><a href={`/api/packs/${packId}`}>Download Mobe Pack ZIP</a></p> : <p className="form-note">The ZIP is ready to build once every checklist item is done. Nothing is emailed until you send it.</p>}
+          {packId ? (
+            <ActionForm action={sendPack} submit={packEmail ? `Send Pack to ${packEmail}` : "Send Pack"}>
+              <input type="hidden" name="mobilisationId" value={mobilisationId} />
+            </ActionForm>
+          ) : null}
+          {packSent ? <p className="form-note">Pack sent to {packEmail || "the completed-pack email"}.</p> : <p className="form-note">Send stays manual. The pack is never emailed on its own.</p>}
+        </div>
+      ) : null}
     </article>
   );
 }

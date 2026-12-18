@@ -4,7 +4,7 @@ import { MarketingShell } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = {
   title: "Create an account | Cobba Bot",
-  description: "Create an empty Cobba Bot company. You add your own clients, templates and checklists after sign-up.",
+  description: "Create a Cobba Bot company. Onboarding on autopilot, from offer to mobilized.",
 };
 
 export default function SignUpPage() {

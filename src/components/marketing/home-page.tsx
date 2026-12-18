@@ -7,12 +7,12 @@ import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 
 const WHY = [
   ["01", "Never off the clock", "It runs 24/7/365, chasing, filing and updating while your team sleeps."],
-  ["02", "Starts in seconds, not hours", "The moment a candidate is accepted, the mobe is already moving."],
-  ["03", "Mobe Packs out, fast", "Typically in the client's inbox within 24 hours of the candidate's documents arriving."],
+  ["02", "Starts in seconds, not hours", "The moment a candidate is accepted, the onboarding is already moving."],
+  ["03", "Onboarding packs out, fast", "Typically in the client's inbox within 24 hours of the candidate's documents arriving."],
   ["04", "Nothing slips through", "Every form, ticket, medical and check is tracked as YES or NO. No guesswork."],
-  ["05", "One live view of every mobe", "See what's done, what's red and who owns it at a glance."],
+  ["05", "One live view of every onboarding", "See what's done, what's red and who owns it at a glance."],
   ["06", "Compliance that warns you first", "Licences, police checks, medicals and expiries flagged before they cost you a start."],
-  ["07", "Scale without hiring", "Fifteen mobes or 150. No more desks, training or headcount."],
+  ["07", "Scale without hiring", "Fifteen onboardings or 150. No more desks, training or headcount."],
   ["08", "Audit-ready by default", "Every document filed and dated. Every action leaves a trail."],
 ];
 
@@ -21,9 +21,9 @@ const COMPARE = [
   ["Chasing at night and on weekends", "Automatic", "Waits for Monday"],
   ["Document checks", "0.6 seconds each, every time", "Manual, when someone has time"],
   ["Deadlines and expiries", "Flagged before they cost a start", "Found in a spreadsheet, if at all"],
-  ["Mobe Pack", "Zipped, named and sent automatically", "Built by hand, one file at a time"],
+  ["Onboarding pack", "Zipped, named and sent automatically", "Built by hand, one file at a time"],
   ["Audit trail", "Every action logged", "Scattered across inboxes"],
-  ["Cost a year (up to 15 mobes)", "$17,880", "$107k to $129k per person"],
+  ["Cost a year (up to 15 onboardings)", "$17,880", "$107k to $129k per person"],
 ];
 
 const RESEARCH = [
@@ -37,9 +37,9 @@ const RESEARCH = [
 
 const STACK = [
   ["Native PDF E-Signing & Audit Trails", "DocuSign, Adobe Sign", "$180+/mo"],
-  ["Custom Mobilisation & Intake Forms", "Tally, Jotform, Typeform", "$120+/mo"],
+  ["Custom Onboarding & Intake Forms", "Tally, Jotform, Typeform", "$120+/mo"],
   ["Automated Reference Checking", "Xref, Referoo", "$450+/mo"],
-  ["Client & Mobilisation Portal", "Softr, Custom Portals", "$250+/mo"],
+  ["Client & Onboarding Portal", "Softr, Custom Portals", "$250+/mo"],
   ["Live Compliance & Red-Item Tracker", "Airtable, Spreadsheets", "$200+/mo"],
   ["Workflow & Stage Automation", "Zapier, Make", "$180+/mo"],
   ["2-Way Candidate SMS & Email Chasing", "Separate SMS & Mail Tools", "$220+/mo"],
@@ -50,7 +50,7 @@ const STACK = [
 const FUNNEL = [
   ["01", "Intake & e-sign", "Custom checklists, built-in 19-section form, auto-detected PDF contracts and in-app e-signing."],
   ["02", "Auto-chase & verify", "Automated email and SMS chasing, referee links, live red-item tracking and expiry alerts."],
-  ["03", "Site-ready pack", "Auto-cropped named PDFs, Sydney Audit Certificates, 100% mobilisation pack and client portal."],
+  ["03", "Site-ready pack", "Auto-cropped named PDFs, Sydney Audit Certificates, 100% onboarding pack and client portal."],
 ];
 
 export function HomePage() {
@@ -63,13 +63,12 @@ export function HomePage() {
         <div className="m-wrap m-hero-grid">
           <div>
             <h1>
-              Your back office<span className="m-comma">,</span>
-              <br />
-              on <span className="m-accent">autopilot</span>
+              Onboarding on <span className="m-accent">autopilot</span>
               <span className="m-caret">_</span>
             </h1>
+            <p className="m-hero-sub">From offer to mobilized</p>
             <p className="m-lead">
-              An AI agent that chases, checks and files every mobilisation document, then sends the pack. 24/7, 365 days a year. Our server is based in Sydney, Australia.
+              An AI agent that chases, checks and files every onboarding document, then sends the pack. 24/7, 365 days a year. Our server is based in Sydney, Australia.
             </p>
             <HeroEmail />
             <p className="m-fine">CARD REQUIRED · NO CHARGE UNTIL DAY 8 · CANCEL ANYTIME</p>
@@ -88,7 +87,7 @@ export function HomePage() {
             Built to never be <span className="m-accent">off</span> the clock
           </h2>
           <p className="m-intro">
-            Unlike normal software, where people still do the work, Cobba Bot automates the back office and turns efficiency into outcomes.
+            Unlike normal software, where people still do the work, Cobba Bot runs onboarding from offer to mobilized.
           </p>
           <div className="m-why-grid">
             {WHY.map(([num, title, body]) => (
@@ -106,7 +105,7 @@ export function HomePage() {
         <div className="m-wrap">
           <p className="m-kicker">02 // How it works</p>
           <h2 className="m-h2" style={{ color: "#0B0B0C" }}>
-            One mobilisation, <span className="m-accent">start to finish</span>
+            From offer to <span className="m-accent">mobilized</span>
           </h2>
           <div style={{ marginTop: 56 }}>
             <Step n="01" title="It starts with a" accent="candidate" body="Name, mobile, role, start date, client checklist. That is the last thing you type.">
@@ -167,7 +166,7 @@ export function HomePage() {
                 </div>
               </div>
             </Step>
-            <Step n="06" title="The Mobe Pack," accent="sent" body="At 100% Cobba Bot zips every file and emails the client. No one presses send.">
+            <Step n="06" title="The onboarding pack," accent="sent" body="At 100% Cobba Bot zips every file and emails the client. No one presses send.">
               <div className="m-card" style={{ display: "flex", gap: 16, alignItems: "center" }}>
                 <div style={{ width: 58, height: 66, borderRadius: 10, background: "linear-gradient(160deg, #F26B1D, #FFB68A)", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 8, boxSizing: "border-box", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 10, fontWeight: 700, color: "#050505", boxShadow: "0 0 40px rgba(242,107,29,.45)" }}>ZIP</div>
                 <div>
@@ -219,7 +218,7 @@ export function HomePage() {
               Be one of our <span className="m-accent">first ten</span>
             </h2>
             <p style={{ margin: "24px 0 0", maxWidth: 480, fontSize: 17, lineHeight: 1.6, color: "rgba(255,255,255,.74)" }}>
-              Cobba Bot has been running mobilisations on a live 24/7 roster since November. Now we&apos;re opening it to ten founding customers.
+              Cobba Bot has been running onboarding on a live 24/7 roster since November. Now we&apos;re opening it to ten founding customers.
             </p>
             <ul style={{ margin: "28px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 12, fontSize: 15 }}>
               <li><span style={{ color: "#F26B1D", marginRight: 10 }}>✓</span>Founding price locked in for 12 months</li>
@@ -233,7 +232,7 @@ export function HomePage() {
           <Link href="/book-demo" aria-label="Watch the 60-second demo" style={{ position: "relative", display: "block", aspectRatio: "16 / 10", borderRadius: 24, overflow: "hidden", border: "1px solid rgba(255,255,255,.12)", background: "radial-gradient(500px 300px at 50% 50%, rgba(242,107,29,.3), transparent 70%), #0A0A0C", textDecoration: "none" }}>
             <div className="m-grid" aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0.4 }} />
             <div style={{ position: "absolute", left: "50%", top: "50%", width: 92, height: 92, margin: "-46px 0 0 -46px", borderRadius: "50%", background: "#F26B1D", boxShadow: "0 0 60px rgba(242,107,29,.6)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, color: "#050505", paddingLeft: 6, boxSizing: "border-box" }}>▶</div>
-            <span style={{ position: "absolute", left: 24, bottom: 22, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.74)" }}>WATCH COBBA BOT RUN A MOBE · 60 SEC</span>
+            <span style={{ position: "absolute", left: 24, bottom: 22, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.16em", color: "rgba(255,255,255,.74)" }}>WATCH COBBA BOT RUN AN ONBOARDING · 60 SEC</span>
           </Link>
         </div>
       </section>
@@ -349,9 +348,9 @@ export function HomePage() {
             About a sixth of <span className="m-accent">one</span> employee
           </h2>
           <div className="m-prices">
-            <Price name="BRONZE" price="$1,490" band="1–15 active mobes" people="Up to 1 person" saving="83–86%" hot={false} items={["Live tracker and portal", "Chasing by SMS and email", "E-sign", "Expiry alerts", "Daily red list", "Packs typically out within 24 hours"]} />
-            <Price name="SILVER · MOST POPULAR" price="$2,990" band="16–49 active mobes" people="Up to 2 people" saving="83–86%" hot items={["Everything in Bronze", "24/7 triggers", "Full pack builds", "Native PDF e-sign", "Reference checks"]} />
-            <Price name="GOLD" price="$4,990" band="50+ active mobes" people="Up to 3 people" saving="81–85%" hot={false} items={["Everything in Silver", "Client portal", "Custom per-site packs", "Inbox monitoring", "Priority support"]} />
+            <Price name="BRONZE" price="$1,490" band="1–15 active onboardings" people="Up to 1 person" saving="83–86%" hot={false} items={["Live tracker and portal", "Chasing by SMS and email", "E-sign", "Expiry alerts", "Daily red list", "Packs typically out within 24 hours"]} />
+            <Price name="SILVER · MOST POPULAR" price="$2,990" band="16–49 active onboardings" people="Up to 2 people" saving="83–86%" hot items={["Everything in Bronze", "24/7 triggers", "Full pack builds", "Native PDF e-sign", "Reference checks"]} />
+            <Price name="GOLD" price="$4,990" band="50+ active onboardings" people="Up to 3 people" saving="81–85%" hot={false} items={["Everything in Silver", "Client portal", "Custom per-site packs", "Inbox monitoring", "Priority support"]} />
           </div>
           <p style={{ margin: "28px 0 0", textAlign: "center", fontSize: 13, lineHeight: 1.6, color: "#6B6B6B" }}>
             AUD ex GST, monthly. Savings are estimates against a full-time Perth employee at about $107k to $129k a year all in. A year of Bronze or Silver costs about 61 days of that. 7-day free trial on every plan: card needed to start, no charge until day 8, cancel anytime.
@@ -364,7 +363,7 @@ export function HomePage() {
         <div className="m-wrap" style={{ position: "relative" }}>
           <p className="m-kicker" style={{ fontSize: 12, letterSpacing: "0.2em" }}><span className="m-pulse">●</span> READY WHEN YOU ARE</p>
           <h2 className="m-h2" style={{ margin: "0 auto", fontSize: 84, lineHeight: 0.98, letterSpacing: "-0.045em" }}>
-            Put Cobba Bot on your <span className="m-accent">next mobe</span>
+            Put Cobba Bot on your <span className="m-accent">next onboarding</span>
           </h2>
           <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: 48, flexWrap: "wrap" }}>
             <Link href="/start-trial" className="m-trial" style={{ fontSize: 16, padding: "18px 28px" }}>Start 7-day trial →</Link>

@@ -18,14 +18,14 @@ Copy `.env.example` to `.env.local` and set the public Supabase URL and anon key
 
 ## Accounts
 
-Creating an account makes an empty company and an owner. Team accounts need an authenticator before the workspace opens. Candidates can use an email link. Text-message codes stay off until the Kudosity key, the registered sender, and the service role key are set.
+Creating an account makes an empty company and an owner. Team accounts need an authenticator before the workspace opens. Candidates can use an email link. Text-message codes stay off until `KUDOSITY_API_KEY`, `KUDOSITY_API_SECRET`, `KUDOSITY_SENDER`, and the service role key are set.
 
 Sessions end after 30 idle minutes, or 12 hours, whichever comes first.
 
 ## What stays off until you add keys
 
 - Email waits in the Sydney queue unless `SMTP_HOST` points at a mail server you choose.
-- Text messages wait until `KUDOSITY_API_KEY` and `KUDOSITY_SENDER` are set. Sends go through Kudosity.
+- Text messages wait until `KUDOSITY_API_KEY`, `KUDOSITY_API_SECRET` and `KUDOSITY_SENDER` are set. When all three are present, sends go live through Kudosity at `https://api.transmitsms.com/send-sms.json`.
 - Deploy builds one form for that person: the general mobilisation form, plus only the extra items on that client's template. The text and email link opens that form. Finished answers and photos are named, ticked and packed. Edit the general form in Setup. It ships with no client names and no answers.
 - Deploy on a person starts the mobilisation bot straight away. Pause holds it and keeps every step. Archive sets it aside and keeps the history. Nudges run from 7am to 7pm Perth time, three times, then a person is flagged. While the desk is open it keeps ticking. The closed-desk check runs once a day at 9am Perth. The pack is built at 100 percent. It is emailed when mail is connected. Until text, email or e-sign is connected, each would-be send is written on the timeline and the mobilisation keeps moving.
 - Grok writes the candidate texts when it answers. If it does not, Cobba Bot sends a fixed line and the mobilisation keeps moving. Sections run in order. A viewed item with work still outstanding is chased after four hours, up to three times, then flagged. On Vercel the Grok call goes through the AI Gateway as `spacexai/grok-4.20-non-reasoning`. `XAI_API_KEY` sends the same request straight to `https://api.x.ai/v1/responses` as `grok-4.7`. The call leaves Australia. Names, phone numbers, email addresses and files stay out of it. The 7am to 7pm window stays in the engine. The closed-desk check runs once a day at 9am Perth. The desk timeline shows each automatic step.

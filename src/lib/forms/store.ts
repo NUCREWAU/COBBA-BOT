@@ -55,7 +55,8 @@ export async function storeFormDocument(
   },
 ) {
   await bucket(admin);
-  const answers = await answersPdf(input.title, input.lines);
+  const tenant = await admin.from("tenants").select("name").eq("id", input.tenantId).maybeSingle();
+  const answers = await answersPdf(input.title, input.lines, String(tenant.data?.name ?? "").trim() || "Onboarding");
   let pdf = answers;
   let preview = await textPreview(input.title);
   let sources: Buffer[] = [];

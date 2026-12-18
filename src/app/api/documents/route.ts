@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     .eq("id", item.data.mobilisation_id)
     .maybeSingle();
   if (!mob.data || mob.data.run_state === "archived") {
-    return Response.json({ ok: false, message: "This mobilisation is not taking files." }, { status: 403 });
+    return Response.json({ ok: false, message: "This onboarding is not taking files." }, { status: 403 });
   }
   const person = await session.supabase.from("candidates").select("full_name").eq("id", mob.data.candidate_id).maybeSingle();
   try {

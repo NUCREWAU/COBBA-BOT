@@ -196,7 +196,7 @@ const MASTER: FormSection[] = [
     title: "Police check consent",
     itemKind: "task",
     fields: [
-      field("consent", "I consent to a national police check for this mobilisation.", "note"),
+      field("consent", "I consent to a national police check for this onboarding.", "note"),
       field("signature", "Signature", "signature"),
       field("signed_on", "Date", "date"),
     ],
@@ -240,7 +240,7 @@ const MASTER: FormSection[] = [
     itemKind: "task",
     fields: [
       field("induction", "I will complete site induction before I start work", "yesno"),
-      field("rules", "I understand the site access rules for this mobilisation", "note"),
+      field("rules", "I understand the site access rules for this onboarding", "note"),
       field("front", "Site access card or induction record, front", "file", false),
       field("back", "Back, if it is a separate photo", "file", false),
       field("signature", "Signature", "signature"),
@@ -252,7 +252,7 @@ const MASTER: FormSection[] = [
     title: "Statutory declaration",
     itemKind: "task",
     fields: [
-      field("declare", "I declare that the information in this mobilisation form is true and complete.", "note"),
+      field("declare", "I declare that the information in this onboarding form is true and complete.", "note"),
       field("signature", "Signature", "signature"),
       field("signed_on", "Date", "date"),
     ],
@@ -262,8 +262,8 @@ const MASTER: FormSection[] = [
     title: "Privacy and signature",
     itemKind: "task",
     fields: [
-      field("privacy", "I agree these answers are stored in Australia for this mobilisation.", "note"),
-      field("share", "I agree they can be shared with the hiring company for this mobilisation.", "note"),
+      field("privacy", "I agree these answers are stored in Australia for this onboarding.", "note"),
+      field("share", "I agree they can be shared with the hiring company for this onboarding.", "note"),
       field("signature", "Signature", "signature"),
       field("signed_on", "Date", "date"),
     ],

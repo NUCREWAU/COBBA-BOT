@@ -158,3 +158,61 @@ export async function attachSignTemplate(_prev: { message: string } | null, form
   revalidatePath(`/app/setup/${templateId}`);
   return { message: `${row.data.name} is on this checklist, stage ${stage}.` };
 }
+
+export async function attachPdfToItem(_prev: { message: string } | null, form: FormData) {
+  const session = await requireDesk();
+  if (!canWriteSetup(session.profile.role)) return { message: "An owner or admin can attach a PDF." };
+  const templateId = String(form.get("templateId") ?? "");
+  const itemId = String(form.get("itemId") ?? "");
+  const signId = String(form.get("signId") ?? "");
+  const item = await session.supabase.from("template_items").select("id").eq("id", itemId).eq("template_id", templateId).maybeSingle();
+  const pdf = await session.supabase.from("sign_templates").select("id, name").eq("id", signId).maybeSingle();
+  if (!item.data || !pdf.data) return { message: "Choose a checklist item and a saved PDF." };
+  const { error } = await session.supabase.from("template_items").update({ sign_template_id: signId }).eq("id", itemId).eq("template_id", templateId);
+  if (error) return { message: "That PDF could not be attached." };
+  revalidatePath(`/app/setup/${templateId}`);
+  return { message: `${pdf.data.name} is attached to this item.` };
+}
+
+export async function uploadPdfToItem(_prev: { message: string } | null, form: FormData) {
+  const session = await requireDesk();
+  if (!canWriteSetup(session.profile.role)) return { message: "An owner or admin can attach a PDF." };
+  const templateId = String(form.get("templateId") ?? "");
+  const itemId = String(form.get("itemId") ?? "");
+  const file = form.get("file");
+  const item = await session.supabase.from("template_items").select("id, title").eq("id", itemId).eq("template_id", templateId).maybeSingle();
+  if (!item.data) return { message: "That checklist item could not be found." };
+  if (!(file instanceof File) || file.size === 0) return { message: "Choose a PDF." };
+  if (file.size > 8 * 1024 * 1024) return { message: "Keep the PDF under 8 MB." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.byteLength < 5 || String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") return { message: "That file needs to be a PDF." };
+  let detected;
+  try {
+    detected = await detectFields(bytes);
+  } catch {
+    return { message: "That PDF could not be read." };
+  }
+  if (detected.pageCount === 0) return { message: "That PDF has no pages." };
+  const id = randomUUID();
+  const path = `${session.profile.tenant_id}/sign-templates/${id}.pdf`;
+  const stored = await storeOriginal(path, bytes);
+  if (stored) return { message: stored };
+  const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 160) || item.data.title.slice(0, 160);
+  const { error } = await session.supabase.from("sign_templates").insert({
+    id,
+    tenant_id: session.profile.tenant_id,
+    name,
+    category: "Other",
+    storage_path: path,
+    page_count: detected.pageCount,
+    page_dimensions: detected.pages,
+    source_sha256: sha256(bytes),
+    fields: detected.fields,
+    status: "ready",
+  });
+  if (error) return { message: "That document could not be saved." };
+  const linked = await session.supabase.from("template_items").update({ sign_template_id: id }).eq("id", itemId).eq("template_id", templateId);
+  if (linked.error) return { message: "The PDF is saved. It could not be attached to this item." };
+  revalidatePath(`/app/setup/${templateId}`);
+  return { message: `${name} is attached to this item.` };
+}

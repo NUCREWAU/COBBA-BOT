@@ -14,6 +14,7 @@ import { queueEmail } from "./outbox";
 import { parseRefereeFields } from "@/lib/references/people";
 import { buildPackZip } from "./pack";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type FormState = { message: string } | null;
 
@@ -86,16 +87,73 @@ export async function saveTemplate(_prev: FormState, form: FormData): Promise<Fo
       roleId: form.get("roleId"),
     });
   if (!parsed.success) return { message: firstIssue(parsed.error) };
-  const { error } = await session.supabase.from("templates").insert({
-    tenant_id: session.profile.tenant_id,
-    name: parsed.data.name,
-    client_id: parsed.data.clientId,
-    site_id: parsed.data.siteId,
-    role_id: parsed.data.roleId,
+  const created = await session.supabase
+    .from("templates")
+    .insert({
+      tenant_id: session.profile.tenant_id,
+      name: parsed.data.name,
+      client_id: parsed.data.clientId,
+      site_id: parsed.data.siteId,
+      role_id: parsed.data.roleId,
+    })
+    .select("id")
+    .single();
+  if (created.error || !created.data) return { message: "Add a client, a site and a job role first." };
+  revalidatePath("/app/setup");
+  revalidatePath("/app");
+  redirect(`/app/setup/${created.data.id}`);
+}
+
+export async function renameTemplate(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireDesk();
+  if (!canWriteSetup(session.profile.role)) return { message: "An owner or admin can change this." };
+  const parsed = z.object({ templateId: uuidSchema, name: nameSchema }).safeParse({
+    templateId: form.get("templateId"),
+    name: form.get("name"),
   });
-  if (error) return { message: "Add a client, a site and a job role first." };
+  if (!parsed.success) return { message: firstIssue(parsed.error) };
+  const saved = await session.supabase.from("templates").update({ name: parsed.data.name }).eq("id", parsed.data.templateId);
+  if (saved.error) return { message: "That template name could not be saved." };
+  revalidatePath(`/app/setup/${parsed.data.templateId}`);
   revalidatePath("/app/setup");
   return { message: "Saved." };
+}
+
+export async function toggleTemplateItem(form: FormData) {
+  const session = await requireDesk();
+  const templateId = String(form.get("templateId") ?? "");
+  const itemId = String(form.get("itemId") ?? "");
+  if (!canWriteSetup(session.profile.role) || !z.string().uuid().safeParse(itemId).success) redirect(`/app/setup/${templateId}`);
+  const current = await session.supabase.from("template_items").select("enabled").eq("id", itemId).maybeSingle();
+  if (!current.data) redirect(`/app/setup/${templateId}`);
+  await session.supabase.from("template_items").update({ enabled: current.data.enabled === false }).eq("id", itemId);
+  revalidatePath(`/app/setup/${templateId}`);
+  redirect(`/app/setup/${templateId}`);
+}
+
+export async function toggleOnboardingItem(form: FormData) {
+  const session = await requireDesk();
+  const mobilisationId = String(form.get("mobilisationId") ?? "");
+  const itemId = String(form.get("itemId") ?? "");
+  if (session.profile.role === "candidate" || !z.string().uuid().safeParse(itemId).success) redirect(`/app/mobilisation/${mobilisationId}`);
+  const current = await session.supabase.from("mobilisation_items").select("enabled").eq("id", itemId).eq("mobilisation_id", mobilisationId).maybeSingle();
+  if (!current.data) redirect(`/app/mobilisation/${mobilisationId}`);
+  await session.supabase.from("mobilisation_items").update({ enabled: current.data.enabled === false }).eq("id", itemId);
+  await advanceMobilisation(session.supabase, mobilisationId, { force: true });
+  revalidatePath(`/app/mobilisation/${mobilisationId}`);
+  revalidatePath("/app/mobilisation");
+  revalidatePath("/app");
+  redirect(`/app/mobilisation/${mobilisationId}`);
+}
+
+export async function confirmSavedTemplate(form: FormData) {
+  const session = await requireDesk();
+  const templateId = String(form.get("templateId") ?? "");
+  if (!canWriteSetup(session.profile.role) || !z.string().uuid().safeParse(templateId).success) redirect("/app/setup");
+  revalidatePath(`/app/setup/${templateId}`);
+  revalidatePath("/app/setup");
+  revalidatePath("/app");
+  redirect("/app/setup?saved=template");
 }
 
 export async function saveTemplateItem(_prev: FormState, form: FormData): Promise<FormState> {
@@ -135,6 +193,31 @@ export async function saveTemplateItem(_prev: FormState, form: FormData): Promis
   if (error) return { message: "That checklist item could not be saved." };
   revalidatePath(`/app/setup/${parsed.data.templateId}`);
   return { message: "Saved." };
+}
+
+export async function saveSectionAutomation(form: FormData) {
+  const session = await requireDesk();
+  const templateId = String(form.get("templateId") ?? "");
+  const sectionOrder = Number(form.get("sectionOrder"));
+  const sectionLabel = String(form.get("sectionLabel") ?? "").trim();
+  const automate = String(form.get("automate") ?? "") === "on";
+  if (!canWriteSetup(session.profile.role) || !z.string().uuid().safeParse(templateId).success) redirect("/app/setup");
+  if (!Number.isInteger(sectionOrder) || sectionOrder < 0 || sectionOrder > 99 || sectionLabel.length < 1 || sectionLabel.length > 80) {
+    redirect(`/app/setup/${templateId}`);
+  }
+  const saved = await session.supabase.from("template_section_automation").upsert(
+    {
+      tenant_id: session.profile.tenant_id,
+      template_id: templateId,
+      section_order: sectionOrder,
+      section_label: sectionLabel,
+      automate,
+    },
+    { onConflict: "template_id,section_order,section_label" },
+  );
+  if (saved.error) redirect(`/app/setup/${templateId}?notice=automation`);
+  revalidatePath(`/app/setup/${templateId}`);
+  redirect(`/app/setup/${templateId}`);
 }
 
 export async function deleteTemplateItem(form: FormData) {
@@ -189,8 +272,20 @@ export async function saveCandidate(_prev: FormState, form: FormData): Promise<F
     })),
   );
   if (saved.error) return { message: "The person was saved, but the referees were not. Open the person and add them." };
+  const templateId = uuidSchema.safeParse(form.get("templateId"));
+  const startOn = String(form.get("startOn") ?? "");
+  if (!templateId.success) return { message: "Choose the Client, Site and Role template." };
+  if (startOn && !/^\d{4}-\d{2}-\d{2}$/.test(startOn)) return { message: "Use a start date." };
+  const started = await session.supabase.rpc("start_mobilisation", {
+    p_candidate: inserted.data.id,
+    p_template: templateId.data,
+    p_start: startOn || null,
+  });
+  if (started.error || !started.data) return { message: "The employee was saved, but the onboarding could not be opened. Choose a template and try again." };
   revalidatePath("/app/people");
-  return { message: "Saved." };
+  revalidatePath("/app/mobilisation");
+  revalidatePath("/app");
+  redirect(`/app/mobilisation/${started.data}`);
 }
 
 export async function updateCandidate(_prev: FormState, form: FormData): Promise<FormState> {
@@ -240,6 +335,82 @@ export async function updateCandidate(_prev: FormState, form: FormData): Promise
   }
   revalidatePath("/app/people");
   revalidatePath(`/app/people/${id.data}`);
+  return { message: "Saved." };
+}
+
+function logoKind(bytes: Uint8Array) {
+  if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { ext: "png", type: "image/png" };
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
+  if (bytes.length > 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return { ext: "webp", type: "image/webp" };
+  }
+  return null;
+}
+
+export async function saveTenantLogo(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireDesk();
+  if (!canWriteSetup(session.profile.role)) return { message: "An owner or admin can change this." };
+  const file = form.get("logo");
+  if (!(file instanceof File) || file.size < 1) return { message: "Choose a PNG, JPG or WebP logo." };
+  if (file.size > 1_500_000) return { message: "Keep the logo under 1.5 MB." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = logoKind(bytes);
+  if (!kind) return { message: "Use a PNG, JPG or WebP logo." };
+  const admin = createAdminClient();
+  if (!admin) return { message: "Storage is not connected yet." };
+  const path = `${session.profile.tenant_id}/brand/logo.${kind.ext}`;
+  const bucket = await admin.storage.getBucket("documents");
+  if (bucket.error) await admin.storage.createBucket("documents", { public: false });
+  const saved = await admin.storage.from("documents").upload(path, bytes, { contentType: kind.type, upsert: true });
+  if (saved.error) return { message: "The logo could not be stored." };
+  const marked = await session.supabase.rpc("save_tenant_logo", { p_path: path });
+  if (marked.error) return { message: "The logo could not be saved." };
+  revalidatePath("/app/setup");
+  revalidatePath("/app/setup/business");
+  revalidatePath("/app/mobilisation");
+  revalidatePath("/app");
+  return { message: "Saved. The onboarding portal uses this logo." };
+}
+
+export async function saveBusinessProfile(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireDesk();
+  if (!canWriteSetup(session.profile.role)) return { message: "An owner or admin can change this." };
+  const parsed = z
+    .object({
+      name: nameSchema,
+      address: z.string().trim().min(4, "Add the business address.").max(240),
+      abn: z.string().trim().min(11, "ABN needs 11 digits.").max(14),
+      acn: z.string().trim().min(9, "ACN needs 9 digits.").max(11),
+      phone: z.string().trim().min(8, "Add the phone number.").max(40),
+      packEmail: z.string().trim().email("Add the completed pack email.").max(200),
+    })
+    .safeParse({
+      name: form.get("name"),
+      address: form.get("address"),
+      abn: form.get("abn"),
+      acn: form.get("acn"),
+      phone: form.get("phone"),
+      packEmail: form.get("packEmail"),
+    });
+  if (!parsed.success) return { message: firstIssue(parsed.error) };
+  const abn = parsed.data.abn.replace(/\D/g, "");
+  const acn = parsed.data.acn.replace(/\D/g, "");
+  if (abn.length !== 11) return { message: "ABN needs 11 digits." };
+  if (acn.length !== 9) return { message: "ACN needs 9 digits." };
+  if (parsed.data.phone.replace(/\D/g, "").length < 8) return { message: "Add the phone number." };
+  const saved = await session.supabase.rpc("save_business_profile", {
+    p_name: parsed.data.name,
+    p_address: parsed.data.address,
+    p_abn: abn,
+    p_acn: acn,
+    p_phone: parsed.data.phone,
+    p_pack_email: parsed.data.packEmail,
+  });
+  if (saved.error) return { message: "Business profile storage is not ready yet, or the details could not be saved." };
+  revalidatePath("/app/setup/business");
+  revalidatePath("/app/setup");
+  revalidatePath("/app");
+  revalidatePath("/app", "layout");
   return { message: "Saved." };
 }
 
@@ -444,6 +615,7 @@ export async function inviteTeammate(_prev: FormState, form: FormData): Promise<
     recipient: parsed.data.email,
     subject: "Your Cobba Bot invite",
     body: `You have been invited to a Cobba Bot account. Open this link within 7 days:\n\n${link}`,
+    fromName: "Cobba Bot",
   });
   revalidatePath("/app/team");
   return { message: `Invite saved. Copy this link if email is not connected yet: ${link}` };
@@ -467,28 +639,58 @@ export async function buildPack(_prev: FormState, form: FormData): Promise<FormS
     .select("client_name, site_name, role_name")
     .eq("id", parsed.data.mobilisationId)
     .maybeSingle();
-  if (!mob.data) return { message: "That mobilisation could not be found." };
+  if (!mob.data) return { message: "That onboarding could not be found." };
   const built = await buildPackZip(session.supabase, {
     tenantId: session.profile.tenant_id,
     mobilisationId: parsed.data.mobilisationId,
     title: `${mob.data.role_name} · ${mob.data.client_name} · ${mob.data.site_name}`,
   });
   if (!built.ok) return { message: built.message };
-  if (parsed.data.email) {
-    const origin = await safeOrigin();
-    await queueEmail(session.supabase, {
-      tenantId: session.profile.tenant_id,
-      recipient: parsed.data.email,
-      subject: "A mobilisation pack is ready",
-      body: `A mobilisation pack is ready in Cobba Bot. Sign in to download it:\n\n${origin}/app/mobilisation/${parsed.data.mobilisationId}`,
-    });
-  }
   revalidatePath(`/app/mobilisation/${parsed.data.mobilisationId}`);
-  return {
-    message: parsed.data.email
-      ? "The pack is stored in Sydney. A link was queued. The file itself stays in Australia."
-      : built.message,
-  };
+  revalidatePath("/app/mobilisation");
+  return { message: "The Mobe Pack ZIP is built and stored. Download it from this onboarding. Nothing was emailed." };
+}
+
+export async function sendPack(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await requireDesk();
+  if (session.profile.role === "candidate") return { message: "This page is for the team." };
+  const mobilisationId = uuidSchema.safeParse(form.get("mobilisationId"));
+  if (!mobilisationId.success) return { message: "That onboarding could not be found." };
+  const tenant = await session.supabase.from("tenants").select("pack_email, name").eq("id", session.profile.tenant_id).maybeSingle();
+  const inbox = typeof tenant.data?.pack_email === "string" ? tenant.data.pack_email.trim() : "";
+  if (!inbox.includes("@")) return { message: "Add the completed onboarding pack email in Business Setup first." };
+  const pack = await session.supabase.from("packs").select("id, storage_path").eq("mobilisation_id", mobilisationId.data).maybeSingle();
+  if (!pack.data?.storage_path) return { message: "Build the Mobe Pack ZIP before sending it." };
+  const admin = createAdminClient();
+  if (!admin) return { message: "Storage is not connected yet." };
+  const file = await admin.storage.from("documents").download(pack.data.storage_path);
+  if (!file.data) return { message: "The pack could not be opened." };
+  const bytes = new Uint8Array(await file.data.arrayBuffer());
+  const company = typeof tenant.data?.name === "string" && tenant.data.name.trim() ? tenant.data.name.trim() : "Onboarding";
+  const { mailConfigured, sendMail } = await import("@/lib/integrations/mail");
+  if (!mailConfigured()) {
+    await session.supabase.from("outbox").insert({
+      tenant_id: session.profile.tenant_id,
+      channel: "email",
+      recipient: inbox,
+      subject: `${company} onboarding pack ready`,
+      body: "Pack is ready to send. Mail is not connected, so nothing was emailed.",
+      status: "queued",
+    });
+    revalidatePath(`/app/mobilisation/${mobilisationId.data}`);
+    return { message: `Ready to send to ${inbox}. Mail is not connected, so nothing was emailed.` };
+  }
+  const mailed = await sendMail({
+    to: inbox,
+    subject: `${company} onboarding pack ready`,
+    text: "The completed onboarding pack is attached.",
+    fromName: company,
+    attachment: { filename: "MobePack.zip", content: bytes },
+  });
+  if (!mailed.sent) return { message: "The pack is built. The email could not be sent." };
+  await session.supabase.from("mobilisations").update({ pack_sent_at: new Date().toISOString() }).eq("id", mobilisationId.data);
+  revalidatePath(`/app/mobilisation/${mobilisationId.data}`);
+  return { message: `Pack sent to ${inbox}.` };
 }
 
 export async function renameCompany(_prev: FormState, form: FormData): Promise<FormState> {

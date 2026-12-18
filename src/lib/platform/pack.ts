@@ -21,7 +21,7 @@ export async function buildPackZip(
     .select("id, title, status, kind, section_label, section_order, item_order")
     .eq("mobilisation_id", input.mobilisationId);
   if (items.error || !items.data) return { ok: false as const, message: "The pack could not be built." };
-  if (items.data.length === 0) return { ok: false as const, message: "This mobilisation has no checklist yet." };
+  if (items.data.length === 0) return { ok: false as const, message: "This onboarding has no checklist yet." };
   const waiting = items.data.some((item) => item.kind !== "pack" && item.status !== "done");
   if (waiting) return { ok: false as const, message: "The pack waits until every item is done." };
   const docs = await supabase

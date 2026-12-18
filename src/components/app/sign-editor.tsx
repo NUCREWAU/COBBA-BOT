@@ -167,7 +167,7 @@ export function SignEditor({
           <p className="sheet-kicker">{KIND_LABEL[active.kind]}</p>
           <label htmlFor="field-label">Label</label>
           <input id="field-label" value={active.label} maxLength={80} onChange={(event) => update(active.id, { label: event.target.value })} />
-          <label htmlFor="field-map">Fill from the mobilisation</label>
+          <label htmlFor="field-map">Fill from the onboarding</label>
           <select id="field-map" value={active.map} onChange={(event) => update(active.id, { map: event.target.value as SignMap })}>
             {SIGN_MAPS.map((map) => (
               <option key={map || "none"} value={map}>{map ? map.replaceAll("_", " ") : "Leave blank"}</option>

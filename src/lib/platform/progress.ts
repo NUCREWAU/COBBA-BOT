@@ -11,7 +11,12 @@ export type ChecklistItem = {
   note: string | null;
   sent_at?: string | null;
   viewed_at?: string | null;
+  enabled?: boolean | null;
 };
+
+export function itemOn(item: { enabled?: boolean | null }) {
+  return item.enabled !== false;
+}
 
 export function percentFromStatuses(statuses: string[]) {
   if (statuses.length === 0) return 0;
@@ -23,10 +28,11 @@ export function boardFromItems(items: ChecklistItem[]) {
   const ordered = [...items].sort(
     (a, b) => a.section_order - b.section_order || a.item_order - b.item_order || a.title.localeCompare(b.title),
   );
-  const total = ordered.length;
-  const done = ordered.filter((item) => item.status === "done").length;
-  const active = ordered.find((item) => item.status !== "done") ?? null;
-  const needsYou = ordered.filter((item) => item.status === "needs_you");
+  const counted = ordered.filter((item) => itemOn(item));
+  const total = counted.length;
+  const done = counted.filter((item) => item.status === "done").length;
+  const active = counted.find((item) => item.status !== "done") ?? null;
+  const needsYou = counted.filter((item) => item.status === "needs_you");
   const groups: { label: string; order: number; items: ChecklistItem[] }[] = [];
   for (const item of ordered) {
     const last = groups[groups.length - 1];
@@ -39,7 +45,7 @@ export function boardFromItems(items: ChecklistItem[]) {
   return {
     total,
     done,
-    percent: percentFromStatuses(ordered.map((item) => item.status)),
+    percent: percentFromStatuses(counted.map((item) => item.status)),
     active,
     needsYou,
     groups,

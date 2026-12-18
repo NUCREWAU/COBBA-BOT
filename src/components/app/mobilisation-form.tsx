@@ -53,8 +53,11 @@ export function MobilisationForm({
 
   return (
     <form className="mobe-form" onSubmit={onSubmit}>
-      {sections.map((section) => (
+      {sections.map((section, index) => (
         <fieldset key={section.key}>
+          {section.sectionLabel && section.sectionLabel !== sections[index - 1]?.sectionLabel ? (
+            <p className="form-note">{section.sectionLabel}</p>
+          ) : null}
           <legend>{section.title}</legend>
           {section.fields.map((field) => {
             const name = field.kind === "file" ? `file:${section.key}:${field.key}` : `a:${section.key}:${field.key}`;

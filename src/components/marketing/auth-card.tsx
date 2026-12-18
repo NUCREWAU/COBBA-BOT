@@ -22,7 +22,8 @@ export function AuthCard({ start = "login", notice = "" }: { start?: "login" | "
       <div className="m-auth-brand">
         <LogoLockup size={46} />
       </div>
-      <h1>Open your workspace</h1>
+      <h1>Onboarding on autopilot</h1>
+      <p className="m-hero-sub" style={{ textAlign: "center" }}>From offer to mobilized</p>
       {notice ? <p className="form-note" style={{ textAlign: "center" }}>{notice}</p> : null}
       <div className="m-auth-tabs" role="tablist" aria-label="Account">
         <button type="button" role="tab" aria-selected={tab === "login"} className={tab === "login" ? "is-on" : ""} onClick={() => setTab("login")}>Log in</button>

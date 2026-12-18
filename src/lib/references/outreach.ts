@@ -34,7 +34,10 @@ async function sendReference(
   text: string,
   nowMs: number,
   nudge: boolean,
+  company: string,
 ) {
+  const fromName = company || "Onboarding";
+  const subject = nudge ? `${fromName}: a reference is still waiting` : `${fromName}: a reference request`;
   if (request.held_at && nowMs - new Date(request.held_at).getTime() < HOLD_MS) return;
   const now = new Date(nowMs).toISOString();
   const claimed = nudge
@@ -48,8 +51,9 @@ async function sendReference(
   if (!claimed.data?.length) return;
   const mailed = await sendMail({
     to: email,
-    subject: nudge ? "A reference is still waiting" : "A reference request",
+    subject,
     text,
+    fromName,
   });
   if (mailed.sent) {
     await recordEvent(supabase, {
@@ -66,7 +70,7 @@ async function sendReference(
       tenant_id: mob.tenant_id,
       channel: "email",
       recipient: email,
-      subject: nudge ? "A reference is still waiting" : "A reference request",
+      subject,
       body: text,
       status: "queued",
     });
@@ -100,6 +104,8 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
   ]);
   if (referees.error || requests.error || !referees.data) return;
   const candidate = person.data?.full_name || "A candidate";
+  const tenant = await supabase.from("tenants").select("name").eq("id", mob.tenant_id).maybeSingle();
+  const company = String(tenant.data?.name ?? "").trim();
   const origin = await safeOrigin();
   const awake = perthClock(new Date(nowMs)).awake;
   const byReferee = new Map((requests.data ?? []).map((row) => [row.referee_id, row as RequestRow]));
@@ -136,9 +142,9 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
       }
       continue;
     }
-    const text = `${referenceInvite(referee.first_name, candidate)}\n\n${origin}/reference/${request.token}`;
+    const text = `${referenceInvite(referee.first_name, candidate, company)}\n\n${origin}/reference/${request.token}`;
     if (!request.sent_at) {
-      await sendReference(supabase, mob, request, referee.email, name, text, nowMs, false);
+      await sendReference(supabase, mob, request, referee.email, name, text, nowMs, false, company);
       continue;
     }
     const since = request.last_nudged_at ?? request.sent_at;
@@ -155,6 +161,6 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
       }
       continue;
     }
-    await sendReference(supabase, mob, request, referee.email, name, text, nowMs, true);
+    await sendReference(supabase, mob, request, referee.email, name, text, nowMs, true, company);
   }
 }

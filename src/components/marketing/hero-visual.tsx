@@ -83,7 +83,7 @@ export function HeroVisual() {
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 9, letterSpacing: "0.12em", color: "rgba(255,255,255,.74)" }}>
-          <span style={{ whiteSpace: "nowrap" }}>MOBE PACK · LIVE DEMO</span>
+          <span style={{ whiteSpace: "nowrap" }}>ONBOARDING PACK · LIVE DEMO</span>
           <span style={{ color: "#F26B1D", whiteSpace: "nowrap" }}>● {state}</span>
         </div>
         <div style={{ marginTop: 10, fontSize: 15, fontWeight: 600, color: "#FFFFFF" }}>Jake Morrison</div>

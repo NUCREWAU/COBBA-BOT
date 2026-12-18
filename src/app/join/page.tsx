@@ -8,7 +8,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "Accept invite | Cobba Bot",
-  description: "Accept an invite to a Cobba Bot company.",
+  description: "Accept an invite to a Cobba Bot company. Onboarding on autopilot.",
 };
 
 export default async function JoinPage({

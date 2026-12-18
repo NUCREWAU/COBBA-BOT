@@ -40,6 +40,7 @@ export async function stampSignedPdf(input: {
   signatureText: string;
   initialsText: string;
   certificate: string[];
+  brand?: string;
 }) {
   const pdf = await PDFDocument.load(input.original);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -78,7 +79,7 @@ export async function stampSignedPdf(input: {
 
   const sheet = pdf.addPage([612, 792]);
   sheet.drawRectangle({ x: 0, y: 742, width: 612, height: 50, color: rgb(0.95, 0.42, 0.11) });
-  sheet.drawText("COBBA BOT", { x: 48, y: 762, size: 18, font, color: rgb(0.02, 0.02, 0.02) });
+  sheet.drawText((input.brand || "Signed document").slice(0, 42), { x: 48, y: 762, size: 18, font, color: rgb(0.02, 0.02, 0.02) });
   sheet.drawText("Electronic Signature Audit Certificate", { x: 48, y: 700, size: 16, font, color: ink });
   let cursor = 668;
   for (const line of input.certificate) {

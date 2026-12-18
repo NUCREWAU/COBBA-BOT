@@ -1,7 +1,9 @@
-export function referenceInvite(firstName: string, candidateName: string) {
+export function referenceInvite(firstName: string, candidateName: string, company?: string) {
   const who = firstName.trim() || "there";
   const candidate = candidateName.trim() || "A candidate";
-  return `Hi ${who}, ${candidate} has listed you down as a referee. Please click this link to complete it at your earliest convenience. Thanks.`;
+  const from = company?.replace(/\s+/g, " ").trim();
+  const listed = from ? `${candidate} from ${from}` : candidate;
+  return `Hi ${who}, ${listed} has listed you down as a referee. Please click this link to complete it at your earliest convenience. Thanks.`;
 }
 
 export function referenceSlot(title: string) {

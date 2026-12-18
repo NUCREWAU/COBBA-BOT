@@ -1,8 +1,25 @@
 import type { Metadata } from "next";
+import { PortalHero } from "@/components/app/portal-hero";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
-export const metadata: Metadata = { title: "Reference | Cobba Bot" };
 export const instant = false;
+
+async function brandFor(token: string) {
+  const admin = createAdminClient();
+  if (!admin || token.length < 20 || token.length > 80) return { name: "", logoSrc: null as string | null };
+  const request = await admin.from("reference_requests").select("tenant_id").eq("token", token).maybeSingle();
+  if (!request.data) return { name: "", logoSrc: null };
+  const tenant = await admin.from("tenants").select("name, logo_path").eq("id", request.data.tenant_id).maybeSingle();
+  const name = String(tenant.data?.name ?? "").trim();
+  return { name, logoSrc: tenant.data?.logo_path ? `/api/reference/${token}/logo` : null };
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const brand = await brandFor(token);
+  const title = brand.name ? `Reference | ${brand.name}` : "Reference";
+  return { title, description: brand.name || "Reference", openGraph: { title, description: brand.name || "Reference", siteName: brand.name || "Reference" } };
+}
 
 export default async function ReferencePage({
   params,
@@ -13,10 +30,11 @@ export default async function ReferencePage({
 }) {
   const { token } = await params;
   const query = await searchParams;
+  const brand = await brandFor(token);
   if (token.length < 20 || token.length > 80) {
     return (
       <main className="track">
-        <p className="sheet-kicker">Cobba Bot</p>
+        {brand.name || brand.logoSrc ? <PortalHero logoSrc={brand.logoSrc} name={brand.name} /> : null}
         <h1>This link is not valid.</h1>
       </main>
     );
@@ -25,7 +43,7 @@ export default async function ReferencePage({
   if (!admin) {
     return (
       <main className="track">
-        <p className="sheet-kicker">Cobba Bot</p>
+        {brand.name || brand.logoSrc ? <PortalHero logoSrc={brand.logoSrc} name={brand.name} /> : null}
         <h1>{STORAGE_MESSAGE}</h1>
         <p>This reference stays here. It can be completed once storage is connected.</p>
       </main>
@@ -39,7 +57,6 @@ export default async function ReferencePage({
   if (!request.data) {
     return (
       <main className="track">
-        <p className="sheet-kicker">Cobba Bot</p>
         <h1>This link is not valid.</h1>
       </main>
     );
@@ -47,7 +64,7 @@ export default async function ReferencePage({
   if (request.data.submitted_at || query.done === "1") {
     return (
       <main className="track">
-        <p className="sheet-kicker">Cobba Bot</p>
+        <PortalHero logoSrc={brand.logoSrc} name={brand.name} />
         <h1>Thank you.</h1>
         <p>This reference is in. The link is finished.</p>
       </main>
@@ -60,7 +77,7 @@ export default async function ReferencePage({
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth" }).format(new Date());
   return (
     <main className="track">
-      <p className="sheet-kicker">Cobba Bot</p>
+      <PortalHero logoSrc={brand.logoSrc} name={brand.name} />
       <h1>Reference</h1>
       <p>
         {person.data?.full_name || "A candidate"} listed {referee.data ? `${referee.data.first_name} ${referee.data.surname}` : "you"}

@@ -6,6 +6,8 @@ import sharp from "sharp";
 import { classFromText } from "../src/lib/documents/class";
 import { renderPdf, splitSides } from "../src/lib/documents/clean";
 import { DEFAULT_SEND, outboundLine, wouldHaveChecklist, wouldHavePack, wouldHaveReference, wouldHaveSigning } from "../src/lib/engine/copy";
+import { checklistSend, checklistSubject, namedOutbound, signInSms, signingSubject } from "../src/lib/brand/outbound";
+import { profileChecks } from "../src/lib/brand/profile-checks";
 import { gatewayChat, grokOutputText, grokRequest, linesFrom } from "../src/lib/engine/grok";
 import { applyNamePattern, packFileName } from "../src/lib/engine/name";
 import { nextRunState, nextStep, perthClock, stepForItem, type BoardItem, type ItemSnapshot } from "../src/lib/engine/plan";
@@ -127,6 +129,15 @@ assert(wouldHavePack("LEE_Ada_Pack.zip", "nate@nucrew.com.au").includes("The pac
 assert(wouldHaveSigning("Contract").includes("E-sign is not connected"), "a missing e-sign request is logged");
 assert(outboundLine(false, "", DEFAULT_SEND) === DEFAULT_SEND, "a missing Grok reply still sends the standard line");
 assert(outboundLine(true, "Bring your licence", DEFAULT_SEND) === "Bring your licence", "a Grok line is used when Grok answers");
+assert(outboundLine(true, "Your Cobba Bot checklist is ready.", DEFAULT_SEND) === DEFAULT_SEND, "a product name in a Grok line is replaced");
+assert(!/cobba/i.test(DEFAULT_SEND) && !/cobba/i.test(checklistSend("North Hire")) && !/cobba/i.test(checklistSubject("North Hire")) && !/cobba/i.test(signingSubject("North Hire")), "candidate outbound lines stay white-labeled");
+assert(checklistSend("North Hire") === "Your North Hire checklist is ready.", "the standard text uses the company name");
+assert(namedOutbound(true, "Bring your licence", "North Hire", checklistSend("North Hire")) === checklistSend("North Hire"), "a Grok line without the company name falls back to the company text");
+assert(namedOutbound(true, "Your North Hire licence is still needed.", "North Hire", checklistSend("North Hire")) === "Your North Hire licence is still needed.", "a Grok line that already names the company is kept");
+assert(signInSms("North Hire", "123456") === "Your North Hire sign-in code is 123456", "the sign-in text uses the company name");
+assert(!/cobba/i.test(signInSms("North Hire", "123456")) && !/cobba/i.test(signInSms("", "123456")), "the sign-in text stays white-labeled");
+assert(profileChecks({ name: "North Hire", logoPath: "logo", address: "1 King St", abn: "51824753556", acn: "123456789", phone: "0899999999", packEmail: "packs@example.com" }).complete, "a full business profile opens the gate");
+assert(!profileChecks({ name: "North Hire", logoPath: null, address: "1 King St", abn: "51824753556", acn: "123456789", phone: "0899999999", packEmail: "packs@example.com" }).complete, "a missing logo keeps the gate closed");
 assert(
   applyNamePattern("{SURNAME}, {First} - {Document}.pdf", { person: "Jake Morrison", document: "Drivers Licence", classCode: "MC" }) ===
     "MORRISON, Jake - Drivers Licence (MC).pdf",
@@ -215,8 +226,9 @@ const plan = masterPlan(master, [{ id: "d", title: "Drivers licence", masterKey:
 assert(plan.claim.some((row) => row.id === "d" && row.masterKey === "licence" && row.requiresDocument), "an existing licence line is reused");
 assert(!plan.insert.some((row) => row.masterKey === "licence"), "the general licence line is not copied twice");
 assert(plan.insert.some((row) => row.title === "Reference 1" && !row.requiresDocument), "reference lines stay open for the referee");
-const sheet = await answersPdf("Personal details", [{ label: "Surname", value: "Lee" }]);
+const sheet = await answersPdf("Personal details", [{ label: "Surname", value: "Lee" }], "North Hire");
 assert((await PDFDocument.load(sheet)).getPageCount() === 1, "answers are filed as a PDF");
+assert(!sheet.toString("latin1").includes("Cobba"), "the filed answers PDF does not name the product");
 
 await db.exec(`
   create extension if not exists pgcrypto;
@@ -260,6 +272,11 @@ await db.exec(engine);
 await db.exec(clean);
 await db.exec(flow);
 await db.exec(forms);
+await db.exec(readFileSync("supabase/migrations/20261218070000_signing.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261218120000_brand_logo.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261218130000_section_automation.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261218140000_item_enabled.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261218150000_business_profile.sql", "utf8"));
 
 const ownerA = "11111111-1111-4111-8111-111111111111";
 const ownerB = "22222222-2222-4222-8222-222222222222";

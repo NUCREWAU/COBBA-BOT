@@ -49,7 +49,7 @@ export async function submitSign(token: string, form: FormData, meta: { ip: stri
     admin.from("sign_templates").select("id, name, storage_path, source_sha256, page_dimensions, fields").eq("id", signedItem.sign_template_id).maybeSingle(),
     admin.from("candidates").select("full_name, email, phone").eq("id", mob.data.candidate_id).maybeSingle(),
     admin.from("sign_requests").select("id").eq("mobilisation_item_id", signedItem.id).maybeSingle(),
-    admin.from("tenants").select("document_name_pattern").eq("id", mob.data.tenant_id).maybeSingle(),
+    admin.from("tenants").select("document_name_pattern, name").eq("id", mob.data.tenant_id).maybeSingle(),
   ]);
   if (!template.data) return { ok: false as const, message: "This document is not ready to sign." };
   const original = await download(admin, template.data.storage_path);
@@ -126,6 +126,7 @@ export async function submitSign(token: string, form: FormData, meta: { ip: stri
     signatureText,
     initialsText,
     certificate,
+    brand: String(tenant.data?.name ?? "").trim() || "Signed document",
   });
   const signedHash = sha256(signed);
   if (signed.byteLength > 10 * 1024 * 1024) return { ok: false as const, message: "That signed file is too large." };
@@ -180,9 +181,9 @@ export async function submitSign(token: string, form: FormData, meta: { ip: stri
     kind: "filed",
     detail: `Signed & filed ${fileName}.`,
   });
-  const open = await admin.from("mobilisation_items").select("id, stage, status, kind").eq("mobilisation_id", mob.data.id);
+  const open = await admin.from("mobilisation_items").select("id, stage, status, kind, enabled").eq("mobilisation_id", mob.data.id);
   const stage = Number(signedItem.stage) || 1;
-  const earlierOpen = (open.data ?? []).some((row) => row.kind !== "pack" && Number(row.stage ?? 2) <= stage && row.status !== "done" && row.id !== signedItem.id);
+  const earlierOpen = (open.data ?? []).some((row) => row.enabled !== false && row.kind !== "pack" && Number(row.stage ?? 2) <= stage && row.status !== "done" && row.id !== signedItem.id);
   if (!earlierOpen) {
     await recordEvent(admin, {
       tenantId: mob.data.tenant_id,

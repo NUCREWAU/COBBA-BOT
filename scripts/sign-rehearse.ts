@@ -23,7 +23,7 @@ const originalFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   calls.push(url);
-  if (url.includes("transmitmessage.com") || url.includes("api.x.ai") || url.includes("docusign")) {
+  if (url.includes("transmitmessage.com") || url.includes("transmitsms.com") || url.includes("api.x.ai") || url.includes("docusign")) {
     throw new Error(`The signing rehearsal tried to reach ${new URL(url).host}`);
   }
   return originalFetch(input, init);
@@ -35,6 +35,9 @@ delete process.env.XAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
 delete process.env.VERCEL;
 delete process.env.DOCUSIGN_ACCESS_TOKEN;
+delete process.env.KUDOSITY_API_KEY;
+delete process.env.KUDOSITY_API_SECRET;
+delete process.env.KUDOSITY_SENDER;
 
 async function samplePdf() {
   const pdf = await PDFDocument.create();
@@ -106,6 +109,10 @@ async function main() {
     "supabase/migrations/20261218050000_flow.sql",
     "supabase/migrations/20261218060000_forms.sql",
     "supabase/migrations/20261218070000_signing.sql",
+    "supabase/migrations/20261218120000_brand_logo.sql",
+    "supabase/migrations/20261218130000_section_automation.sql",
+    "supabase/migrations/20261218140000_item_enabled.sql",
+    "supabase/migrations/20261218150000_business_profile.sql",
   ]) {
     await db.exec(readFileSync(file, "utf8"));
   }
@@ -169,12 +176,13 @@ async function main() {
   const events = await client.from("mobilisation_events").select("detail").eq("mobilisation_id", mobilisationId).order("created_at");
   const details = ((events.data ?? []) as { detail: string }[]).map((event) => event.detail);
   const preview = details.find((detail) => detail.includes("Would have emailed ada.sign@example.com")) ?? "";
-  assert(preview.includes("Subject: Your Cobba Bot documents are ready to sign"), "the would-be subject is on the timeline");
+  assert(preview.includes("Subject: Your Rehearsal Co documents are ready to sign"), "the would-be subject is on the timeline");
+  assert(!/cobba bot/i.test(preview), "the candidate signing email does not name the product");
   assert(preview.includes("Employment contract"), "the would-be email names the contract");
   assert(preview.includes("/track/"), "the would-be email includes the signing link");
   const queued = await client.from("outbox").select("status, recipient, subject").eq("recipient", "ada.sign@example.com");
   assert(((queued.data ?? []) as { status: string }[]).every((row) => row.status === "queued"), "the contract email is queued, not sent");
-  assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("docusign")), "nothing was sent");
+  assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("transmitsms.com") || url.includes("docusign")), "nothing was sent");
 
   const before = await client.from("mobilisations").select("run_state, access_token").eq("id", mobilisationId).maybeSingle();
   const token = String(before.data?.access_token ?? "");

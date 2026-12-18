@@ -34,14 +34,19 @@ function dotStuff(text: string) {
   return text.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
 }
 
-function attachmentBody(input: { to: string; subject: string; text: string; filename: string; content: Uint8Array }, from: string) {
+function senderName(value: string | undefined) {
+  const clean = (value || "Onboarding").replace(/[\r\n<>]/g, "").trim().slice(0, 80);
+  return clean || "Onboarding";
+}
+
+function attachmentBody(input: { to: string; subject: string; text: string; filename: string; content: Uint8Array; fromName?: string }, from: string) {
   const boundary = `cobba${randomBytes(8).toString("hex")}`;
   const filename = input.filename.replace(/[^\w.\-]+/g, "_").slice(0, 120);
   const encoded = Buffer.from(input.content)
     .toString("base64")
     .replace(/(.{76})/g, "$1\r\n");
   return [
-    `From: Cobba Bot <${from}>`,
+    `From: ${senderName(input.fromName)} <${from}>`,
     `To: <${input.to}>`,
     `Subject: ${input.subject}`,
     "MIME-Version: 1.0",
@@ -62,7 +67,7 @@ function attachmentBody(input: { to: string; subject: string; text: string; file
   ].join("\r\n");
 }
 
-async function deliver(input: { to: string; subject: string; text: string; attachment?: { filename: string; content: Uint8Array } }) {
+async function deliver(input: { to: string; subject: string; text: string; fromName?: string; attachment?: { filename: string; content: Uint8Array } }) {
   const host = process.env.SMTP_HOST!.trim();
   const port = Number(process.env.SMTP_PORT || 587);
   const user = process.env.SMTP_USER ?? "";
@@ -111,7 +116,7 @@ async function deliver(input: { to: string; subject: string; text: string; attac
   const body = input.attachment
     ? attachmentBody({ ...input, subject, filename: input.attachment.filename, content: input.attachment.content }, from)
     : [
-        `From: Cobba Bot <${from}>`,
+        `From: ${senderName(input.fromName)} <${from}>`,
         `To: <${input.to}>`,
         `Subject: ${subject}`,
         "MIME-Version: 1.0",
@@ -131,6 +136,7 @@ export async function sendMail(input: {
   to: string;
   subject: string;
   text: string;
+  fromName?: string;
   attachment?: { filename: string; content: Uint8Array };
 }) {
   if (!mailConfigured()) return { sent: false as const };

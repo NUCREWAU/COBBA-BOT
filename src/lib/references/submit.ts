@@ -56,7 +56,7 @@ export async function submitReference(token: string, form: FormData) {
     admin.from("referees").select("first_name, surname, company, position_title").eq("id", current.referee_id).maybeSingle(),
     admin.from("candidates").select("full_name").eq("id", current.candidate_id).maybeSingle(),
     admin.from("referees").select("id").eq("candidate_id", current.candidate_id).order("created_at"),
-    admin.from("tenants").select("document_name_pattern").eq("id", current.tenant_id).maybeSingle(),
+    admin.from("tenants").select("document_name_pattern, name").eq("id", current.tenant_id).maybeSingle(),
   ]);
   if (!referee.data) return { ok: false as const, message: "This link is not valid." };
   const candidate = person.data?.full_name || "Candidate";
@@ -81,6 +81,7 @@ export async function submitReference(token: string, form: FormData) {
     comments: parsed.data.comments,
     signature: parsed.data.signature,
     signedOn: parsed.data.signedOn,
+    brand: String(tenant.data?.name ?? "").trim() || "Reference",
   });
   const path = `${current.tenant_id}/references/${current.id}.pdf`;
   const bucket = await admin.storage.getBucket("documents");

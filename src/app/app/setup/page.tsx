@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/app/action-form";
+import { TemplateSwitcher } from "@/components/app/template-switcher";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
+import { tenantLogo } from "@/lib/brand/logo";
 import { DEFAULT_NAME_PATTERN } from "@/lib/engine/name";
-import { saveClient, saveDocumentPattern, saveRole, saveSite, saveTemplate } from "@/lib/platform/actions";
+import { saveClient, saveDocumentPattern, saveRole, saveSite, saveTemplate, saveTenantLogo } from "@/lib/platform/actions";
 
-export const metadata: Metadata = { title: "Setup | Cobba Bot" };
+export const metadata: Metadata = { title: "Template Builder | Cobba Bot" };
 export const instant = false;
 
-export default async function SetupPage() {
+export default async function SetupPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+  const query = await searchParams;
   const session = await requireDesk();
   if (session.profile.role === "candidate") return <p className="empty-state">This page is for the team.</p>;
   const writer = canWriteSetup(session.profile.role);
@@ -18,12 +21,33 @@ export default async function SetupPage() {
   const templates = await session.supabase.from("templates").select("id, name").order("created_at", { ascending: false });
   const tenant = await session.supabase.from("tenants").select("document_name_pattern").eq("id", session.profile.tenant_id).maybeSingle();
   const pattern = tenant.data?.document_name_pattern || DEFAULT_NAME_PATTERN;
+  const logo = await tenantLogo(session.supabase, session.profile.tenant_id);
   return (
     <section>
-      <p className="sheet-kicker">Setup</p>
-      <h1 className="desk-title">Clients, sites, roles and templates</h1>
+      <p className="sheet-kicker">Stage 2 — Template Builder</p>
+      <h1 className="desk-title">Template Library</h1>
+      <p className="form-note">Create a Client, Site and Role checklist, upload documents and forms, switch items and section automation on or off, then Save into the permanent Template Library. <Link href="/app/setup/business">Business Setup</Link> stays editable here anytime.</p>
+      <TemplateSwitcher templates={(templates.data ?? []).map((row) => ({ id: row.id, name: row.name }))} />
+      {query.saved === "template" ? <p className="form-note">Saved. This template is stored and can be selected on Add Employee.</p> : null}
       {writer ? null : <p className="form-note">You can view the setup. An owner or admin can change it.</p>}
       <div className="desk-grid">
+        <div>
+          <h2>Brand</h2>
+          <p className="form-note">Upload the company logo. It sits top-left on the onboarding portal. PNG, JPG or WebP, under 1.5 MB.</p>
+          {logo.path ? (
+            // The saved logo is served from this workspace.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="brand-preview" src="/api/brand/logo" alt={logo.name || "Company logo"} />
+          ) : (
+            <p className="empty-state">No logo uploaded yet. The portal shows the company name until one is saved.</p>
+          )}
+          {writer ? (
+            <ActionForm action={saveTenantLogo} submit="Save logo">
+              <label htmlFor="logo">Logo</label>
+              <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
+            </ActionForm>
+          ) : null}
+        </div>
         <div>
           <h2>Clients</h2>
           {(clients.data ?? []).length === 0 ? <p className="empty-state">No clients yet.</p> : null}
@@ -63,7 +87,7 @@ export default async function SetupPage() {
           ) : null}
         </div>
         <div>
-          <h2>Templates</h2>
+          <h2>Saved templates</h2>
           {(templates.data ?? []).length === 0 ? <p className="empty-state">No templates yet.</p> : null}
           <ul className="data-list">
             {(templates.data ?? []).map((row) => (
@@ -71,7 +95,7 @@ export default async function SetupPage() {
             ))}
           </ul>
           {writer ? (
-            <ActionForm action={saveTemplate} submit="Add template">
+            <ActionForm action={saveTemplate} submit="Save">
               <label htmlFor="template-name">Template name</label>
               <input id="template-name" name="name" required maxLength={160} placeholder="Template name" />
               <label htmlFor="template-client">Client</label>
@@ -95,7 +119,7 @@ export default async function SetupPage() {
         <div>
           <h2>General form</h2>
           <p className="form-note">One master form covers the general hire requirements for every client. Site-specific questions stay on each template.</p>
-          <p><Link href="/app/setup/master">Edit the general mobilisation form</Link></p>
+          <p><Link href="/app/setup/master">Edit the general onboarding form</Link></p>
         </div>
         <div>
           <h2>E-sign templates</h2>

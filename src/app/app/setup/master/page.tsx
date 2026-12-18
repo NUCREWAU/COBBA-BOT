@@ -16,7 +16,7 @@ export default async function MasterFormPage() {
   return (
     <section>
       <p><Link href="/app/setup">Setup</Link></p>
-      <h1 className="desk-title">General mobilisation form</h1>
+      <h1 className="desk-title">General onboarding form</h1>
       <p className="form-note">This is the same form for every client. It has no client names and no saved answers. It includes registration with a front and back, references, the medical declaration, the statutory declaration, site access, PPE and travel. Deploy uses the checklist on the template. This general form is not added to that checklist.</p>
       {sections.map((section) => (
         <div key={section.key}>

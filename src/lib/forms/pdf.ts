@@ -18,7 +18,7 @@ function wrap(text: string, width: number) {
   return lines.length > 0 ? lines : [""];
 }
 
-export async function answersPdf(title: string, rows: AnswerLine[]) {
+export async function answersPdf(title: string, rows: AnswerLine[], brand = "Onboarding") {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   let page = doc.addPage([595.28, 841.89]);
@@ -31,7 +31,7 @@ export async function answersPdf(title: string, rows: AnswerLine[]) {
     page.drawText(text, { x: 48, y, size, font, color: rgb(0.1, 0.1, 0.1) });
     y -= size + 6;
   };
-  draw("Cobba Bot", 11);
+  draw((brand || "Onboarding").slice(0, 80), 11);
   draw(title.slice(0, 80), 16);
   y -= 6;
   for (const row of rows) {

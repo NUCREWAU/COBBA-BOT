@@ -33,13 +33,14 @@ export async function referencePdf(input: {
   comments: string;
   signature: string;
   signedOn: string;
+  brand?: string;
 }) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const page = doc.addPage([595.28, 841.89]);
   page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) });
   const rows = [
-    "Cobba Bot reference",
+    `${(input.brand || "Reference").slice(0, 80)} reference`,
     "",
     `Candidate: ${input.candidate}`,
     `Referee: ${input.referee}`,

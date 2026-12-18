@@ -15,7 +15,7 @@ const LINE_SCHEMA = {
 } as const;
 
 const INSTRUCTIONS =
-  "You are Nate, the Grok agent behind Cobba Bot. Reply as JSON with send, nudge, and audit. send and nudge are one SMS each, under 120 characters. audit is one sentence under 160 characters describing this pass: working through the checklist, tracking it, chasing a quiet item, or checking it. No names, links, phone numbers, email addresses, or document contents.";
+  "Write candidate SMS for the hiring company. Never mention Cobba Bot, Cobba, or any software product. Reply as JSON with send, nudge, and audit. send and nudge are one SMS each, under 120 characters. audit is one sentence under 160 characters describing this pass: working through the checklist, tracking it, chasing a quiet item, or checking it. No names, links, phone numbers, email addresses, or document contents.";
 
 export type LineItem = { title: string; kind: string; step: string };
 
