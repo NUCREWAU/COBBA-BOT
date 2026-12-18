@@ -12,6 +12,9 @@ export type LibraryItem = {
   kind: string;
   signId: string | null;
   enabled: boolean;
+  checkExpiry: boolean;
+  includeInPack: boolean;
+  allowNa: boolean;
 };
 
 export type LibraryTemplate = {
@@ -24,6 +27,7 @@ export type LibraryTemplate = {
   site: string;
   role: string;
   emails: string[];
+  createdAt: string;
   items: LibraryItem[];
 };
 
@@ -41,36 +45,62 @@ function named(value: { name?: string } | { name?: string }[] | null | undefined
 export async function loadTemplateLibrary(supabase: SupabaseClient) {
   const full = await supabase
     .from("templates")
-    .select("id, name, client_id, site_id, role_id, pack_emails, clients(name), sites(name), roles(name)")
+    .select("id, name, client_id, site_id, role_id, pack_emails, created_at, clients(name), sites(name), roles(name)")
     .order("name");
   const basic = full.error
     ? await supabase.from("templates").select("id, name, client_id, site_id, role_id, clients(name), sites(name), roles(name)").order("name")
     : full;
   const rows = basic.data ?? [];
   const ids = rows.map((row) => row.id);
-  const items = ids.length
+  const flagged = ids.length
+    ? await supabase
+        .from("template_items")
+        .select("id, template_id, section_label, section_order, item_order, title, actor, kind, sign_template_id, enabled, check_expiry, include_in_pack, allow_na")
+        .in("template_id", ids)
+        .order("section_order")
+        .order("item_order")
+    : { data: [], error: null };
+  const items = flagged.error && ids.length
     ? await supabase
         .from("template_items")
         .select("id, template_id, section_label, section_order, item_order, title, actor, kind, sign_template_id, enabled")
         .in("template_id", ids)
         .order("section_order")
         .order("item_order")
-    : { data: [] };
+    : flagged;
   const grouped = new Map<string, LibraryItem[]>();
   for (const item of items.data ?? []) {
-    const list = grouped.get(item.template_id) ?? [];
+    const row = item as {
+      id: string;
+      template_id: string;
+      section_label: string;
+      section_order: number;
+      item_order: number;
+      title: string;
+      actor: string;
+      kind: string;
+      sign_template_id: string | null;
+      enabled: boolean | null;
+      check_expiry?: boolean | null;
+      include_in_pack?: boolean | null;
+      allow_na?: boolean | null;
+    };
+    const list = grouped.get(row.template_id) ?? [];
     list.push({
-      id: item.id,
-      section: item.section_label,
-      sectionOrder: item.section_order,
-      itemOrder: item.item_order,
-      title: item.title,
-      actor: item.actor === "person" ? "person" : "bot",
-      kind: item.kind,
-      signId: item.sign_template_id,
-      enabled: item.enabled !== false,
+      id: row.id,
+      section: row.section_label,
+      sectionOrder: row.section_order,
+      itemOrder: row.item_order,
+      title: row.title,
+      actor: row.actor === "person" ? "person" : "bot",
+      kind: row.kind,
+      signId: row.sign_template_id,
+      enabled: row.enabled !== false,
+      checkExpiry: row.check_expiry === true,
+      includeInPack: row.include_in_pack !== false,
+      allowNa: row.allow_na !== false,
     });
-    grouped.set(item.template_id, list);
+    grouped.set(row.template_id, list);
   }
   const templates: LibraryTemplate[] = rows.map((row) => {
     const record = row as {
@@ -80,6 +110,7 @@ export async function loadTemplateLibrary(supabase: SupabaseClient) {
       site_id: string;
       role_id: string;
       pack_emails?: string[] | null;
+      created_at?: string | null;
       clients: { name?: string } | { name?: string }[] | null;
       sites: { name?: string } | { name?: string }[] | null;
       roles: { name?: string } | { name?: string }[] | null;
@@ -94,6 +125,7 @@ export async function loadTemplateLibrary(supabase: SupabaseClient) {
       site: named(record.sites) || "Site",
       role: named(record.roles) || record.name,
       emails: Array.isArray(record.pack_emails) ? record.pack_emails.filter((email) => typeof email === "string") : [],
+      createdAt: record.created_at ?? "",
       items: grouped.get(record.id) ?? [],
     };
   });

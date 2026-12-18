@@ -4,6 +4,7 @@ import { SignEditor } from "@/components/app/sign-editor";
 import { TemplateStudio } from "@/components/portal/template-studio";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
 import { loadTemplateLibrary } from "@/lib/portal/library";
+import { loadPortalBrand } from "@/lib/portal/load";
 import { parseSignFields, parseSignPages } from "@/lib/signing/types";
 
 export const metadata: Metadata = { title: "Template" };
@@ -21,6 +22,7 @@ export default async function TemplatePage({
   const session = await requireDesk();
   if (session.profile.role === "candidate") return <p className="empty-copy">This page is for the team.</p>;
   const library = await loadTemplateLibrary(session.supabase);
+  const brand = await loadPortalBrand(session.supabase, session.profile.tenant_id);
   if (!library.templates.some((item) => item.id === templateId)) notFound();
   const writer = canWriteSetup(session.profile.role);
   const editing = query.sign
@@ -48,6 +50,9 @@ export default async function TemplatePage({
       writer={writer}
       creating={false}
       editor={editor}
+      name={brand.name}
+      logo={brand.logo}
+      user={session.profile.full_name || "You"}
     />
   );
 }

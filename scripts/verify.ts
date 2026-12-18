@@ -19,6 +19,7 @@ import { defaultSections } from "../src/lib/forms/master";
 import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
 import { validAbn } from "../src/lib/portal/abn";
 import { averageDays, parseAuDate, readiness, sectionsOf } from "../src/lib/portal/present";
+import { maskSensitive } from "../src/lib/assistant/mask";
 
 function assert(condition: unknown, message: string) {
   if (!condition) throw new Error(message);
@@ -67,6 +68,11 @@ assert(averageDays(Array.from({ length: 5 }, () => ({ start: "2026-01-01", doneO
 assert(sectionsOf([{ id: "a", title: "Licence", status: "queued", note: null, actor: "bot", section: "Checks", sectionOrder: 0, itemOrder: 0, enabled: true }])[0]?.now === "Cobba Bot is on: Licence", "the open item names what Cobba Bot is on");
 assert(parseAuDate("18/12/2026") === "2026-12-18", "dates are read as day month year");
 assert(parseAuDate("12/18/2026") === "", "a US month-first date is rejected");
+assert(maskSensitive("TFN 123 456 789").includes("[TFN masked]"), "a tax file number is masked before any model call");
+assert(maskSensitive("born 01/02/1990").includes("[date of birth masked]"), "a date of birth is masked before any model call");
+assert(maskSensitive("passport PA1234567").includes("[passport masked]"), "a passport number is masked before any model call");
+assert(maskSensitive("password: hunter2").includes("[masked]"), "a password is masked before any model call");
+assert(!/grok|xai/i.test(maskSensitive("Ask Cobba Bot")), "masking does not invent a provider name");
 assert(sample.active?.id === "2", "the working row is the first item that is not done");
 assert(sample.active !== null && rowLabel(sample.active, "2") === "Queued", "a queued row reads Queued");
 
@@ -292,6 +298,8 @@ await db.exec(readFileSync("supabase/migrations/20261218130000_section_automatio
 await db.exec(readFileSync("supabase/migrations/20261218140000_item_enabled.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261218150000_business_profile.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261218160000_portal_shell.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261219010000_assistant.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261219010000_assistant.sql", "utf8"));
 
 const ownerA = "11111111-1111-4111-8111-111111111111";
 const ownerB = "22222222-2222-4222-8222-222222222222";
@@ -459,6 +467,46 @@ await asUser(
 );
 const hiddenMaster = await asUser<{ tenant_id: string }>(ownerB, "select tenant_id from public.form_masters");
 assert(hiddenMaster.length === 0, "company B cannot read company A's general form");
+
+const thread = await asUser<{ id: string }>(
+  ownerA,
+  `insert into public.assistant_threads (tenant_id, user_id)
+   values (public.current_tenant_id(), '${ownerA}')
+   returning id`,
+);
+assert(Boolean(thread[0]?.id), "company A can open its own assistant thread");
+await asUser(
+  ownerA,
+  `insert into public.assistant_messages (tenant_id, user_id, thread_id, role, body)
+   values (public.current_tenant_id(), '${ownerA}', '${thread[0]?.id}', 'user', 'Who needs me today?')`,
+);
+await asUser(
+  ownerA,
+  `insert into public.assistant_drafts (tenant_id, user_id, kind, payload)
+   values (public.current_tenant_id(), '${ownerA}', 'sms', '{"body":"draft"}'::jsonb)`,
+);
+const hiddenThreads = await asUser<{ id: string }>(ownerB, "select id from public.assistant_threads");
+const hiddenMessages = await asUser<{ id: string }>(ownerB, "select id from public.assistant_messages");
+const hiddenDrafts = await asUser<{ id: string }>(ownerB, "select id from public.assistant_drafts");
+assert(hiddenThreads.length === 0, "company B cannot read company A's assistant thread");
+assert(hiddenMessages.length === 0, "company B cannot read company A's assistant messages");
+assert(hiddenDrafts.length === 0, "company B cannot read company A's assistant drafts");
+const ownMessages = await asUser<{ body: string }>(ownerA, "select body from public.assistant_messages");
+assert(ownMessages.length === 1 && ownMessages[0]?.body === "Who needs me today?", "company A can read its own assistant history");
+let stolenThread = false;
+try {
+  await asUser(
+    ownerB,
+    `insert into public.assistant_messages (tenant_id, user_id, thread_id, role, body)
+     values (public.current_tenant_id(), '${ownerB}', '${thread[0]?.id}', 'user', 'stolen')`,
+  );
+} catch {
+  stolenThread = true;
+}
+const stolenRows = await asUser<{ id: string }>(ownerB, "select id from public.assistant_messages where body = 'stolen'");
+assert(stolenThread || stolenRows.length === 0, "company B cannot write into company A's assistant thread");
+const hiddenMobs = await asUser<{ id: string }>(ownerB, "select id from public.mobilisations");
+assert(hiddenMobs.length === 0, "company B's assistant queries cannot see company A's mobilisations");
 
 console.log("verify ok");
 }

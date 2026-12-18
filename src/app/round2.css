@@ -28,12 +28,24 @@
 .lean-card { position: absolute; z-index: 3; width: min(250px, 70%); padding: 16px 18px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; background: rgba(12, 12, 12, 0.92); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); }
 .live-card { top: 0; right: 0; }
 .pack-card { bottom: 0; left: 0; }
+.mobe-demo { top: 8px; right: 0; width: min(312px, 86%); border-color: rgba(255, 255, 255, 0.12); background: rgba(12, 12, 12, 0.78); backdrop-filter: blur(16px); }
+.mobe-demo-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mobe-demo-top p { margin: 0; white-space: nowrap; }
+.mobe-demo-top span { display: inline-flex; align-items: center; gap: 6px; color: #ffb68a; font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: 0.1em; white-space: nowrap; }
+.mobe-demo-dot { width: 7px; height: 7px; border-radius: 50%; background: #f26b1d; box-shadow: 0 0 8px #f26b1d; animation: mobe-pulse 1.4s ease-in-out infinite; }
+.mobe-demo strong { display: block; margin-top: 12px; font-size: 18px; }
+.mobe-demo em { display: block; margin-top: 4px; color: rgba(255, 255, 255, 0.62); font-style: normal; font-size: 13px; }
+.mobe-demo b { display: block; margin-top: 12px; font-family: var(--font-space), "Space Grotesk", sans-serif; font-size: 42px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.mobe-demo-bar { display: block; height: 6px; margin-top: 10px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.mobe-demo-bar i { display: block; height: 100%; border-radius: inherit; background: #f26b1d; box-shadow: 0 0 12px rgba(242, 107, 29, 0.55); transition: width 80ms linear; }
+@keyframes mobe-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @keyframes orbit-spin { to { rotate: 360deg; } }
 @keyframes orbit-upright { to { rotate: calc(-1 * var(--orbit-a) - 360deg); } }
 @keyframes aura-breathe { 0%, 100% { opacity: 0.7; transform: translate(-50%, -50%) scale(0.96); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); } }
 @keyframes eye-breathe { 0%, 100% { opacity: 0.82; box-shadow: 0 0 10px #f26b1d; } 50% { opacity: 1; box-shadow: 0 0 18px #f26b1d, 0 0 28px rgba(242, 107, 29, 0.7); } }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-spin, .orbit-label, .orbit-glow, .bot-face-screen i { animation: none; }
+  .orbit-spin, .orbit-label, .orbit-glow, .bot-face-screen i, .mobe-demo-dot { animation: none; }
+  .mobe-demo-bar i { transition: none; }
 }
 .lean-card p { margin: 0; color: #f26b1d; font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.12em; }
 .lean-card strong { display: block; margin-top: 8px; }
@@ -124,6 +136,7 @@ body:has(.lean) .m-bot { display: none; }
 .signin-foot a, .signin-card-wrap > a { color: #f26b1d; }
 .legal { width: min(760px, calc(100% - 48px)); margin: 0 auto; padding: 72px 0 96px; }
 .legal h1 { margin: 0 0 12px; font-family: var(--font-space), "Space Grotesk", sans-serif; font-size: 56px; font-weight: 400; }
+.legal h2 { margin: 28px 0 8px; font-family: var(--font-space), "Space Grotesk", sans-serif; font-size: 28px; font-weight: 400; }
 .legal p, .legal li { color: rgba(255, 255, 255, 0.75); line-height: 1.6; }
 .stack { width: 100%; border-collapse: collapse; }
 .stack td, .stack th { padding: 12px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: left; }
@@ -137,7 +150,10 @@ body:has(.lean) .m-bot { display: none; }
   .lean-stage .orbit-mark { --orbit-r: 78px; width: min(280px, 100%); height: 300px; }
   .lean-stage .bot-face { width: 96px !important; height: 79px !important; }
   .lean-card { position: relative; top: auto; right: auto; bottom: auto; left: auto; width: 100%; }
-  .live-card, .pack-card { position: relative; }
+  .live-card, .pack-card, .mobe-demo { position: relative; width: 100%; }
+  .lean-stage { order: 1; }
+  .mobe-demo { order: 2; }
+  .pack-card { order: 3; }
   .signin-brand, .signin-card-wrap { padding: 28px 20px; }
   .signin-orbit { width: min(300px, 100%); height: 300px; margin: 22px auto 28px; }
   .signin-orbit .orbit-mark { --orbit-r: 78px; }

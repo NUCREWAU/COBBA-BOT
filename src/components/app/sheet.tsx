@@ -3,7 +3,6 @@ import { ActionForm } from "@/components/app/action-form";
 import { PageEditor } from "@/components/app/page-editor";
 import { UploadForm } from "@/components/app/upload-form";
 import { itemTakesFile } from "@/lib/engine/plan";
-import { grokConfigured } from "@/lib/engine/nate";
 import { mailConfigured } from "@/lib/integrations/mail";
 import { smsConfigured } from "@/lib/integrations/sms";
 import { archiveMobilisation, buildPack, deployMobilisation, pauseMobilisation, requestSignature, savePartnerRequest, sendPack, setItemStatus, toggleOnboardingItem } from "@/lib/platform/actions";
@@ -123,7 +122,7 @@ export function MobilisationSheet({
       {runState === "paused" ? <p className="engine-banner paused">Paused. The bot has stopped. Nothing is deleted, and Deploy picks up from here.</p> : null}
       {runState === "archived" ? <p className="engine-banner archived">Archived. This onboarding is set aside. The candidate, checklist and files stay here for later.</p> : null}
       {runState === "running" && !channelsReady ? <p className="engine-banner">Text and email are not connected. Each would-be send is on the timeline, and the checklist link on this page keeps the onboarding moving.</p> : null}
-      <p className="life-note">{grokConfigured() ? "Grok writes the texts when it answers. If it does not, Cobba Bot sends the standard line and keeps going." : "Cobba Bot sends the standard line and keeps going. Grok can take over the wording when it is connected."}</p>
+      <p className="life-note">Cobba Bot writes the texts when it can. If it cannot, Cobba Bot sends the standard line and keeps going.</p>
       {passNote ? <p className="engine-banner">{passNote}</p> : null}
       {staff && checklistHref ? <p><a href={checklistHref}>Open the candidate checklist</a></p> : null}
       <h2>Automatic steps</h2>

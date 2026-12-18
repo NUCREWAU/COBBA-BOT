@@ -4,7 +4,7 @@ export function DemoVideo() {
       <div className="lean-video-copy">
         <p className="lean-kicker">Watch it run</p>
         <h2>See the whole mobe <span>on autopilot.</span></h2>
-        <p className="lean-video-caption">From the first chase to the Mobe Pack, in 36 seconds.</p>
+        <p className="lean-video-caption">From the first chase to the Mobe Pack, in 36 seconds. Your data is stored in Sydney, Australia.</p>
       </div>
       <div className="lean-video-stage">
         <div className="lean-video-frame">

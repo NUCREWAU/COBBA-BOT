@@ -437,6 +437,43 @@ export async function saveTemplateBundle(form: FormData) {
   redirect(`/app/setup/${templateId}`);
 }
 
+export async function savePhoneTemplateItem(form: FormData) {
+  const session = await requireDesk();
+  const templateId = String(form.get("templateId") ?? "");
+  const itemId = String(form.get("itemId") ?? "");
+  const title = String(form.get("title") ?? "").trim().slice(0, 160);
+  const section = String(form.get("section") ?? "").trim().slice(0, 80);
+  const actor = form.get("actor") === "person" ? "person" : "bot";
+  const need = String(form.get("need") ?? "form");
+  const kind = need === "upload" ? "document" : need === "result" ? "medical" : need === "certificate" ? "contract" : "task";
+  if (!canWriteSetup(session.profile.role) || !uuid.safeParse(itemId).success || !title || !section) redirect(`/app/setup/${templateId}`);
+  const current = await session.supabase.from("template_items").select("section_order").eq("template_id", templateId).eq("section_label", section).limit(1).maybeSingle();
+  const patch = {
+    title,
+    section_label: section,
+    section_order: current.data?.section_order ?? 0,
+    actor,
+    kind,
+    requires_document: kind === "document",
+    check_expiry: form.get("checkExpiry") === "on",
+    include_in_pack: form.get("includeInPack") === "on",
+    allow_na: form.get("allowNa") === "on",
+  };
+  const saved = await session.supabase.from("template_items").update(patch).eq("id", itemId).eq("template_id", templateId);
+  if (saved.error) {
+    await session.supabase.from("template_items").update({
+      title,
+      section_label: section,
+      section_order: current.data?.section_order ?? 0,
+      actor,
+      kind,
+      requires_document: kind === "document",
+    }).eq("id", itemId).eq("template_id", templateId);
+  }
+  revalidatePath(`/app/setup/${templateId}`);
+  redirect(`/app/setup/${templateId}`);
+}
+
 export async function saveTemplatePack(form: FormData) {
   const session = await requireDesk();
   const templateId = String(form.get("templateId") ?? "");

@@ -18,6 +18,7 @@ import {
   setTemplateOwner,
 } from "@/lib/portal/actions";
 import type { LibraryOption, LibraryTemplate } from "@/lib/portal/library";
+import { TemplatePhone } from "./template-phone";
 
 function needOf(kind: string) {
   if (kind === "document") return "upload";
@@ -43,6 +44,9 @@ export function TemplateStudio({
   writer,
   creating,
   editor,
+  name,
+  logo,
+  user,
 }: {
   templates: LibraryTemplate[];
   currentId: string;
@@ -53,6 +57,9 @@ export function TemplateStudio({
   writer: boolean;
   creating: boolean;
   editor?: ReactNode;
+  name: string;
+  logo: boolean;
+  user: string;
 }) {
   const router = useRouter();
   const [, start] = useTransition();
@@ -134,7 +141,9 @@ export function TemplateStudio({
   }
 
   return (
-    <div className="template-layout">
+    <div className={creating ? "tpl-creating" : undefined}>
+    <TemplatePhone templates={templates} currentId={currentId} name={name} logo={logo} user={user} writer={writer} />
+    <div className="template-layout tpl-desk">
       <aside className="tree">
         <p className="kicker">Your templates · {templates.length}</p>
         {tree.length === 0 ? <p className="empty-copy">No templates yet. Add a client, site and position.</p> : null}
@@ -354,6 +363,7 @@ export function TemplateStudio({
           </>
         )}
       </div>
+    </div>
     </div>
   );
 }

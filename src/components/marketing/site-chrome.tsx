@@ -87,7 +87,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
       </div>
       <div className="m-legal">
         <div>
-          <span>© 2027 Cobba Bot · ABN {site.abn}</span>
+          <span>© 2027 Cobba Bot · ABN {site.abn} · Your data is stored in Sydney, Australia.</span>
           <nav aria-label="Legal" style={{ display: "flex", gap: 18 }}>
             <Link className="m-fl" href="/privacy">Privacy</Link>
             <Link className="m-fl" href="/terms">Terms</Link>

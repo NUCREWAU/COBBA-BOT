@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/lib/auth/actions";
+import { AssistantDock } from "./assistant";
 import { PhoneBar } from "./phone-bar";
 
 const LINKS = [
@@ -120,6 +121,7 @@ export function PortalShell({
         </header>
         <div className="portal-body">{children}</div>
       </div>
+      <AssistantDock staff={role !== "candidate"} />
       <PhoneBar name={name} logo={logo} user={user} role={role} needs={needs} working={working} />
     </div>
   );

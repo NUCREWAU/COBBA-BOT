@@ -46,7 +46,7 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
             ) : (
               <button className="btn-ghost" type="button" onClick={() => setMode("login")}>‹ Back to log in</button>
             )}
-            <p>Protected with 2FA · data stored in Sydney, Australia</p>
+            <p>Protected with 2FA · Your data is stored in Sydney, Australia.</p>
           </div>
         )}
         <Link href="/start-trial">New to Cobba Bot? Start a 7-day trial →</Link>

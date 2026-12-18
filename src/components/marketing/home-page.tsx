@@ -3,6 +3,7 @@ import { OrbitMark } from "@/components/brand/orbit-mark";
 import { LogoLockup } from "@/components/brand/logo";
 import { DemoVideo } from "@/components/marketing/demo-video";
 import { HeroEmail } from "@/components/marketing/hero-email";
+import { MobePackDemo } from "@/components/marketing/mobe-pack-demo";
 import { SiteHeader } from "@/components/marketing/site-chrome";
 import { site } from "@/lib/site";
 
@@ -19,7 +20,7 @@ const NUMS = [
 ];
 
 const SECURITY = [
-  ["Hosted in Sydney", "Your data stays in Australia.", "home"],
+  ["Hosted in Sydney", "Your data is stored in Sydney, Australia.", "home"],
   ["AES-256 encryption", "At rest and in transit.", "lock"],
   ["Full audit trail", "Every view and change is logged.", "check"],
   ["2FA logins", "For every customer account.", "shield"],
@@ -101,17 +102,13 @@ export function HomePage() {
             <h1>Onboarding, end to end. <span>On autopilot.</span></h1>
             <p className="lean-sub">From offer through to mobilised. Cobba Bot chases, checks and files every document, then sends the Mobe Pack.</p>
             <HeroEmail />
-            <p className="lean-fine">NO CHARGE FOR 7 DAYS · CANCEL ANYTIME · DATA STAYS IN AUSTRALIA</p>
+            <p className="lean-fine">NO CHARGE FOR 7 DAYS · CANCEL ANYTIME · YOUR DATA IS STORED IN SYDNEY, AUSTRALIA</p>
           </div>
           <div className="lean-orbit">
-            <div className="lean-card live-card">
-              <p><span className="pulse">●</span> LIVE · MOBILISING</p>
-              <strong>New hire</strong>
-              <span>The open item is named from the template.</span>
-            </div>
             <div className="lean-stage" aria-hidden="true">
               <OrbitMark size={148} />
             </div>
+            <MobePackDemo />
             <div className="lean-card pack-card">
               <strong>Mobe Pack ready</strong>
               <span>Zipped. Nothing is emailed until you send it.</span>
@@ -152,8 +149,8 @@ export function HomePage() {
       <section className="lean-block lean-security" id="security">
         <div>
           <p className="lean-kicker">02 // Security</p>
-          <h2>Your data stays <span>in Australia.</span></h2>
-          <p className="lean-sub">Stored in Sydney. Encrypted. Every action logged.</p>
+          <h2>Your data is stored <span>in Sydney, Australia.</span></h2>
+          <p className="lean-sub">Your data is stored in Sydney, Australia. Encrypted. Every action logged.</p>
         </div>
         <div className="lean-sec">
           {SECURITY.map(([title, body, icon]) => (
@@ -195,7 +192,7 @@ export function HomePage() {
       </section>
       <footer className="lean-foot">
         <LogoLockup size={32} />
-        <span>© 2027 Cobba Bot · ABN {site.abn}</span>
+        <span>© 2027 Cobba Bot · ABN {site.abn} · Your data is stored in Sydney, Australia.</span>
         <nav aria-label="Company">
           <Link href="/pricing">Pricing</Link>
           <Link href="/about">About</Link>
