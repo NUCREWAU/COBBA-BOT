@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BotFace } from "@/components/brand/bot-face";
+import { OrbitMark } from "@/components/brand/orbit-mark";
 import { LogoLockup } from "@/components/brand/logo";
 import { DemoVideo } from "@/components/marketing/demo-video";
 import { HeroEmail } from "@/components/marketing/hero-email";
@@ -110,10 +110,7 @@ export function HomePage() {
               <span>The open item is named from the template.</span>
             </div>
             <div className="lean-stage" aria-hidden="true">
-              <span className="lean-glow" />
-              <span className="lean-ring lean-ring-outer" />
-              <span className="lean-ring lean-ring-inner" />
-              <BotFace size={148} />
+              <OrbitMark size={148} />
             </div>
             <div className="lean-card pack-card">
               <strong>Mobe Pack ready</strong>
