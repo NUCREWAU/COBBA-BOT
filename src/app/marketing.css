@@ -79,18 +79,29 @@
 
 .m-hero {
   position: relative;
-  height: 820px;
+  height: auto;
   overflow: hidden;
   background: #050505;
   color: #f2f2f2;
 }
 
+.m-hero-stage {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  justify-self: end;
+}
+
 .m-hero-glow {
   position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(700px 520px at 70% 48%, rgba(242, 107, 29, 0.22), transparent 62%),
-    radial-gradient(1200px 700px at 20% 110%, rgba(255, 140, 60, 0.08), transparent 60%);
+  z-index: 0;
+  left: 50%;
+  top: 48%;
+  width: 148%;
+  height: 148%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(242, 107, 29, 0.34) 0%, rgba(242, 107, 29, 0.12) 36%, transparent 68%);
 }
 
 .m-grid {
@@ -104,8 +115,8 @@
 .m-hero-gridlines {
   position: absolute;
   inset: 0;
-  opacity: 0.35;
-  mask-image: radial-gradient(ellipse at 70% 50%, #000 10%, transparent 70%);
+  opacity: 0.28;
+  mask-image: radial-gradient(ellipse at 50% 42%, #000 0%, transparent 72%);
 }
 
 .m-scan {
@@ -120,11 +131,14 @@
 .m-header {
   position: relative;
   z-index: 5;
+  padding: 26px 0 8px;
+}
+
+.m-header-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 26px 48px;
 }
 
 .m-nav {
@@ -162,18 +176,19 @@
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: 1fr 600px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(280px, 0.88fr);
   align-items: center;
-  gap: 24px;
-  padding: 30px 48px 0;
-  height: 640px;
+  gap: 28px;
+  padding-top: 28px;
+  padding-bottom: 56px;
+  min-height: 640px;
   box-sizing: border-box;
 }
 
 .m-hero h1 {
   margin: 0;
   font-family: var(--font-space), "Space Grotesk", sans-serif;
-  font-size: 92px;
+  font-size: 72px;
   line-height: 0.95;
   font-weight: 400;
   letter-spacing: -0.045em;
@@ -250,8 +265,11 @@
 
 .m-visual {
   position: relative;
-  width: 600px;
-  height: 600px;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .m-float {
@@ -774,80 +792,6 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-.m-powered {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 4px 48px 28px;
-}
-
-.nucrew-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  color: #ffffff;
-  text-decoration: none;
-}
-
-.nucrew-by {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.nucrew-mark {
-  width: 148px;
-  height: auto;
-  display: block;
-}
-
-.nucrew-icon {
-  color: #ffffff;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: nucrew-glow 5.2s ease-in-out infinite;
-}
-
-.nucrew-word {
-  color: #ffffff;
-}
-
-.nucrew-sweep {
-  fill: #f26b1d;
-  opacity: 0;
-  animation: nucrew-sweep 4.4s ease-in-out infinite;
-}
-
-@keyframes nucrew-glow {
-  0%,
-  100% {
-    color: #ffffff;
-    filter: drop-shadow(0 0 0 transparent);
-  }
-
-  50% {
-    color: #f26b1d;
-    filter: drop-shadow(0 0 10px rgba(242, 107, 29, 0.9));
-  }
-}
-
-@keyframes nucrew-sweep {
-  0% {
-    transform: translateX(-36px);
-    opacity: 0;
-  }
-
-  35% {
-    opacity: 0.55;
-  }
-
-  100% {
-    transform: translateX(150px);
-    opacity: 0;
-  }
-}
-
 .m-legal {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -925,6 +869,124 @@
 .m-sr {
   position: absolute;
   left: -9999px;
+}
+
+.m-auth-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 48px 48px 120px;
+  box-sizing: border-box;
+}
+
+.m-auth {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 32px 28px 28px;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.m-auth-brand {
+  display: flex;
+  justify-content: center;
+}
+
+.m-auth h1 {
+  margin: 22px 0 0;
+  text-align: center;
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.m-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 22px 0 18px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.m-auth-tabs button,
+.m-auth-switch button,
+.m-auth-alt {
+  font: inherit;
+  cursor: pointer;
+}
+
+.m-auth-tabs button {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.m-auth-tabs button.is-on {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.m-auth .m-form {
+  max-width: none;
+}
+
+.m-auth .m-form > p {
+  padding-right: 0;
+}
+
+.m-auth .m-form .m-trial,
+.m-auth .m-trial {
+  width: 100%;
+  text-align: center;
+}
+
+.m-auth-alt {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.m-auth-alt:hover {
+  color: #ffffff;
+}
+
+.m-auth-switch {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.m-auth-switch button {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.m-auth-switch button.is-on {
+  border-color: rgba(242, 107, 29, 0.7);
+  color: #ffb68a;
 }
 
 @keyframes m-float {
@@ -1047,12 +1109,18 @@
 
   .m-hero-grid {
     height: auto;
-    padding: 12px 24px 120px;
+    min-height: 0;
+    padding-top: 12px;
+    padding-bottom: 48px;
+  }
+
+  .m-hero-stage {
+    justify-self: center;
   }
 
   .m-visual {
-    width: min(600px, 100%);
-    height: 520px;
+    width: min(520px, 100%);
+    height: auto;
     margin: 0 auto;
   }
 
@@ -1081,16 +1149,18 @@
 
 @media (max-width: 760px) {
   .m-wrap,
-  .m-header,
+  .m-auth-page,
   .m-footer-grid,
-  .m-legal div,
-  .m-powered {
+  .m-legal div {
     padding-left: 20px;
     padding-right: 20px;
   }
 
   .m-header {
-    padding: 14px 16px;
+    padding: 14px 0;
+  }
+
+  .m-header-bar {
     gap: 8px;
   }
 
@@ -1172,7 +1242,7 @@
   }
 
   .m-visual {
-    height: 420px;
+    height: auto;
   }
 
   .m-live {

@@ -2027,19 +2027,8 @@ textarea {
 
 @media (prefers-reduced-motion: reduce) {
   .spin,
-  .live-dot::before,
-  .nucrew-icon,
-  .nucrew-sweep {
+  .live-dot::before {
     animation: none;
-  }
-
-  .nucrew-icon {
-    color: #ffffff;
-    filter: none;
-  }
-
-  .nucrew-sweep {
-    display: none;
   }
 
   .cb-grid,

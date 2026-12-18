@@ -1,23 +1,24 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoLockup } from "@/components/brand/logo";
-import { NucrewMark } from "@/components/brand/nucrew-mark";
 import { site } from "@/lib/site";
 
 export function SiteHeader({ home = false }: { home?: boolean }) {
   const href = (id: string) => (home ? `#${id}` : `/#${id}`);
   return (
     <header className="m-header">
-      <Link href={home ? "#top" : "/"} className="m-lockup" aria-label="Cobba Bot home" style={{ textDecoration: "none" }}>
-        <LogoLockup />
-      </Link>
-      <nav className="m-nav" aria-label="Main">
-        <a className="m-nav-links" href={href("how")}>01 How</a>
-        <a className="m-nav-links" href={href("security")}>02 Security</a>
-        <a className="m-nav-links" href={href("pricing")}>03 Pricing</a>
-        <Link className="m-login" href="/sign-in">Log in</Link>
-        <Link className="m-demo" href="/book-demo">Book a demo</Link>
-      </nav>
+      <div className="m-wrap m-header-bar">
+        <Link href={home ? "#top" : "/"} className="m-lockup" aria-label="Cobba Bot home" style={{ textDecoration: "none" }}>
+          <LogoLockup />
+        </Link>
+        <nav className="m-nav" aria-label="Main">
+          <a className="m-nav-links" href={href("how")}>01 How</a>
+          <a className="m-nav-links" href={href("security")}>02 Security</a>
+          <a className="m-nav-links" href={href("pricing")}>03 Pricing</a>
+          <Link className="m-login" href="/sign-in">Log in</Link>
+          <Link className="m-demo" href="/book-demo">Book a demo</Link>
+        </nav>
+      </div>
     </header>
   );
 }
@@ -95,9 +96,6 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
             <a className="m-fl" href={href("security")}>Security</a>
           </nav>
         </div>
-      </div>
-      <div className="m-powered">
-        <NucrewMark />
       </div>
     </footer>
   );

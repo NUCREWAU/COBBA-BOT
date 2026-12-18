@@ -57,11 +57,10 @@ export function HomePage() {
   return (
     <div className="m-site">
       <section className="m-hero" id="top">
-        <div className="m-hero-glow" aria-hidden="true" />
         <div className="m-grid m-hero-gridlines" aria-hidden="true" />
         <div className="m-scan" aria-hidden="true" />
         <SiteHeader home />
-        <div className="m-hero-grid">
+        <div className="m-wrap m-hero-grid">
           <div>
             <h1>
               Your back office<span className="m-comma">,</span>
@@ -75,7 +74,10 @@ export function HomePage() {
             <HeroEmail />
             <p className="m-fine">CARD REQUIRED · NO CHARGE UNTIL DAY 8 · CANCEL ANYTIME</p>
           </div>
-          <HeroVisual />
+          <div className="m-hero-stage">
+            <div className="m-hero-glow" aria-hidden="true" />
+            <HeroVisual />
+          </div>
         </div>
       </section>
 
