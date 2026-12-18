@@ -15,7 +15,8 @@ export default async function MfaPage() {
   return (
     <section>
       <p className="sheet-kicker">Two-factor</p>
-      <h1 className="desk-title">Confirm it is you</h1>
+      <h1 className="desk-title">Authenticator</h1>
+      <p className="form-note">This page does not block the workspace. Open it from Setup when you want to add or confirm an authenticator.</p>
       <MfaPanel factorId={verified?.id ?? null} />
     </section>
   );

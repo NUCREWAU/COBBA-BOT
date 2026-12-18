@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { LogoLockup } from "@/components/brand/logo";
 import { signOut } from "@/lib/auth/actions";
 import { requireUser } from "@/lib/auth/guard";
@@ -18,14 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     );
   }
   const session = await requireUser();
-  const path = (await headers()).get("x-cobba-path") ?? "";
   const staff = session.profile.role !== "candidate";
-  const passed = session.verified && session.assurance === "aal2";
-  if (path.startsWith("/app/mfa")) {
-    if (staff && passed) redirect("/app/mobilisation");
-  } else if (staff && !passed) {
-    redirect("/app/mfa");
-  }
   const manager = session.profile.role === "owner" || session.profile.role === "admin";
   return (
     <div className="app-shell">

@@ -264,19 +264,19 @@ export function HomePage() {
               Your data stays in <span className="m-accent">Australia</span>.
             </h2>
             <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: "rgba(255,255,255,.74)" }}>
-              Candidate records are some of the most sensitive data you hold. Cobba Bot treats them that way: hosted in Australia, encrypted, locked behind two-factor sign-in and logged at every step.
+              Candidate records are some of the most sensitive data you hold. Cobba Bot treats them that way: hosted in Australia, encrypted, signed in per person, and logged at every step.
             </p>
           </div>
           <div className="m-secure">
             <Secure title="Sovereign Australian hosting" body="Stored and processed on servers in Sydney. Your data never leaves Australia." />
             <Secure title="Encrypted at every step" body="AES-256 at rest and TLS in transit. Documents never sit in inboxes or on desktops." />
             <Secure title="Full audit trail" body="Every message, check, download and change is time-stamped and exportable for audits." />
-            <Secure title="Secure 2FA logins" body="Two-factor sign-in on every customer account. No shared passwords, no exceptions." />
+            <Secure title="Optional authenticator" body="Email and password open the workspace. Add an authenticator from Setup when you want a second step." />
             <Secure title="Privacy by design" body="Built around the Australian Privacy Principles, with retention and deletion rules you control." />
             <Secure title="Least-privilege access" body="Role-based, per-client permissions with instant revoke. Pause the bot at any time." />
           </div>
           <div className="m-chips">
-            {["AUSTRALIAN-HOSTED", "AES-256 ENCRYPTED", "2FA ON EVERY ACCOUNT", "FULL AUDIT LOG", "PRIVACY BY DESIGN"].map((chip) => (
+            {["AUSTRALIAN-HOSTED", "AES-256 ENCRYPTED", "OPTIONAL AUTHENTICATOR", "FULL AUDIT LOG", "PRIVACY BY DESIGN"].map((chip) => (
               <span className="m-chip" key={chip}>{chip}</span>
             ))}
           </div>

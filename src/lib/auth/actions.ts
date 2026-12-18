@@ -42,7 +42,7 @@ export async function signInStaff(_prev: FormState, form: FormData): Promise<For
   const supabase = await createClient();
   const signed = await supabase.auth.signInWithPassword(parsed.data);
   if (signed.error) return { message: "Those details were not accepted." };
-  redirect("/app");
+  redirect("/app/mobilisation");
 }
 
 export async function signUpOwner(_prev: FormState, form: FormData): Promise<FormState> {

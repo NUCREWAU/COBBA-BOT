@@ -37,6 +37,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["sharp", "mupdf", "tesseract.js"],
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [{ source: "/login", destination: "/sign-in", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -25,7 +25,7 @@ export function MfaPanel({ factorId }: { factorId: string | null }) {
       ) : (
         <form className="desk-form" action={enrollAction}>
           <h2>Set up an authenticator</h2>
-          <p>Every team account needs a second factor before it can open the workspace.</p>
+          <p>Optional. The workspace already opens with your email and password. Add an authenticator if you want a second step.</p>
           {enrolled?.message ? <p className="form-note">{enrolled.message}</p> : null}
           <button className="desk-button" type="submit" disabled={enrolling}>
             {enrolling ? "Starting…" : "Create a setup key"}

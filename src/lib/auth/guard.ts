@@ -1,7 +1,6 @@
 import "server-only";
 
 import { connection } from "next/server";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -46,12 +45,7 @@ export async function requireUser() {
 }
 
 export async function requireDesk() {
-  const session = await requireUser();
-  const path = (await headers()).get("x-cobba-path") ?? "";
-  const staff = session.profile.role !== "candidate";
-  const passed = session.verified && session.assurance === "aal2";
-  if (staff && !passed && !path.startsWith("/app/mfa")) redirect("/app/mfa");
-  return session;
+  return requireUser();
 }
 
 export function canWriteSetup(role: AppRole) {
@@ -66,13 +60,6 @@ export async function requireApiUser(): Promise<
   const session = await getSession();
   if (!session?.profile) {
     return { session: null, response: Response.json({ ok: false, message: "Sign in first." }, { status: 401 }) };
-  }
-  const staff = session.profile.role !== "candidate";
-  if (staff && !(session.verified && session.assurance === "aal2")) {
-    return {
-      session: null,
-      response: Response.json({ ok: false, message: "Finish two-factor sign-in first." }, { status: 401 }),
-    };
   }
   return { session: { ...session, profile: session.profile }, response: null };
 }

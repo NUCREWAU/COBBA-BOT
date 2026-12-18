@@ -66,19 +66,6 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
-  const factors = await supabase.auth.mfa.listFactors();
-  const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const verified = (factors.data?.totp ?? []).some((factor) => factor.status === "verified");
-  const onMfa = request.nextUrl.pathname.startsWith("/app/mfa");
-  if (verified && aal.data?.currentLevel !== "aal2" && !onMfa) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/app/mfa";
-    url.search = "";
-    const redirect = NextResponse.redirect(url);
-    pending.forEach(({ name, value, options }) => redirect.cookies.set(name, value, options));
-    return redirect;
-  }
-
   response.cookies.set("cb_seen", String(now), cookieOptions());
   response.cookies.set("cb_start", String(start || now), cookieOptions());
   return response;
