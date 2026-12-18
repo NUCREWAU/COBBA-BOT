@@ -50,6 +50,7 @@
 .lean-card p { margin: 0; color: #f26b1d; font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.12em; }
 .lean-card strong { display: block; margin-top: 8px; }
 .lean-card span, .lean-steps span, .lean-sec span, .lean-nums span { color: rgba(255, 255, 255, 0.62); }
+.lean-card.mobe-demo .mobe-demo-top span { color: #ffb68a; }
 .lean-block, .lean-price, .lean-close { padding: 90px 0; }
 .lean-steps, .lean-tiers, .lean-sec { display: grid; gap: 16px; }
 .lean-steps, .lean-tiers { grid-template-columns: repeat(3, 1fr); margin-top: 36px; }
