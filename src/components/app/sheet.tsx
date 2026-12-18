@@ -115,7 +115,7 @@ export function MobilisationSheet({
           </form>
         </div>
       ) : null}
-      <p className="life-note">Save & Deploy starts the bot from the current checklist. A stage 1 contract asks the candidate to sign first. The general form, site forms and reference checks open once it is signed. Pause holds it without losing progress. Archive sets it aside and keeps the history.</p>
+      <p className="life-note">Save & Deploy starts the bot from the current checklist. A stage 1 contract asks the candidate to sign first. The rest of the checklist and reference checks open once it is signed. Pause holds it without losing progress. Archive sets it aside and keeps the history.</p>
       {runState === "paused" ? <p className="engine-banner paused">Paused. The bot has stopped. Nothing is deleted, and Deploy picks up from here.</p> : null}
       {runState === "archived" ? <p className="engine-banner archived">Archived. This mobilisation is set aside. The candidate, checklist and files stay here for later.</p> : null}
       {runState === "running" && !channelsReady ? <p className="engine-banner">Text and email are not connected. Each would-be send is on the timeline, and the checklist link on this page keeps the mobilisation moving.</p> : null}

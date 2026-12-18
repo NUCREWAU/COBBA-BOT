@@ -209,6 +209,8 @@ assert(!shown.some((section) => section.key === "personal"), "a finished section
 assert(!shown.some((section) => section.key === "references"), "referees already on file are left off the form");
 assert(shown.filter((section) => section.key === "licence").length === 1, "a matching template item is not asked twice");
 assert(shown.some((section) => section.title === "Site induction"), "a site question is added to the one form");
+assert(!shown.some((section) => section.key === "address"), "a general form section stays off when the checklist does not include it");
+assert(shown.every((section) => section.itemId), "every shown section belongs to a deployed checklist item");
 const plan = masterPlan(master, [{ id: "d", title: "Drivers licence", masterKey: null, kind: "document" }]);
 assert(plan.claim.some((row) => row.id === "d" && row.masterKey === "licence" && row.requiresDocument), "an existing licence line is reused");
 assert(!plan.insert.some((row) => row.masterKey === "licence"), "the general licence line is not copied twice");

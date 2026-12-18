@@ -11,6 +11,8 @@ export type LiveItem = {
   masterKey: string | null;
   formFields: FormField[];
   takesFile: boolean;
+  sectionOrder?: number;
+  itemOrder?: number;
 };
 
 export type ShownSection = FormSection & {
@@ -107,22 +109,20 @@ function siteFields(item: LiveItem): FormField[] {
 
 export function candidateSections(input: { master: FormSection[]; items: LiveItem[]; refereeCount: number }): ShownSection[] {
   const shown: ShownSection[] = [];
-  const used = new Set<string>();
-  for (const section of input.master) {
-    const item = input.items.find((row) => row.masterKey === section.key) ?? input.items.find((row) => !row.masterKey && normalTitle(row.title) === normalTitle(section.title));
-    if (item) used.add(item.id);
-    if (section.key === "references") {
-      if (input.refereeCount >= 2 || item?.status === "done") continue;
-      shown.push({ ...section, itemId: item?.id ?? null, extra: false });
+  const ordered = [...input.items].sort(
+    (a, b) => (a.sectionOrder ?? 0) - (b.sectionOrder ?? 0) || (a.itemOrder ?? 0) - (b.itemOrder ?? 0),
+  );
+  for (const item of ordered) {
+    if (item.status === "done" || item.kind === "pack" || referenceSlot(item.title)) continue;
+    const section =
+      input.master.find((row) => row.key === item.masterKey) ??
+      input.master.find((row) => normalTitle(row.title) === normalTitle(item.title));
+    if (section) {
+      if (section.key === "references" && input.refereeCount >= 2) continue;
+      const extra = item.formFields.filter((field) => !section.fields.some((base) => base.key === field.key));
+      shown.push({ ...section, fields: [...section.fields, ...extra], itemId: item.id, extra: false });
       continue;
     }
-    if (item?.status === "done") continue;
-    const extra = (item?.formFields ?? []).filter((field) => !section.fields.some((base) => base.key === field.key));
-    shown.push({ ...section, fields: [...section.fields, ...extra], itemId: item?.id ?? null, extra: false });
-  }
-  for (const item of input.items) {
-    if (used.has(item.id) || item.masterKey || item.status === "done" || item.kind === "pack" || referenceSlot(item.title)) continue;
-    if (input.master.some((section) => normalTitle(section.title) === normalTitle(item.title))) continue;
     const fields = siteFields(item);
     if (fields.length === 0) continue;
     const itemKind = item.kind === "document" ? "document" : "task";

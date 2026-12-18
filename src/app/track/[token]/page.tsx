@@ -5,7 +5,7 @@ import { SignPad } from "@/components/app/sign-pad";
 import { recordEvent } from "@/lib/engine/events";
 import { advanceMobilisation } from "@/lib/engine/run";
 import { itemTakesFile } from "@/lib/engine/plan";
-import { attachMasterChecklist, loadMaster } from "@/lib/forms/attach";
+import { loadMaster } from "@/lib/forms/attach";
 import { candidateSections, type LiveItem } from "@/lib/forms/compose";
 import { fileKnownReferees } from "@/lib/forms/known";
 import { parseFields } from "@/lib/forms/master";
@@ -50,7 +50,6 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
   if (admin) {
     const mob = await admin.from("mobilisations").select("id, tenant_id, run_state, candidate_id").eq("access_token", token).maybeSingle();
     if (mob.data && mob.data.run_state !== "archived" && mob.data.run_state !== "draft") {
-      await attachMasterChecklist(admin, mob.data.id, mob.data.tenant_id);
       try {
         await fileKnownReferees(admin, mob.data.id);
       } catch {
@@ -64,7 +63,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
         detail: "Candidate opened the checklist.",
       });
       const [items, referees, master, person] = await Promise.all([
-        admin.from("mobilisation_items").select("id, title, status, kind, master_key, form_fields, requires_document, stage, sign_template_id").eq("mobilisation_id", mob.data.id).order("stage").order("section_order").order("item_order"),
+        admin.from("mobilisation_items").select("id, title, status, kind, master_key, form_fields, requires_document, stage, sign_template_id, section_order, item_order").eq("mobilisation_id", mob.data.id).order("stage").order("section_order").order("item_order"),
         admin.from("referees").select("id", { count: "exact", head: true }).eq("candidate_id", mob.data.candidate_id),
         loadMaster(admin, mob.data.tenant_id),
         admin.from("candidates").select("full_name, email, phone").eq("id", mob.data.candidate_id).maybeSingle(),
@@ -112,6 +111,8 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
           masterKey: item.master_key,
           formFields: parseFields(item.form_fields),
           takesFile: itemTakesFile(item),
+          sectionOrder: Number(item.section_order ?? 0),
+          itemOrder: Number(item.item_order ?? 0),
         }));
       sections = waitingOnSignature ? [] : candidateSections({ master, items: live, refereeCount: referees.count ?? 0 });
       done = liveRows.filter((item) => item.status === "done" && item.kind !== "pack").map((item) => ({ id: item.id, title: item.title }));

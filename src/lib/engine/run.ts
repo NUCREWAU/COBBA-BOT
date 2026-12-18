@@ -14,7 +14,6 @@ import { referenceSlot } from "@/lib/references/copy";
 import { DEFAULT_NUDGE, DEFAULT_SEND, outboundLine, wouldHaveChecklist, wouldHaveNudge, wouldHavePack, wouldHaveSigning } from "./copy";
 import { packFileName, packInbox } from "./name";
 import { natePackLine, natePass } from "./nate";
-import { attachMasterChecklist } from "@/lib/forms/attach";
 import { contractPreview } from "@/lib/signing/email";
 import { ensureSignRequests } from "@/lib/signing/requests";
 import { activeSection, nextRunState, perthClock, stepForItem, type BoardItem, type ItemSnapshot, type RunControl, type Step } from "./plan";
@@ -101,7 +100,6 @@ export async function setMobilisationControl(supabase: SupabaseClient, id: strin
     kind: "deploy",
     detail: "Mobilisation started.",
   });
-  await attachMasterChecklist(supabase, id, mob.tenant_id);
   await ensureSignRequests(supabase, id);
   await supabase.from("mobilisation_items").update({ status: "in_progress" }).eq("mobilisation_id", id).eq("status", "queued");
   await advanceMobilisation(supabase, id, { force: true });

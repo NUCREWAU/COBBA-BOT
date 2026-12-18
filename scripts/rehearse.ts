@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { setMobilisationControl } from "../src/lib/engine/run";
 import { itemTakesFile } from "../src/lib/engine/plan";
 import { candidateSections, type LiveItem } from "../src/lib/forms/compose";
+import { boardFromItems } from "../src/lib/platform/progress";
 import { defaultSections, parseFields, type FormField } from "../src/lib/forms/master";
 import { submitCandidateForm } from "../src/lib/forms/submit";
 import { kudositySettings, sendSms, smsConfigured } from "../src/lib/integrations/sms";
@@ -179,8 +180,12 @@ async function main() {
 
   const itemRows = await client
     .from("mobilisation_items")
-    .select("id, title, status, kind, master_key, form_fields, requires_document")
+    .select("id, title, status, kind, master_key, form_fields, requires_document, section_order, section_label, item_order")
     .eq("mobilisation_id", mobilisationId);
+  const deployed = (itemRows.data ?? []) as Row[];
+  assert(deployed.length === 1, "deploy keeps only the template checklist item");
+  assert(deployed.every((item) => !item.master_key), "deploy does not stamp general form keys onto the checklist");
+  assert(deployed.every((item) => item.section_label !== "General"), "deploy does not prepend the general form");
   const live: LiveItem[] = ((itemRows.data ?? []) as Row[]).map((item) => ({
     id: String(item.id),
     title: String(item.title),
@@ -189,11 +194,116 @@ async function main() {
     masterKey: item.master_key ? String(item.master_key) : null,
     formFields: parseFields(item.form_fields),
     takesFile: itemTakesFile({ kind: String(item.kind), requires_document: Boolean(item.requires_document) }),
+    sectionOrder: Number(item.section_order ?? 0),
+    itemOrder: Number(item.item_order ?? 0),
   }));
   const refereeCount = await client.from("referees").select("id", { count: "exact", head: true }).eq("candidate_id", person[0]?.id);
   const shown = candidateSections({ master: defaultSections(), items: live, refereeCount: refereeCount.count ?? 0 });
   assert(shown.some((section) => section.title === "Site gate"), "the site item is on the one form");
+  assert(!shown.some((section) => section.key === "personal"), "the general form is not added to the candidate portal");
   assert(!shown.some((section) => section.key === "references"), "referees already on file are left off the form");
+
+  const westgold = await asUser<{ id: string }>(
+    `insert into public.templates (tenant_id, client_id, site_id, role_id, name)
+     values (public.current_tenant_id(), $1, $2, $3, 'MLG Oz – Westgold – Cue – MC Road Train Driver') returning id`,
+    [clientRow[0]?.id, site[0]?.id, role[0]?.id],
+  );
+  const westgoldRows: [number, string, number, string, string, boolean][] = [
+    [1, "Onboarding & References", 1, "Registration form", "document", true],
+    [1, "Onboarding & References", 2, "Letter of Offer", "contract", true],
+    [1, "Onboarding & References", 3, "Reference 1", "task", false],
+    [1, "Onboarding & References", 4, "Reference 2", "task", false],
+    [2, "Medicals", 1, "Medical Booking", "medical", false],
+    [2, "Medicals", 2, "Medical Results", "medical", true],
+    [3, "Client / Site Forms", 1, "Contractor Employee Details", "document", true],
+    [3, "Client / Site Forms", 2, "Site Access Request", "document", true],
+    [3, "Client / Site Forms", 3, "Third Party Consent", "document", true],
+    [3, "Client / Site Forms", 4, "Release of Information", "document", true],
+    [4, "Licences & Tickets", 1, "MC Driver Licence", "document", true],
+    [4, "Licences & Tickets", 2, "DOT Check", "document", true],
+    [4, "Licences & Tickets", 3, "White Card", "document", true],
+    [4, "Licences & Tickets", 4, "Tickets and Licences", "document", true],
+    [4, "Licences & Tickets", 5, "Fatigue Management Certificate", "document", true],
+    [5, "Identity & Checks", 1, "Passport or Birth Certificate", "document", true],
+    [5, "Identity & Checks", 2, "PID Headshot", "document", true],
+    [5, "Identity & Checks", 3, "National Police Clearance", "background", true],
+    [5, "Identity & Checks", 4, "VEVO Check", "background", true],
+    [6, "Forms & Mobilisation Pack", 1, "Authority to Deduct", "document", true],
+    [6, "Forms & Mobilisation Pack", 2, "WHS Handbook", "document", true],
+    [6, "Forms & Mobilisation Pack", 3, "Mobilisation Pack Sent", "pack", false],
+    [7, "Final Steps", 1, "PPE Issued", "task", false],
+    [7, "Final Steps", 2, "Employment Contract", "contract", true],
+    [7, "Final Steps", 3, "Astute Payroll", "task", false],
+    [7, "Final Steps", 4, "Online Inductions", "task", false],
+    [7, "Final Steps", 5, "Site Inductions", "task", false],
+    [7, "Final Steps", 6, "Travel and Site Access", "task", false],
+  ];
+  for (const [sectionOrder, sectionLabel, itemOrder, title, kind, requiresDocument] of westgoldRows) {
+    await asUser(
+      `insert into public.template_items
+         (tenant_id, template_id, section_label, section_order, item_order, title, actor, requires_document, kind)
+       values (public.current_tenant_id(), $1, $2, $3, $4, $5, 'person', $6, $7)`,
+      [westgold[0]?.id, sectionLabel, sectionOrder, itemOrder, title, requiresDocument, kind],
+    );
+  }
+  const westgoldPerson = await asUser<{ id: string }>(
+    `insert into public.candidates (tenant_id, full_name, email, phone)
+     values (public.current_tenant_id(), 'Westgold Driver', 'westgold.driver@example.com', '0400000003')
+     returning id`,
+  );
+  const westgoldStart = await asUser<{ id: string }>(
+    "select public.start_mobilisation($1, $2, current_date) as id",
+    [westgoldPerson[0]?.id, westgold[0]?.id],
+  );
+  const westgoldMob = westgoldStart[0]?.id ?? "";
+  await setMobilisationControl(client as unknown as SupabaseClient, westgoldMob, "deploy");
+  const westgoldItems = await client
+    .from("mobilisation_items")
+    .select("title, section_label, section_order, item_order, master_key, status, kind, actor, requires_document, id, note")
+    .eq("mobilisation_id", westgoldMob);
+  const westgoldDeployed = ((westgoldItems.data ?? []) as Row[]).slice().sort(
+    (a, b) => Number(a.section_order) - Number(b.section_order) || Number(a.item_order) - Number(b.item_order),
+  );
+  assert(westgoldDeployed.length === 28, "a 28 item template deploys with exactly 28 items");
+  assert(westgoldDeployed.every((item) => !item.master_key), "the 28 item deploy adds no general form keys");
+  assert(westgoldDeployed.every((item) => Number(item.section_order) >= 1 && Number(item.section_order) <= 7), "the 28 items stay in sections 1 to 7");
+  assert(new Set(westgoldDeployed.map((item) => Number(item.section_order))).size === 7, "the deploy keeps all 7 template sections");
+  assert(
+    westgoldDeployed.every((item, index) => item.title === westgoldRows[index]?.[3] && Number(item.section_order) === westgoldRows[index]?.[0]),
+    "the 28 items stay in the template section and item order",
+  );
+  const westgoldBoard = boardFromItems(
+    westgoldDeployed.map((item) => ({
+      id: String(item.id),
+      section_label: String(item.section_label),
+      section_order: Number(item.section_order),
+      item_order: Number(item.item_order),
+      title: String(item.title),
+      actor: String(item.actor),
+      requires_document: Boolean(item.requires_document),
+      kind: String(item.kind),
+      status: String(item.status),
+      note: item.note ? String(item.note) : null,
+    })),
+  );
+  assert(westgoldBoard.total === 28 && westgoldBoard.groups.length === 7, "progress counts the 28 template items across 7 sections");
+  const westgoldShown = candidateSections({
+    master: defaultSections(),
+    refereeCount: 0,
+    items: westgoldDeployed.map((item) => ({
+      id: String(item.id),
+      title: String(item.title),
+      status: String(item.status),
+      kind: String(item.kind),
+      masterKey: item.master_key ? String(item.master_key) : null,
+      formFields: [],
+      takesFile: itemTakesFile({ kind: String(item.kind), requires_document: Boolean(item.requires_document) }),
+      sectionOrder: Number(item.section_order),
+      itemOrder: Number(item.item_order),
+    })),
+  });
+  assert(!westgoldShown.some((section) => section.key === "personal" || section.title === "General"), "the candidate portal does not add general form sections");
+  assert(westgoldShown.every((section) => section.itemId), "the candidate portal only shows deployed checklist items");
 
   const jpeg = await sharp({ create: { width: 320, height: 200, channels: 3, background: "#123456" } }).jpeg().toBuffer();
   const form = new FormData();

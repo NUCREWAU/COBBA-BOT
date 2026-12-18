@@ -6,7 +6,7 @@ import { advanceMobilisation } from "@/lib/engine/run";
 import { itemTakesFile } from "@/lib/engine/plan";
 import type { RefereeInput } from "@/lib/references/people";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
-import { attachMasterChecklist, loadMaster } from "./attach";
+import { loadMaster } from "./attach";
 import { candidateSections, readAnswers, type LiveItem } from "./compose";
 import { fileKnownReferees } from "./known";
 import { parseFields } from "./master";
@@ -40,14 +40,13 @@ export async function submitCandidateForm(token: string, form: FormData) {
   if (!mob.data || mob.data.run_state === "archived" || mob.data.run_state === "draft") {
     return { ok: false, saved: false, message: "This link is not active." };
   }
-  await attachMasterChecklist(admin, mob.data.id, mob.data.tenant_id);
   try {
     await fileKnownReferees(admin, mob.data.id);
   } catch {
     // The form can still collect referee details below.
   }
   const [itemsResult, personResult, refereeResult] = await Promise.all([
-    admin.from("mobilisation_items").select("id, title, status, kind, master_key, form_fields, requires_document").eq("mobilisation_id", mob.data.id),
+    admin.from("mobilisation_items").select("id, title, status, kind, master_key, form_fields, requires_document, section_order, item_order").eq("mobilisation_id", mob.data.id),
     admin.from("candidates").select("full_name").eq("id", mob.data.candidate_id).maybeSingle(),
     admin.from("referees").select("id", { count: "exact", head: true }).eq("candidate_id", mob.data.candidate_id),
   ]);
@@ -60,6 +59,8 @@ export async function submitCandidateForm(token: string, form: FormData) {
     masterKey: item.master_key,
     formFields: parseFields(item.form_fields),
     takesFile: itemTakesFile(item),
+    sectionOrder: Number(item.section_order ?? 0),
+    itemOrder: Number(item.item_order ?? 0),
   }));
   const sections = candidateSections({ master, items, refereeCount: refereeResult.count ?? 0 });
   const person = personResult.data?.full_name || "Candidate";

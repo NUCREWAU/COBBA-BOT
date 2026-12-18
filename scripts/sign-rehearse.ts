@@ -145,6 +145,12 @@ async function main() {
      values (public.current_tenant_id(), $1, 'Stage 1', 1, 0, 'Employment contract', 'person', true, 'contract', 1, $2)`,
     [template[0]?.id, templatePdf],
   );
+  await asUser(
+    `insert into public.template_items
+       (tenant_id, template_id, section_label, section_order, item_order, title, actor, requires_document, kind, stage)
+     values (public.current_tenant_id(), $1, 'Site', 2, 1, 'Site induction', 'person', true, 'document', 2)`,
+    [template[0]?.id],
+  );
   const person = await asUser<{ id: string }>(
     `insert into public.candidates (tenant_id, full_name, email, phone)
      values (public.current_tenant_id(), 'Ada Rehearsal', 'ada.sign@example.com', '0400000099') returning id`,

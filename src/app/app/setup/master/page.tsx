@@ -17,7 +17,7 @@ export default async function MasterFormPage() {
     <section>
       <p><Link href="/app/setup">Setup</Link></p>
       <h1 className="desk-title">General mobilisation form</h1>
-      <p className="form-note">This is the same form for every client. It has no client names and no saved answers. It includes registration with a front and back, references, the medical declaration, the statutory declaration, site access, PPE and travel. On Deploy, Cobba Bot builds one checklist from this form plus the site items on that template, and skips anything already done. Each finished section is filed as its own named PDF. Changes apply to the next deployment.</p>
+      <p className="form-note">This is the same form for every client. It has no client names and no saved answers. It includes registration with a front and back, references, the medical declaration, the statutory declaration, site access, PPE and travel. Deploy uses the checklist on the template. This general form is not added to that checklist.</p>
       {sections.map((section) => (
         <div key={section.key}>
           <h2>{section.title}</h2>

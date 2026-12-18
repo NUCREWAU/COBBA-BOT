@@ -90,7 +90,7 @@ export default async function TemplatePage({
         </ActionForm>
       ) : null}
       <p><Link href="/app/setup/documents">Open the e-sign template library</Link></p>
-      <p className="form-note">On Deploy, the general form is added as one link: registration with front and back, references, the medical declaration, the statutory declaration, site access, PPE, travel, and the rest of the general hire form. Anything already done is left off. Items here are only the client or site extras. Sections run in order. Name referee lines Reference 1 and Reference 2. A document line takes a file. A Cobba Bot task with no file finishes on its own.</p>
+      <p className="form-note">Deploy uses this checklist as written, in section and item order. The general form is not added in front of it or after it. Name referee lines Reference 1 and Reference 2. A document line takes a file. A Cobba Bot task with no file finishes on its own.</p>
       {(items.data ?? []).length === 0 ? <p className="empty-state">This template has no checklist yet.</p> : null}
       <ul className="data-list">
         {(items.data ?? []).map((item) => (
