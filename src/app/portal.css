@@ -454,8 +454,12 @@ textarea.portal-field { height: 110px; padding: 12px 14px; }
   .portal-top { height: auto; padding: 16px; }
   .portal-top h1 { font-size: 26px; }
   .portal-body { padding: 0 14px 20px; }
-  .stat-row { grid-template-columns: 1fr 1fr; }
+  .stat-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .stat-hero { grid-column: 1 / -1; }
+  .stat-card { min-width: 0; align-items: flex-start; gap: 6px; padding: 12px; }
+  .stat-card > div { min-width: 0; flex: 1; }
+  .stat-card p, .stat-card .kicker { overflow: visible; white-space: normal; text-overflow: unset; }
+  .stat-card strong { flex: none; font-size: 28px; }
   .phone-head, .phone-bar { display: flex; }
   .phone-head { align-items: center; gap: 10px; padding: 8px 0 12px; }
   .desk-split { display: block; }

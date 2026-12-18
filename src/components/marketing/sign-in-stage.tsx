@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
+import { BotFace } from "@/components/brand/bot-face";
 import { LogoLockup } from "@/components/brand/logo";
 import { requestPasswordReset, requestSmsCode, sendMagicLink, signInStaff, verifySmsCode } from "@/lib/auth/actions";
 import { site } from "@/lib/site";
@@ -15,7 +16,18 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
     <main className="signin">
       <section className="signin-brand">
         <LogoLockup size={42} />
-        <div className="signin-orbit" aria-hidden="true" />
+        <div className="signin-orbit" aria-hidden="true">
+          <span className="signin-glow" />
+          <span className="signin-ring signin-ring-outer" />
+          <span className="signin-ring signin-ring-inner" />
+          <BotFace size={132} />
+          <span className="orbit-node pack">MOBE PACK</span>
+          <span className="orbit-node forms">FORMS</span>
+          <span className="orbit-node ref">REF 1</span>
+          <span className="orbit-node vevo">VEVO</span>
+          <span className="orbit-node medical">MEDICAL</span>
+          <span className="orbit-node dot">DoT</span>
+        </div>
         <h1>Onboarding, end to end. <span>On autopilot.</span></h1>
         <p className="signin-line"><span className="pulse">●</span> MOBILISATION ON AUTOPILOT · HOSTED IN SYDNEY</p>
         <p className="signin-foot">© 2027 COBBA BOT · ABN {site.abn} · <Link href="/privacy">PRIVACY</Link> · <Link href="/terms">TERMS</Link></p>

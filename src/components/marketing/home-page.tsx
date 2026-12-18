@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { BotFace } from "@/components/brand/bot-face";
 import { LogoLockup } from "@/components/brand/logo";
+import { DemoVideo } from "@/components/marketing/demo-video";
 import { HeroEmail } from "@/components/marketing/hero-email";
 import { SiteHeader } from "@/components/marketing/site-chrome";
 import { site } from "@/lib/site";
 
 const STEPS = [
-  ["01", "You", "Deploy", "Add the new hire, pick the template, press Deploy."],
-  ["02", "Cobba Bot", "Chase and check", "Forms, medicals, checks and references, by SMS and email, until every item is done."],
-  ["03", "Cobba Bot", "Mobe Pack ready", "Every document zipped and ready to send. Nothing goes out until you send it."],
-];
+  ["01", "You", "Deploy", "Add the new hire, pick the template, press Deploy.", "plus"],
+  ["02", "Cobba Bot", "Chase and check", "Forms, medicals, checks and references, by SMS and email, until every item is done.", "radar"],
+  ["03", "Cobba Bot", "Mobe Pack ready", "Every document zipped and ready to send. Nothing goes out until you send it.", "pack"],
+] as const;
 
 const NUMS = [
   ["168", " hrs", "a week Cobba Bot works. An employee works 38."],
@@ -17,11 +19,11 @@ const NUMS = [
 ];
 
 const SECURITY = [
-  ["Hosted in Sydney", "Your data stays in Australia."],
-  ["Encrypted", "At rest and in transit."],
-  ["Full audit trail", "Every view and change is logged."],
-  ["2FA logins", "For every customer account."],
-];
+  ["Hosted in Sydney", "Your data stays in Australia.", "home"],
+  ["AES-256 encryption", "At rest and in transit.", "lock"],
+  ["Full audit trail", "Every view and change is logged.", "check"],
+  ["2FA logins", "For every customer account.", "shield"],
+] as const;
 
 const TIERS = [
   ["Bronze", "$1,490", "1–15 active mobilisations", ["Live tracker and portal", "Chasing by SMS and email", "E-sign and expiry alerts"], false],
@@ -29,7 +31,64 @@ const TIERS = [
   ["Gold", "$4,990", "50+ active mobilisations", ["Everything in Silver", "Client portal", "Priority support"], false],
 ] as const;
 
-const PARTNERS = ["DocuSign", "Twilio", "Kinatico CVCheck", "Checked", "Knight Health", "Redimed", "Sonic HealthPlus"];
+function StepIcon({ name }: { name: "plus" | "radar" | "pack" }) {
+  if (name === "plus") {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 10v28M10 24h28" />
+      </svg>
+    );
+  }
+  if (name === "radar") {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="14" />
+        <circle cx="24" cy="24" r="7" />
+        <circle cx="24" cy="24" r="2.2" fill="currentColor" stroke="none" />
+        <path d="M24 24 36 14" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M12 28v10h24V28" />
+      <path d="M24 32V12" />
+      <path d="M16 20 24 12l8 8" />
+    </svg>
+  );
+}
+
+function SecIcon({ name }: { name: "home" | "lock" | "check" | "shield" }) {
+  if (name === "home") {
+    return (
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M3.5 9.2 10 3.8l6.5 5.4V16a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V9.2Z" />
+        <path d="M8 17v-5h4v5" />
+      </svg>
+    );
+  }
+  if (name === "lock") {
+    return (
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <rect x="4.5" y="9" width="11" height="8" rx="1.6" />
+        <path d="M7 9V6.8a3 3 0 0 1 6 0V9" />
+      </svg>
+    );
+  }
+  if (name === "check") {
+    return (
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M4.5 10.4 8.2 14l7.3-8" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 2.8 16 5v4.4c0 3.6-2.4 6.2-6 7.8-3.6-1.6-6-4.2-6-7.8V5l6-2.2Z" />
+      <path d="M7.4 10.1 9.2 12l3.6-4" />
+    </svg>
+  );
+}
 
 export function HomePage() {
   return (
@@ -38,17 +97,23 @@ export function HomePage() {
         <SiteHeader home />
         <div className="lean-hero-grid">
           <div>
-            <p className="lean-kicker"><span className="pulse">●</span> AI mobilisation for labour hire and mining</p>
+            <p className="lean-kicker"><span className="pulse">●</span> AI onboarding on autopilot</p>
             <h1>Onboarding, end to end. <span>On autopilot.</span></h1>
             <p className="lean-sub">From offer through to mobilised. Cobba Bot chases, checks and files every document, then sends the Mobe Pack.</p>
             <HeroEmail />
             <p className="lean-fine">NO CHARGE FOR 7 DAYS · CANCEL ANYTIME · DATA STAYS IN AUSTRALIA</p>
           </div>
-          <div className="lean-orbit" aria-hidden="true">
+          <div className="lean-orbit">
             <div className="lean-card live-card">
               <p><span className="pulse">●</span> LIVE · MOBILISING</p>
               <strong>New hire</strong>
               <span>The open item is named from the template.</span>
+            </div>
+            <div className="lean-stage" aria-hidden="true">
+              <span className="lean-glow" />
+              <span className="lean-ring lean-ring-outer" />
+              <span className="lean-ring lean-ring-inner" />
+              <BotFace size={148} />
             </div>
             <div className="lean-card pack-card">
               <strong>Mobe Pack ready</strong>
@@ -56,19 +121,21 @@ export function HomePage() {
             </div>
           </div>
         </div>
-        <div className="lean-partners">
-          <span>Official partners</span>
-          {PARTNERS.map((name) => <b key={name}>{name}</b>)}
-        </div>
       </section>
+
+      <DemoVideo />
 
       <section className="lean-block" id="how">
         <p className="lean-kicker">01 // How it works</p>
         <h2>Three steps. <span>You do one.</span></h2>
         <div className="lean-steps">
-          {STEPS.map(([num, who, title, body]) => (
-            <article key={num}>
-              <p>{num} · {who}</p>
+          {STEPS.map(([num, who, title, body, icon]) => (
+            <article key={num} className={who === "You" ? "" : "bot"}>
+              <div className="lean-step-top">
+                <p>{num}</p>
+                <em>{who}</em>
+              </div>
+              <div className="lean-step-icon"><StepIcon name={icon} /></div>
               <h3>{title}</h3>
               <span>{body}</span>
             </article>
@@ -92,8 +159,12 @@ export function HomePage() {
           <p className="lean-sub">Stored in Sydney. Encrypted. Every action logged.</p>
         </div>
         <div className="lean-sec">
-          {SECURITY.map(([title, body]) => (
-            <article key={title}><h3>{title}</h3><span>{body}</span></article>
+          {SECURITY.map(([title, body, icon]) => (
+            <article key={title}>
+              <i className="lean-sec-icon"><SecIcon name={icon} /></i>
+              <h3>{title}</h3>
+              <span>{body}</span>
+            </article>
           ))}
         </div>
       </section>
@@ -104,11 +175,14 @@ export function HomePage() {
         <div className="lean-tiers">
           {TIERS.map(([name, price, band, lines, hot]) => (
             <article key={name} className={hot ? "hot" : ""}>
-              <p>{name}{hot ? <em>Most popular</em> : null}</p>
+              <div className="lean-tier-top">
+                <p>{name}</p>
+                {hot ? <em>Most popular</em> : null}
+              </div>
               <strong>{price}<span> /month</span></strong>
               <span>{band}</span>
               <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
-              <Link href="/start-trial">Start 7-day trial</Link>
+              <Link className="lean-tier-cta" href="/start-trial">Start 7-day trial</Link>
             </article>
           ))}
         </div>
@@ -126,6 +200,7 @@ export function HomePage() {
         <LogoLockup size={32} />
         <span>© 2027 Cobba Bot · ABN {site.abn}</span>
         <nav aria-label="Company">
+          <Link href="/pricing">Pricing</Link>
           <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>
           <Link href="/privacy">Privacy</Link>

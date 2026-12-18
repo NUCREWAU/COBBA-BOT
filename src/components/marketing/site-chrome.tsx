@@ -12,9 +12,9 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
           <LogoLockup />
         </Link>
         <nav className="m-nav" aria-label="Main">
-          <a className="m-nav-links" href={href("how")}>01 How</a>
-          <a className="m-nav-links" href={href("security")}>02 Security</a>
-          <a className="m-nav-links" href={href("pricing")}>03 Pricing</a>
+          <a className="m-nav-links" href={href("how")}>How it works</a>
+          <a className="m-nav-links" href={href("security")}>Security</a>
+          <a className="m-nav-links" href={href("pricing")}>Pricing</a>
           <Link className="m-login" href="/sign-in">Log in</Link>
           <Link className="m-demo" href="/book-demo">Book a demo</Link>
         </nav>
@@ -40,7 +40,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
           </p>
           <p style={{ margin: "10px 0 0", fontSize: 16, color: "#F26B1D" }}>From offer through to mobilised</p>
           <p itemProp="description" style={{ margin: "14px 0 0", maxWidth: 340, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,.66)" }}>
-            AI that chases, checks and files every onboarding document, around the clock. Built for labour hire and mining.
+            For businesses who want to run their onboarding on full autopilot. Cobba Bot chases, checks and files every document, around the clock.
           </p>
           <p style={{ margin: "12px 0 0", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.14em", color: "#F26B1D" }}>
             MADE IN PERTH · SERVER IN SYDNEY
