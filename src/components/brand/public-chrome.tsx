@@ -6,7 +6,7 @@ import { PointerEyes } from "@/components/marketing/pointer-eyes";
 
 export function PublicChrome() {
   const pathname = usePathname();
-  if (pathname.startsWith("/track") || pathname.startsWith("/reference")) return null;
+  if (pathname.startsWith("/app") || pathname.startsWith("/track") || pathname.startsWith("/reference")) return null;
   return (
     <>
       <PointerEyes />

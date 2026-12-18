@@ -17,6 +17,8 @@ import { candidateSections, masterPlan, readAnswers } from "../src/lib/forms/com
 import { answersPdf } from "../src/lib/forms/pdf";
 import { defaultSections } from "../src/lib/forms/master";
 import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
+import { validAbn } from "../src/lib/portal/abn";
+import { averageDays, readiness, sectionsOf } from "../src/lib/portal/present";
 
 function assert(condition: unknown, message: string) {
   if (!condition) throw new Error(message);
@@ -58,6 +60,11 @@ const sample = boardFromItems([
   },
 ]);
 assert(sample.percent === 50, "a half-finished checklist is 50 percent");
+assert(validAbn("51824753556") && !validAbn("51824753557"), "an ABN is checked with its checksum");
+assert(readiness([{ status: "done" }, { status: "na" }]) === 100, "N/A counts as complete");
+assert(averageDays([{ start: "2026-01-01", doneOn: "2026-01-03" }]) === null, "average days stays blank under five finishes");
+assert(averageDays(Array.from({ length: 5 }, () => ({ start: "2026-01-01", doneOn: "2026-01-03" }))) === 2, "average days shows once five mobilisations are finished");
+assert(sectionsOf([{ id: "a", title: "Licence", status: "queued", note: null, actor: "bot", section: "Checks", sectionOrder: 0, itemOrder: 0, enabled: true }])[0]?.now === "Cobba Bot is on: Licence", "the open item names what Cobba Bot is on");
 assert(sample.active?.id === "2", "the working row is the first item that is not done");
 assert(sample.active !== null && rowLabel(sample.active, "2") === "Queued", "a queued row reads Queued");
 
@@ -87,6 +94,7 @@ const waiting: ItemSnapshot = {
   checksOn: false,
   holdsOpen: false,
 };
+assert(nextStep({ ...waiting, status: "na" }, { awake: true, now: Date.parse("2026-06-15T08:00:00.000Z") }) === "wait", "an N/A item is finished");
 assert(nextStep({ ...waiting, status: "queued", sentAt: null }, { awake: false, now: Date.parse("2026-06-15T14:00:00.000Z") }) === "progress", "a new item starts in progress");
 assert(nextStep({ ...waiting, status: "in_progress", sentAt: null }, { awake: false, now: Date.parse("2026-06-15T14:00:00.000Z") }) === "send", "the first contact goes out even at night");
 assert(nextStep(waiting, { awake: true, now: Date.parse("2026-06-15T01:00:00.000Z") }) === "wait", "the first chase waits four hours");
@@ -158,6 +166,10 @@ assert(stepForItem(later, [earlier, later], { awake: true, now: Date.parse("2026
 assert(
   stepForItem(later, [{ ...earlier, status: "done" }, later], { awake: false, now: Date.parse("2026-06-15T14:00:00.000Z") }) === "send",
   "the next section sends when the earlier one is done",
+);
+assert(
+  stepForItem(later, [{ ...earlier, status: "na" }, later], { awake: false, now: Date.parse("2026-06-15T14:00:00.000Z") }) === "send",
+  "an N/A section lets the next section start",
 );
 assert(
   nextStep({ ...waiting, status: "viewed", viewedAt: "2026-06-15T00:00:00.000Z", holdsOpen: true }, { awake: true, now: Date.parse("2026-06-15T05:00:00.000Z") }) === "nudge",
@@ -277,6 +289,7 @@ await db.exec(readFileSync("supabase/migrations/20261218120000_brand_logo.sql", 
 await db.exec(readFileSync("supabase/migrations/20261218130000_section_automation.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261218140000_item_enabled.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261218150000_business_profile.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261218160000_portal_shell.sql", "utf8"));
 
 const ownerA = "11111111-1111-4111-8111-111111111111";
 const ownerB = "22222222-2222-4222-8222-222222222222";
@@ -390,6 +403,25 @@ const hidden = await asUser<{ id: string }>(ownerB, "select id from public.mobil
 assert(hidden.length === 0, "company B cannot read company A's mobilisation");
 const hiddenItems = await asUser<{ id: string }>(ownerB, "select id from public.mobilisation_items");
 assert(hiddenItems.length === 0, "company B cannot read company A's checklist");
+
+await asUser(
+  ownerA,
+  `update public.mobilisation_items set status = 'na', note = 'Not required' where mobilisation_id = '${started[0]?.start_mobilisation}'`,
+);
+const marked = await asUser<{ status: string }>(
+  ownerA,
+  `select status from public.mobilisation_items where mobilisation_id = '${started[0]?.start_mobilisation}'`,
+);
+assert(marked[0]?.status === "na", "a company can mark its own item N/A");
+await asUser(
+  ownerA,
+  `insert into public.contacts (tenant_id, mobilisation_id, by_name, channel, note)
+   values (public.current_tenant_id(), '${started[0]?.start_mobilisation}', 'Ada', 'call', 'Confirmed the start')`,
+);
+const hiddenContacts = await asUser<{ id: string }>(ownerB, "select id from public.contacts");
+assert(hiddenContacts.length === 0, "company B cannot read company A's contact history");
+const ownContacts = await asUser<{ note: string }>(ownerA, "select note from public.contacts");
+assert(ownContacts.length === 1 && ownContacts[0]?.note === "Confirmed the start", "company A can read its own contact history");
 
 let copied = false;
 try {

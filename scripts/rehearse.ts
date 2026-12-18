@@ -112,6 +112,7 @@ async function main() {
     "supabase/migrations/20261218130000_section_automation.sql",
     "supabase/migrations/20261218140000_item_enabled.sql",
     "supabase/migrations/20261218150000_business_profile.sql",
+    "supabase/migrations/20261218160000_portal_shell.sql",
   ]) {
     await db.exec(readFileSync(file, "utf8"));
   }

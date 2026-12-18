@@ -54,8 +54,12 @@ function documentReady(item: ItemSnapshot) {
   return item.hasAnyFile && !item.checksOn && (item.requiresDocument || item.kind === "document" || item.kind === "contract");
 }
 
+function settled(status: string) {
+  return status === "done" || status === "na";
+}
+
 export function nextStep(item: ItemSnapshot, input: { awake: boolean; now: number }): Step {
-  if (item.status === "done" || item.status === "needs_you" || item.kind === "pack") return "wait";
+  if (settled(item.status) || item.status === "needs_you" || item.kind === "pack") return "wait";
   if (item.status === "queued") return "progress";
   if (documentReady(item) || (item.holdsOpen && (item.hasAnyFile || item.hasAcceptedFile))) return "complete";
   if ((item.kind === "medical" || item.kind === "background") && item.hasResult) return "complete";
@@ -82,7 +86,7 @@ function itemStage(item: { stage?: number }) {
 export function activeStage(items: { kind: string; status: string; stage?: number }[]) {
   const stages = [...new Set(items.filter((item) => item.kind !== "pack").map((item) => itemStage(item)))].sort((a, b) => a - b);
   for (const stage of stages) {
-    if (items.some((item) => item.kind !== "pack" && itemStage(item) === stage && item.status !== "done")) return stage;
+    if (items.some((item) => item.kind !== "pack" && itemStage(item) === stage && !settled(item.status))) return stage;
   }
   return null;
 }
@@ -92,18 +96,18 @@ export function activeSection(items: BoardItem[]) {
   const scoped = stage === null ? items : items.filter((item) => item.kind === "pack" || itemStage(item) === stage);
   const orders = [...new Set(scoped.filter((item) => item.kind !== "pack").map((item) => item.sectionOrder))].sort((a, b) => a - b);
   for (const order of orders) {
-    if (scoped.some((item) => item.kind !== "pack" && item.sectionOrder === order && item.status !== "done")) return order;
+    if (scoped.some((item) => item.kind !== "pack" && item.sectionOrder === order && !settled(item.status))) return order;
   }
   return null;
 }
 
 export function stepForItem(item: BoardItem, board: BoardItem[], input: { awake: boolean; now: number }): Step {
   const stage = activeStage(board);
-  if (item.kind !== "pack" && item.status !== "done" && item.status !== "needs_you" && stage !== null && itemStage(item) !== stage) {
+  if (item.kind !== "pack" && !settled(item.status) && item.status !== "needs_you" && stage !== null && itemStage(item) !== stage) {
     return "wait";
   }
   const current = activeSection(board);
-  if (item.kind !== "pack" && item.status !== "done" && item.status !== "needs_you" && current !== null && item.sectionOrder !== current) {
+  if (item.kind !== "pack" && !settled(item.status) && item.status !== "needs_you" && current !== null && item.sectionOrder !== current) {
     return "wait";
   }
   return nextStep(item, input);

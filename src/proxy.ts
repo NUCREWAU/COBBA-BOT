@@ -21,6 +21,7 @@ export async function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-cobba-path", request.nextUrl.pathname);
+  requestHeaders.set("x-cobba-candidate", request.nextUrl.searchParams.get("c") ?? "");
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   let pending: { name: string; value: string; options?: Parameters<typeof response.cookies.set>[2] }[] = [];
 

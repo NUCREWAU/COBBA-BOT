@@ -11,8 +11,7 @@ export function PortalHero({ logoSrc, name }: { logoSrc: string | null; name: st
           <span>{label}</span>
         )}
       </div>
-      <h1>Onboarding on autopilot</h1>
-      <p>From offer to mobilized</p>
+      {name ? <p>{name}</p> : null}
     </section>
   );
 }

@@ -25,8 +25,6 @@ export function contractPreview(input: {
     "Your signed copy, with a Sydney audit certificate, is stored in Australia.",
     "",
     company,
-    "Onboarding on autopilot",
-    "From offer to mobilized",
   ];
   const body = lines.join("\n").slice(0, 1800);
   const timeline = `Would have emailed ${input.to}\nSubject: ${subject}\n\n${body}`;

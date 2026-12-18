@@ -11,6 +11,7 @@ export function AmbientField() {
   const calm = pathname.startsWith("/app") || pathname.startsWith("/track") || pathname.startsWith("/reference");
 
   useEffect(() => {
+    if (calm) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -65,5 +66,6 @@ export function AmbientField() {
     };
   }, [calm]);
 
-  return <canvas ref={canvasRef} className={calm ? "ambient-field is-calm" : "ambient-field"} aria-hidden="true" />;
+  if (calm) return null;
+  return <canvas ref={canvasRef} className="ambient-field" aria-hidden="true" />;
 }

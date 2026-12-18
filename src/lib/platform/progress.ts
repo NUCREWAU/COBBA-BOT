@@ -20,7 +20,7 @@ export function itemOn(item: { enabled?: boolean | null }) {
 
 export function percentFromStatuses(statuses: string[]) {
   if (statuses.length === 0) return 0;
-  const done = statuses.filter((status) => status === "done").length;
+  const done = statuses.filter((status) => status === "done" || status === "na").length;
   return Math.round((done / statuses.length) * 100);
 }
 
@@ -30,8 +30,8 @@ export function boardFromItems(items: ChecklistItem[]) {
   );
   const counted = ordered.filter((item) => itemOn(item));
   const total = counted.length;
-  const done = counted.filter((item) => item.status === "done").length;
-  const active = counted.find((item) => item.status !== "done") ?? null;
+  const done = counted.filter((item) => item.status === "done" || item.status === "na").length;
+  const active = counted.find((item) => item.status !== "done" && item.status !== "na") ?? null;
   const needsYou = counted.filter((item) => item.status === "needs_you");
   const groups: { label: string; order: number; items: ChecklistItem[] }[] = [];
   for (const item of ordered) {
@@ -54,6 +54,7 @@ export function boardFromItems(items: ChecklistItem[]) {
 
 export function rowLabel(item: ChecklistItem, activeId: string | null) {
   if (item.status === "done") return "Done";
+  if (item.status === "na") return "N/A";
   if (item.status === "needs_you") return "Needs you";
   if (item.status === "sent") return "Sent";
   if (item.status === "viewed") return "Viewed";

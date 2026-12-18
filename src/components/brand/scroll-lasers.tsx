@@ -9,6 +9,7 @@ export function ScrollLasers() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
+    if (calm) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
     let frame = 0;
@@ -25,8 +26,9 @@ export function ScrollLasers() {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [calm]);
 
+  if (calm) return null;
   return (
     <div className={calm ? "scroll-lasers is-calm" : "scroll-lasers"} aria-hidden="true" style={{ ["--scroll" as string]: String(progress) }}>
       <span className="laser laser-a" />
