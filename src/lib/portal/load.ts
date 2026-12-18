@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accentOrDefault } from "./abn";
-import { averageDays, clearedThisWeek, daysUntil, inDaysLabel, mobState, pill, readiness, sectionsOf, splitName, startLabel, type PortalItem, type PortalMob } from "./present";
+import { averageDays, clearedThisWeek, contactLabel, daysUntil, formatAuTime, inDaysLabel, mobState, pill, readiness, sectionsOf, splitName, startLabel, type PortalItem, type PortalMob } from "./present";
 
 export type DeskCard = PortalMob & {
   pct: number;
@@ -16,6 +16,8 @@ export type DeskCard = PortalMob & {
   sections: ReturnType<typeof sectionsOf>;
   contactLine: string;
   statusLine: string;
+  needLine: string;
+  needAction: string;
 };
 
 function text(value: unknown) {
@@ -113,8 +115,14 @@ export async function loadDesk(supabase: SupabaseClient) {
   const contacts = ids.length
     ? await supabase.from("contacts").select("mobilisation_id, at, by_name, channel, note").in("mobilisation_id", ids).order("at", { ascending: false }).limit(200)
     : { data: [] as { mobilisation_id: string; at: string; by_name: string; channel: string; note: string }[], error: null };
-  const contactByMob = new Map<string, { at: string; by_name: string; note: string }>();
+  const contactByMob = new Map<string, { at: string; by_name: string; channel: string; note: string }>();
+  let updatedAt: string | null = null;
+  const seen = (value: string | null | undefined) => {
+    if (value && (!updatedAt || value > updatedAt)) updatedAt = value;
+  };
+  for (const event of events.data ?? []) seen(event.created_at);
   for (const contact of contacts.error ? [] : (contacts.data ?? [])) {
+    seen(contact.at);
     if (!contactByMob.has(contact.mobilisation_id)) contactByMob.set(contact.mobilisation_id, contact);
   }
   const cards: DeskCard[] = (rows ?? []).map((row) => {
@@ -155,6 +163,13 @@ export async function loadDesk(supabase: SupabaseClient) {
     const state = mobState(mob);
     const days = daysUntil(mob.start);
     const latest = contactByMob.get(row.id);
+    const stuckItem = items.find((item) => item.enabled && item.status === "needs_you");
+    const needLine = stuckItem
+      ? stuckItem.note?.trim()
+        ? `${stuckItem.title}: ${stuckItem.note.trim()}`
+        : `${stuckItem.title} needs a look before it can be filed.`
+      : "Nothing right now. Cobba Bot has it.";
+    const needAction = !stuckItem ? "" : /photo|image|blur/i.test(stuckItem.note ?? "") ? "View the photo" : "Review it";
     const statusLine =
       state.kind === "needs" ? "Paused · waiting on you" : state.kind === "ready" ? "Mobilising · ready to start" : mob.runState === "draft" ? "Draft · not deployed" : "Mobilising · Cobba Bot working";
     return {
@@ -168,8 +183,10 @@ export async function loadDesk(supabase: SupabaseClient) {
       inDays: inDaysLabel(days),
       soon: days !== null && days >= 0 && days <= 7,
       sections: sectionsOf(items),
-      contactLine: latest ? `${latest.by_name}: ${latest.note}` : "No contact logged yet",
+      contactLine: latest ? `${formatAuTime(latest.at)} · ${contactLabel(latest.by_name, latest.channel)} · ${latest.note}` : "No contact logged yet",
       statusLine,
+      needLine,
+      needAction,
     };
   });
   cards.sort((a, b) => {
@@ -187,7 +204,9 @@ export async function loadDesk(supabase: SupabaseClient) {
     week,
     average: averageDays(doneRows),
     inMobe: cards.filter((card) => card.runState === "running" || card.runState === "draft").length,
+    running: cards.filter((card) => card.runState === "running").length,
     needs: cards.filter((card) => card.kind === "needs").length,
     clients: new Set(cards.map((card) => card.client)).size,
+    updatedAt,
   };
 }

@@ -8,6 +8,7 @@ import { setMobilisationControl } from "@/lib/engine/run";
 import { parseRefereeRows } from "@/lib/references/people";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACCENT_SWATCHES, validAbn } from "./abn";
+import { parseAuDate } from "./present";
 
 export type FormState = { message: string } | null;
 
@@ -82,6 +83,9 @@ export async function logContact(_prev: FormState, form: FormData): Promise<Form
 export async function deployHire(_prev: FormState, form: FormData): Promise<FormState> {
   const session = await requireDesk();
   if (session.profile.role === "candidate") return { message: "This page is for the team." };
+  const startRaw = String(form.get("startOn") ?? "").trim();
+  const startOn = startRaw ? parseAuDate(startRaw) : "";
+  if (startRaw && !startOn) return { message: "Use the start date as DD/MM/YYYY." };
   const parsed = z
     .object({
       first: z.string().trim().min(1, "Add a first name.").max(80),
@@ -89,7 +93,7 @@ export async function deployHire(_prev: FormState, form: FormData): Promise<Form
       templateId: uuid,
       email: z.string().trim().email("Use an email address.").max(200).or(z.literal("")),
       phone: z.string().trim().max(40),
-      startOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a start date.").or(z.literal("")),
+      startOn: z.string(),
       roster: z.string().trim().max(80),
       pay: z.string().trim().max(40),
       recruiter: z.string().trim().max(80),
@@ -102,7 +106,7 @@ export async function deployHire(_prev: FormState, form: FormData): Promise<Form
       templateId: form.get("templateId"),
       email: String(form.get("email") ?? "").trim(),
       phone: String(form.get("phone") ?? "").trim(),
-      startOn: String(form.get("startOn") ?? ""),
+      startOn,
       roster: String(form.get("roster") ?? ""),
       pay: String(form.get("pay") ?? ""),
       recruiter: String(form.get("recruiter") ?? ""),
@@ -403,6 +407,34 @@ export async function importMobilisations(_prev: FormState, form: FormData): Pro
   revalidatePath("/app");
   revalidatePath("/app/candidates");
   return { message: saved > 0 ? `Imported ${saved} mobilisation${saved === 1 ? "" : "s"}. Nothing was texted.` : "No rows matched a saved template." };
+}
+
+export async function saveTemplateBundle(form: FormData) {
+  const session = await requireDesk();
+  const templateId = String(form.get("templateId") ?? "");
+  const clientId = String(form.get("clientId") ?? "");
+  const siteId = String(form.get("siteId") ?? "");
+  const roleId = String(form.get("roleId") ?? "");
+  if (!canWriteSetup(session.profile.role) || ![templateId, clientId, siteId, roleId].every((id) => uuid.safeParse(id).success)) {
+    redirect(`/app/setup/${templateId}`);
+  }
+  await session.supabase.from("templates").update({ client_id: clientId, site_id: siteId, role_id: roleId }).eq("id", templateId);
+  const emails = String(form.get("emails") ?? "")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter((item) => item.includes("@"))
+    .slice(0, 6);
+  await session.supabase.from("templates").update({ pack_emails: emails }).eq("id", templateId);
+  for (const [key, value] of form.entries()) {
+    if (!key.startsWith("title:")) continue;
+    const itemId = key.slice(6);
+    const title = String(value).trim().slice(0, 160);
+    if (!uuid.safeParse(itemId).success || !title) continue;
+    await session.supabase.from("template_items").update({ title }).eq("id", itemId).eq("template_id", templateId);
+  }
+  revalidatePath(`/app/setup/${templateId}`);
+  revalidatePath("/app/setup");
+  redirect(`/app/setup/${templateId}`);
 }
 
 export async function saveTemplatePack(form: FormData) {

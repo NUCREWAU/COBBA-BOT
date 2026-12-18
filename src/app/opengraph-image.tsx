@@ -24,7 +24,7 @@ export default function OpenGraphImage() {
           Onboarding on autopilot.
         </div>
         <div style={{ fontSize: 28, marginTop: 28, color: "#F26B1D" }}>
-          From offer to mobilized
+          From offer through to mobilised
         </div>
       </div>
     ),

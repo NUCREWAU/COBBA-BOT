@@ -18,7 +18,7 @@ import { answersPdf } from "../src/lib/forms/pdf";
 import { defaultSections } from "../src/lib/forms/master";
 import { boardFromItems, rowLabel } from "../src/lib/platform/progress";
 import { validAbn } from "../src/lib/portal/abn";
-import { averageDays, readiness, sectionsOf } from "../src/lib/portal/present";
+import { averageDays, parseAuDate, readiness, sectionsOf } from "../src/lib/portal/present";
 
 function assert(condition: unknown, message: string) {
   if (!condition) throw new Error(message);
@@ -65,6 +65,8 @@ assert(readiness([{ status: "done" }, { status: "na" }]) === 100, "N/A counts as
 assert(averageDays([{ start: "2026-01-01", doneOn: "2026-01-03" }]) === null, "average days stays blank under five finishes");
 assert(averageDays(Array.from({ length: 5 }, () => ({ start: "2026-01-01", doneOn: "2026-01-03" }))) === 2, "average days shows once five mobilisations are finished");
 assert(sectionsOf([{ id: "a", title: "Licence", status: "queued", note: null, actor: "bot", section: "Checks", sectionOrder: 0, itemOrder: 0, enabled: true }])[0]?.now === "Cobba Bot is on: Licence", "the open item names what Cobba Bot is on");
+assert(parseAuDate("18/12/2026") === "2026-12-18", "dates are read as day month year");
+assert(parseAuDate("12/18/2026") === "", "a US month-first date is rejected");
 assert(sample.active?.id === "2", "the working row is the first item that is not done");
 assert(sample.active !== null && rowLabel(sample.active, "2") === "Queued", "a queued row reads Queued");
 

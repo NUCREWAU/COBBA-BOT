@@ -135,6 +135,48 @@ export function clearedThisWeek(mobs: { start: string | null; ready: boolean }[]
   return { cleared, total: pool.length, pct: pool.length === 0 ? 0 : Math.round((cleared / pool.length) * 100) };
 }
 
+export function formatAuDate(value: string | null) {
+  if (!value) return "—";
+  const date = new Date(value.includes("T") ? value : `${value}T00:00:00+08:00`);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+}
+
+export function formatAuTime(value: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", hour: "numeric", minute: "2-digit" }).format(date);
+}
+
+export function parseAuDate(value: string) {
+  const trimmed = value.trim();
+  const au = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+  if (au) {
+    const day = Number(au[1]);
+    const month = Number(au[2]);
+    const year = Number(au[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+    const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const back = formatAuDate(iso);
+    return back === `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}` ? iso : "";
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : "";
+}
+
+export function maskAuDate(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+export function contactLabel(by: string, channel: string) {
+  const safe = /cobba/i.test(by) && channel === "call" ? "sms" : channel;
+  const word = safe === "sms" ? "SMS" : safe === "email" ? "Email" : safe === "call" ? "Call" : "Note";
+  return `${by} · ${word}`;
+}
+
 export function averageDays(rows: { start: string | null; doneOn: string | null }[]) {
   const spans = rows
     .filter((row) => row.start && row.doneOn && row.doneOn >= row.start)

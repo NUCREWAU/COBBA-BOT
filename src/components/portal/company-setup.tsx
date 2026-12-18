@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { ACCENT_SWATCHES, validAbn } from "@/lib/portal/abn";
+import { ACCENT_SWATCHES, formatAbn, formatAuPhone, validAbn } from "@/lib/portal/abn";
 import { saveCompanySetup, type FormState } from "@/lib/portal/actions";
 
 export type CompanyDraft = {
@@ -29,9 +29,10 @@ export function CompanySetup({ initial, templates, writer }: { initial: CompanyD
   const [state, action, pending] = useActionState(saveCompanySetup, null as FormState);
   const [name, setName] = useState(initial.name);
   const [trading, setTrading] = useState(initial.trading);
-  const [abn, setAbn] = useState(initial.abn);
+  const [abn, setAbn] = useState(formatAbn(initial.abn));
   const [acn, setAcn] = useState(initial.acn);
-  const [phone, setPhone] = useState(initial.phone);
+  const [phone, setPhone] = useState(formatAuPhone(initial.phone));
+  const [logoPreview, setLogoPreview] = useState("");
   const [street, setStreet] = useState(initial.street);
   const [locality, setLocality] = useState(initial.locality);
   const [accent, setAccent] = useState(initial.accent);
@@ -53,6 +54,7 @@ export function CompanySetup({ initial, templates, writer }: { initial: CompanyD
     { label: "First template", ok: templates > 0 },
   ];
   const mark = useMemo(() => initials(trading || name), [trading, name]);
+  const step = checks.findIndex((check) => !check.ok);
   return (
     <div className="setup-screen" style={{ ["--accent" as string]: accent }}>
       <header className="setup-top">
@@ -62,7 +64,7 @@ export function CompanySetup({ initial, templates, writer }: { initial: CompanyD
         </Link>
         <nav className="setup-steps">
           {["Business", "Brand", "Mobe Pack", "First template"].map((label, index) => (
-            <a key={label} href={`#step-${index + 1}`} className={checks[index]?.ok ? "on" : ""}>{String(index + 1).padStart(2, "0")} {label}</a>
+            <a key={label} href={`#step-${index + 1}`} className={checks[index]?.ok ? "done" : index === step ? "now" : ""}>{checks[index]?.ok ? "✓ " : `${String(index + 1).padStart(2, "0")} `}{label}</a>
           ))}
         </nav>
       </header>
@@ -76,9 +78,9 @@ export function CompanySetup({ initial, templates, writer }: { initial: CompanyD
             <div className="form-grid">
               <label>Business name<input className="portal-field" name="name" required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} disabled={!writer} /></label>
               <label>Trading name<input className="portal-field" name="trading" maxLength={160} value={trading} onChange={(event) => setTrading(event.target.value)} disabled={!writer} /></label>
-              <label>ABN<input className="portal-field" name="abn" required inputMode="numeric" value={abn} onChange={(event) => setAbn(event.target.value)} disabled={!writer} />{abn.replace(/\D/g, "").length >= 11 && !abnOk ? <em className="form-error">That ABN does not pass the checksum.</em> : null}</label>
+              <label>ABN<input className="portal-field" name="abn" required inputMode="numeric" value={abn} onChange={(event) => setAbn(formatAbn(event.target.value))} disabled={!writer} />{abn.replace(/\D/g, "").length >= 11 && !abnOk ? <em className="form-error">That ABN does not pass the checksum.</em> : null}</label>
               <label>ACN<input className="portal-field" name="acn" required inputMode="numeric" value={acn} onChange={(event) => setAcn(event.target.value)} disabled={!writer} /></label>
-              <label>Phone<input className="portal-field" name="phone" required value={phone} onChange={(event) => setPhone(event.target.value)} disabled={!writer} /></label>
+              <label>Phone<input className="portal-field" name="phone" required inputMode="tel" value={phone} onChange={(event) => setPhone(formatAuPhone(event.target.value))} disabled={!writer} /></label>
               <label className="wide">Street address<input className="portal-field" name="street" required maxLength={180} value={street} onChange={(event) => setStreet(event.target.value)} disabled={!writer} /></label>
               <label className="wide">Suburb, state, postcode<input className="portal-field" name="locality" required maxLength={120} value={locality} onChange={(event) => setLocality(event.target.value)} disabled={!writer} /></label>
             </div>
@@ -87,15 +89,22 @@ export function CompanySetup({ initial, templates, writer }: { initial: CompanyD
             <p className="kicker">02 // Your brand</p>
             <div className="brand-row">
               <label className="logo-drop">
-                {initial.logo && !logoName ? (
+                {logoPreview || (initial.logo && !logoName) ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src="/api/brand/logo" alt="" />
+                  <img src={logoPreview || "/api/brand/logo"} alt="" />
                 ) : (
                   <span className="portal-logo">{mark}</span>
                 )}
-                <strong>{logoName || "Upload your logo"}</strong>
+                <strong>{logoName || "Drop your logo here"}</strong>
                 <em>PNG, JPG, WebP or SVG</em>
-                <input name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={!writer} onChange={(event) => setLogoName(event.target.files?.[0]?.name ?? "")} />
+                <input name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={!writer} onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  setLogoName(file?.name ?? "");
+                  if (!file) return setLogoPreview("");
+                  const reader = new FileReader();
+                  reader.onload = () => setLogoPreview(typeof reader.result === "string" ? reader.result : "");
+                  reader.readAsDataURL(file);
+                }} />
               </label>
               <div>
                 <p>Accent colour</p>
@@ -132,8 +141,8 @@ export function CompanySetup({ initial, templates, writer }: { initial: CompanyD
               />
             </div>
             <input type="hidden" name="emails" value={emails.join(",")} />
-            <label className="toggle"><input type="checkbox" name="ccSite" checked={ccSite} onChange={(event) => setCcSite(event.target.checked)} disabled={!writer} /> Also send to the client’s site contact</label>
-            <label className="toggle"><input type="checkbox" name="ccMe" checked={ccMe} onChange={(event) => setCcMe(event.target.checked)} disabled={!writer} /> Copy me in</label>
+            <label className="switch"><input type="checkbox" name="ccSite" checked={ccSite} onChange={(event) => setCcSite(event.target.checked)} disabled={!writer} /><i /> Also send to the client’s site contact</label>
+            <label className="switch"><input type="checkbox" name="ccMe" checked={ccMe} onChange={(event) => setCcMe(event.target.checked)} disabled={!writer} /><i /> Copy me in</label>
             <p className="meta">A template can use a different address.</p>
           </section>
           {state?.message ? <p className="form-error">{state.message}</p> : null}

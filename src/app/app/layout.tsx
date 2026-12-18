@@ -7,6 +7,7 @@ import { PortalShell } from "@/components/portal/shell";
 import { requireUser } from "@/lib/auth/guard";
 import { loadBusinessProfile } from "@/lib/brand/profile";
 import { loadDesk, loadPortalBrand } from "@/lib/portal/load";
+import { formatAuTime } from "@/lib/portal/present";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -34,8 +35,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (gated && path && path !== "/app/setup/business") redirect("/app/setup/business");
   if (path.startsWith("/app/setup/business")) return children;
   const brand = await loadPortalBrand(session.supabase, session.profile.tenant_id);
-  const desk = staff ? await loadDesk(session.supabase) : { needs: 0, inMobe: 0, cards: [] };
-  const at = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", hour: "numeric", minute: "2-digit" }).format(new Date());
+  const desk = staff ? await loadDesk(session.supabase) : { needs: 0, inMobe: 0, running: 0, updatedAt: null as string | null, cards: [] };
+  const at = desk.updatedAt ? formatAuTime(desk.updatedAt) : "—";
   return (
     <>
       {path === "/app" ? <LiveDesk /> : null}
@@ -46,7 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         user={session.profile.full_name || "You"}
         role={session.profile.role}
         needs={desk.needs}
-        working={desk.inMobe}
+        working={desk.running}
         path={path || "/app"}
         candidateOpen={path === "/app" && Boolean(candidate)}
         at={at}

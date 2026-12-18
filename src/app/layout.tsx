@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${space.variable} ${instrument.variable} h-full antialiased`}>
+    <html lang="en-AU" className={`${inter.variable} ${space.variable} ${instrument.variable} h-full antialiased`}>
       <body className="min-h-full">
         <AmbientField />
         <ScrollLasers />

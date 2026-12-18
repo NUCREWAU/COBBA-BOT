@@ -5,7 +5,7 @@ import { MarketingShell } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = {
   title: "Start a 7-day trial | Cobba Bot",
-  description: "Start a 7-day Cobba Bot trial. Onboarding on autopilot, from offer to mobilized.",
+  description: "Start a 7-day Cobba Bot trial. Onboarding on autopilot, from offer to mobilised.",
 };
 
 export default function StartTrialPage() {
@@ -17,7 +17,7 @@ export default function StartTrialPage() {
           Onboarding on <span className="m-accent">autopilot</span>
         </h1>
         <p className="m-lede">
-          From offer to mobilized. Bronze $1,490, Silver $2,990, Gold $4,990 a month. Leave your details and Cobba Bot keeps them in Sydney.
+          From offer to mobilised. Bronze $1,490, Silver $2,990, Gold $4,990 a month. Leave your details and Cobba Bot keeps them in Sydney.
         </p>
         <Suspense fallback={<p>Loading the form…</p>}>
           <LeadForm kind="trial" />

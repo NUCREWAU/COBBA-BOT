@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { deployHire, type FormState } from "@/lib/portal/actions";
+import { maskAuDate } from "@/lib/portal/present";
 
 export type HireTemplate = { id: string; label: string; items: number; sections: number };
 
@@ -10,7 +11,7 @@ const STEPS = [
   ["Chases every form and upload", "Until each item is done"],
   ["Books the medical", "With the medical partner on the template"],
   ["Collects results and certificates", "Files land on the mobilisation"],
-  ["Calls both references", "Notes stay on the file"],
+  ["Emails both references", "The request goes by email. Notes stay on the file"],
   ["Builds the Mobe Pack", "Zipped and ready. Nothing is emailed until you send it"],
   ["Only pings you when it needs you", "Everything else keeps moving"],
 ];
@@ -18,6 +19,7 @@ const STEPS = [
 export function HireForm({ templates }: { templates: HireTemplate[] }) {
   const [state, action, pending] = useActionState(deployHire, null as FormState);
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const [startOn, setStartOn] = useState("");
   const current = useMemo(() => templates.find((item) => item.id === templateId) ?? templates[0], [templateId, templates]);
   return (
     <form action={action} className="hire-grid">
@@ -37,7 +39,7 @@ export function HireForm({ templates }: { templates: HireTemplate[] }) {
             </label>
             <label>Mobile<input className="portal-field" name="phone" type="tel" maxLength={40} autoComplete="tel" /></label>
             <label>Email<input className="portal-field" name="email" type="email" maxLength={200} autoComplete="email" /></label>
-            <label>Start date<input className="portal-field" name="startOn" type="date" /></label>
+            <label>Start date<input className="portal-field" name="startOn" inputMode="numeric" placeholder="DD/MM/YYYY" autoComplete="off" value={startOn} onChange={(event) => setStartOn(maskAuDate(event.target.value))} /></label>
             <label>Roster<input className="portal-field" name="roster" maxLength={80} placeholder="8 on / 6 off" /></label>
             <label>Pay rate<input className="portal-field" name="pay" maxLength={40} placeholder="$ / hr" /></label>
             <label>Recruiter<input className="portal-field" name="recruiter" maxLength={80} /></label>
@@ -48,7 +50,7 @@ export function HireForm({ templates }: { templates: HireTemplate[] }) {
           <div className="refs">
             {[1, 2].map((slot) => (
               <div key={slot} className="portal-card inner">
-                <div className="ref-head"><span className="kicker">Reference {slot}</span><span className="chip hot">Cobba Bot will call</span></div>
+                <div className="ref-head"><span className="kicker">Reference {slot}</span><span className="chip hot">Cobba Bot will email</span></div>
                 <div className="form-grid">
                   <label>Name<input className="portal-field" name={`ref${slot}First`} required maxLength={80} placeholder="First name" /></label>
                   <label>Surname<input className="portal-field" name={`ref${slot}Last`} required maxLength={80} /></label>

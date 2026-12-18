@@ -91,7 +91,7 @@ export function PortalShell({
         </nav>
         <div className="portal-status">
           <b><span className="pulse">●</span> Cobba Bot online</b>
-          Working on {working} mobilisations now
+          {working > 0 ? `Working on ${working} mobilisation${working === 1 ? "" : "s"} now` : "Nothing running right now"}
         </div>
         <form action={signOut}>
           <button className="portal-logout" type="submit">Log out</button>

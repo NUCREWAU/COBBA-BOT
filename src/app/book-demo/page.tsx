@@ -5,7 +5,7 @@ import { MarketingShell } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = {
   title: "Book a demo | Cobba Bot",
-  description: "Book a Cobba Bot demo. Onboarding on autopilot, from offer to mobilized.",
+  description: "Book a Cobba Bot demo. Onboarding on autopilot, from offer to mobilised.",
 };
 
 export default function BookDemoPage() {
@@ -17,7 +17,7 @@ export default function BookDemoPage() {
           Onboarding on <span className="m-accent">autopilot</span>
         </h1>
         <p className="m-lede">
-          From offer to mobilized. Tell us how many onboardings you run. A person will come back with a time.
+          From offer to mobilised. Tell us how many onboardings you run. A person will come back with a time.
         </p>
         <Suspense fallback={<p>Loading the form…</p>}>
           <LeadForm kind="demo" />

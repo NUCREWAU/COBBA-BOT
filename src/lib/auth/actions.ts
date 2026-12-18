@@ -202,6 +202,27 @@ export async function verifySmsCode(_prev: FormState, form: FormData): Promise<F
   redirect("/app");
 }
 
+export async function requestPasswordReset(_prev: FormState, form: FormData): Promise<FormState> {
+  const parsed = emailSchema.safeParse(form.get("email"));
+  if (!parsed.success) return { message: "Use an email address." };
+  if (!isSupabaseConfigured()) return { message: "Accounts are not connected in this copy." };
+  const supabase = await createClient();
+  const origin = await safeOrigin();
+  await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${origin}/reset-password` });
+  return { message: "sent" };
+}
+
+export async function updatePassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const parsed = passwordSchema.safeParse(form.get("password"));
+  if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? "Use at least 10 characters." };
+  if (String(form.get("confirm") ?? "") !== parsed.data) return { message: "Those passwords do not match." };
+  if (!isSupabaseConfigured()) return { message: "Accounts are not connected in this copy." };
+  const supabase = await createClient();
+  const updated = await supabase.auth.updateUser({ password: parsed.data });
+  if (updated.error) return { message: "That reset link has expired. Ask for a new one from the log-in page." };
+  redirect("/app");
+}
+
 export async function signOut() {
   if (isSupabaseConfigured()) {
     const supabase = await createClient();

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./marketing.css";
+@import "./round2.css";
 @import "./portal.css";
 
 @theme inline {

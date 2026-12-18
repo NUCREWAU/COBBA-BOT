@@ -11,6 +11,17 @@ export function validAbn(value: string) {
   return sum % 89 === 0;
 }
 
+export function formatAbn(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  return [digits.slice(0, 2), digits.slice(2, 5), digits.slice(5, 8), digits.slice(8, 11)].filter(Boolean).join(" ");
+}
+
+export function formatAuPhone(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 10);
+  if (digits.startsWith("04")) return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7, 10)].filter(Boolean).join(" ");
+  return [digits.slice(0, 2), digits.slice(2, 6), digits.slice(6, 10)].filter(Boolean).join(" ");
+}
+
 export function accentOrDefault(value: string | null | undefined) {
   const clean = (value ?? "").trim().toUpperCase();
   return (ACCENT_SWATCHES as readonly string[]).includes(clean) ? clean : "#F26B1D";

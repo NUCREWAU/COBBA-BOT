@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/app/action-form";
 import { deleteTemplateItem, saveClient, saveRole, saveSite, saveTemplate } from "@/lib/platform/actions";
@@ -12,10 +12,8 @@ import {
   addTemplateSection,
   duplicateTemplate,
   moveTemplateItem,
-  renameTemplateItem,
   reorderTemplateItems,
-  retargetTemplate,
-  saveTemplatePack,
+  saveTemplateBundle,
   setTemplateNeed,
   setTemplateOwner,
 } from "@/lib/portal/actions";
@@ -63,6 +61,20 @@ export function TemplateStudio({
   const [openSites, setOpenSites] = useState<string[]>(current ? [`${current.clientId}:${current.siteId}`] : []);
   const [openSections, setOpenSections] = useState<string[]>(current ? [current.items[0]?.section ?? ""] : []);
   const [dragId, setDragId] = useState("");
+  const [clientId, setClientId] = useState(current?.clientId ?? "");
+  const [siteId, setSiteId] = useState(current?.siteId ?? "");
+  const [roleId, setRoleId] = useState(current?.roleId ?? "");
+  const [emails, setEmails] = useState(current?.emails.join(", ") ?? "");
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState("");
+  useEffect(() => {
+    setClientId(current?.clientId ?? "");
+    setSiteId(current?.siteId ?? "");
+    setRoleId(current?.roleId ?? "");
+    setEmails(current?.emails.join(", ") ?? "");
+    setTitles({});
+    setEditing("");
+  }, [current?.id, current?.clientId, current?.siteId, current?.roleId, current?.emails]);
   const tree = useMemo(() => {
     return clients
       .map((client) => {
@@ -90,6 +102,15 @@ export function TemplateStudio({
   const bot = current?.items.filter((item) => item.actor === "bot").length ?? 0;
   const team = current?.items.filter((item) => item.actor === "person").length ?? 0;
   const pdfName = new Map(pdfs.map((pdf) => [pdf.id, pdf.name]));
+  const dirty = Boolean(
+    current && (
+      clientId !== current.clientId
+      || siteId !== current.siteId
+      || roleId !== current.roleId
+      || emails !== current.emails.join(", ")
+      || current.items.some((item) => titles[item.id] !== undefined && titles[item.id] !== item.title)
+    ),
+  );
 
   function go(template: LibraryTemplate) {
     router.push(`/app/setup/${template.id}`);
@@ -187,34 +208,32 @@ export function TemplateStudio({
         ) : null}
         {!current ? <p className="empty-copy">Choose a position in the tree, or add a template.</p> : (
           <>
-            <form action={retargetTemplate} className="target-row">
+            <form id="template-save" action={saveTemplateBundle} className="target-row">
               <input type="hidden" name="templateId" value={current.id} />
               <label>Client
-                <select className="portal-select" name="clientId" defaultValue={current.clientId} onChange={(event) => {
-                  const match = templates.find((item) => item.clientId === event.target.value);
-                  if (match) go(match);
-                }}>{clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select>
+                <select className="portal-select" name="clientId" value={clientId} onChange={(event) => { setClientId(event.target.value); setSiteId(""); }}>{clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select>
               </label>
               <label>Site
-                <select className="portal-select" name="siteId" defaultValue={current.siteId}>{sites.filter((site) => site.client_id === current.clientId).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select>
+                <select className="portal-select" name="siteId" value={siteId} onChange={(event) => setSiteId(event.target.value)}>
+                  <option value="" disabled>Choose a site</option>
+                  {sites.filter((site) => site.client_id === clientId).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                </select>
               </label>
               <label>Position
-                <select className="portal-select" name="roleId" defaultValue={current.roleId}>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select>
+                <select className="portal-select" name="roleId" value={roleId} onChange={(event) => setRoleId(event.target.value)}>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select>
               </label>
-              {writer ? <button className="btn-ghost" type="submit">Save place</button> : null}
+              {dirty ? <span className="chip needs">Unsaved</span> : null}
             </form>
             <div className="chips summary-chips">
               <span className="chip hot">{current.items.length} items</span>
               <span className="chip">{sections.length} sections</span>
               <span className="chip">Cobba Bot runs {bot} · your team {team}</span>
             </div>
-            <form action={saveTemplatePack} className="pack-row">
-              <input type="hidden" name="templateId" value={current.id} />
+            <div className="pack-row">
               <label>Mobe Pack goes to
-                <input className="portal-field" name="emails" defaultValue={current.emails.join(", ")} placeholder="name@company.com.au" />
+                <input className="portal-field" name="emails" form="template-save" value={emails} placeholder="name@company.com.au" onChange={(event) => setEmails(event.target.value)} />
               </label>
-              {writer ? <button className="btn-ghost" type="submit">Save recipients</button> : null}
-            </form>
+            </div>
             {editor}
             {sections.map((section) => {
               const opened = openSections.includes(section.label);
@@ -237,11 +256,19 @@ export function TemplateStudio({
                           onDrop={() => drop(section.items, item.id)}
                         >
                           <span className="handle" aria-hidden="true">⋮⋮</span>
-                          <form action={renameTemplateItem}>
-                            <input type="hidden" name="templateId" value={current.id} />
-                            <input type="hidden" name="itemId" value={item.id} />
-                            <input className="portal-field title-field" name="title" defaultValue={item.title} aria-label="Item name" onBlur={(event) => event.currentTarget.form?.requestSubmit()} />
-                          </form>
+                          {editing === item.id ? (
+                            <input
+                              className="portal-field title-field"
+                              aria-label="Item name"
+                              value={titles[item.id] ?? item.title}
+                              autoFocus
+                              onChange={(event) => setTitles((list) => ({ ...list, [item.id]: event.target.value }))}
+                              onBlur={() => setEditing("")}
+                            />
+                          ) : (
+                            <button type="button" className="item-name" onClick={() => writer && setEditing(item.id)}>{titles[item.id] ?? item.title}</button>
+                          )}
+                          <input type="hidden" form="template-save" name={`title:${item.id}`} value={titles[item.id] ?? item.title} />
                           <form action={setTemplateOwner}>
                             <input type="hidden" name="templateId" value={current.id} />
                             <input type="hidden" name="itemId" value={item.id} />
@@ -278,6 +305,7 @@ export function TemplateStudio({
                                     </select>
                                   </ActionForm>
                                 ) : null}
+                                <Link href="/app/setup/documents">E-sign library</Link>
                               </div>
                             ) : null}
                           </details>
@@ -321,8 +349,7 @@ export function TemplateStudio({
                   <button className="btn-ghost" type="submit">Duplicate</button>
                 </form>
               ) : null}
-              <Link className="btn" href={`/app/setup/${current.id}`}>Save</Link>
-              <Link href="/app/setup/documents">E-sign library</Link>
+              {writer ? <button className="btn" type="submit" form="template-save">Save template</button> : null}
             </div>
           </>
         )}

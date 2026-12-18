@@ -31,7 +31,7 @@ export function Calculator() {
         <p className="m-kicker" style={{ margin: 0, fontSize: 13 }}>
           Your numbers
         </p>
-        <Slider id="cm" label="Active onboardings a month" value={String(mobes)} min={1} max={120} onChange={setMobes} />
+        <Slider id="cm" label="Active mobilisations a month" value={String(mobes)} min={1} max={120} onChange={setMobes} />
         <Slider id="cs" label="Cost of one admin employee, all in" value={`$${salary}k`} min={80} max={160} onChange={setSalary} />
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "rgba(255,255,255,.6)" }}>
           Move the sliders. Estimates only, based on Cobba Bot replacing up to 1, 2 or 3 admin roles by plan.

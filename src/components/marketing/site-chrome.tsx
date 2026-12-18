@@ -38,7 +38,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
           <p style={{ margin: "26px 0 0", fontFamily: "var(--font-space), Space Grotesk, sans-serif", fontSize: 30, lineHeight: 1.05, fontWeight: 400, letterSpacing: "-0.03em" }}>
             Onboarding on <span className="m-accent">autopilot</span>.
           </p>
-          <p style={{ margin: "10px 0 0", fontSize: 16, color: "#F26B1D" }}>From offer to mobilized</p>
+          <p style={{ margin: "10px 0 0", fontSize: 16, color: "#F26B1D" }}>From offer through to mobilised</p>
           <p itemProp="description" style={{ margin: "14px 0 0", maxWidth: 340, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,.66)" }}>
             AI that chases, checks and files every onboarding document, around the clock. Built for labour hire and mining.
           </p>
@@ -57,17 +57,16 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
           <h3>Product</h3>
           <ul>
             <li><a href={href("how")}>How it works</a></li>
-            <li><a href={href("pricing")}>Pricing</a></li>
+            <li><Link href="/pricing">Pricing</Link></li>
             <li><a href={href("security")}>Security</a></li>
-            <li><a href={href("stack")}>Replace your stack</a></li>
             <li><Link href="/book-demo">Book a demo</Link></li>
           </ul>
         </nav>
         <nav aria-label="Company">
           <h3>Company</h3>
           <ul>
-            <li><Link href="/book-demo">About</Link></li>
-            <li><Link href="/book-demo">Contact</Link></li>
+            <li><Link href="/about">About</Link></li>
+            <li><Link href="/contact">Contact</Link></li>
             <li><Link href="/sign-in">Log in</Link></li>
           </ul>
         </nav>
@@ -90,8 +89,8 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
         <div>
           <span>© 2027 Cobba Bot · ABN {site.abn}</span>
           <nav aria-label="Legal" style={{ display: "flex", gap: 18 }}>
-            <Link className="m-fl" href="/book-demo">Privacy</Link>
-            <Link className="m-fl" href="/book-demo">Terms</Link>
+            <Link className="m-fl" href="/privacy">Privacy</Link>
+            <Link className="m-fl" href="/terms">Terms</Link>
             <a className="m-fl" href={href("security")}>Security</a>
           </nav>
         </div>

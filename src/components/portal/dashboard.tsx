@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { tickPortalItem } from "@/lib/portal/actions";
 import type { DeskCard } from "@/lib/portal/load";
+import { formatAuTime } from "@/lib/portal/present";
 
 function ring(pct: number) {
   const length = 163;
@@ -64,7 +65,6 @@ export function Dashboard({
   const clientsList = ["All", ...new Set(cards.map((card) => card.client))];
   const sites = ["All", ...new Set(cards.map((card) => card.site))];
   const people = ["All", ...new Set(cards.map((card) => card.consultant))];
-  const stuck = current?.sections.find((section) => section.state === "Needs you")?.items.find((item) => item.status === "needs_you");
   return (
     <>
       <p className="phone-live kicker"><span className="pulse">●</span> Cobba Bot working · updated {at} AWST</p>
@@ -81,7 +81,7 @@ export function Dashboard({
         <div className="stat-hero">
           <div>
             <div className="kicker">Cleared this week</div>
-            <b>{week.cleared}<span> / {week.total}</span></b>
+            <b>{week.total === 0 ? "—" : week.cleared}<span> / {week.total === 0 ? "—" : week.total}</span></b>
           </div>
           <svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true">
             <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(5,5,5,.18)" strokeWidth="7" />
@@ -90,20 +90,20 @@ export function Dashboard({
           </svg>
         </div>
         <article className="stat-card">
-          <div><div className="kicker">In mobilisation</div><p>Across {clients} clients</p></div>
+          <div><div className="kicker">In mobilisation</div><p>Across {clients} client{clients === 1 ? "" : "s"}</p></div>
           <strong>{inMobe}</strong>
         </article>
         <article className="stat-card needs">
-          <div><div className="kicker">Needs you</div><p>{needs === 0 ? "Nothing is waiting" : "Something needs a person"}</p></div>
+          <div><div className="kicker">Needs you</div><p>Everything else is automatic</p></div>
           <strong>{needs}</strong>
         </article>
         <article className="stat-card stat-quiet">
-          <div><div className="kicker">Avg days to mobe</div><p>{average === null ? "Shows after 5 finishes" : "From deploy to ready"}</p></div>
+          <div><div className="kicker">Avg days to mobe</div><p>Deploy to ready</p></div>
           <strong>{average === null ? "—" : average}</strong>
         </article>
       </div>
       <div className="desk-tools">
-        <p className="kicker"><span>Sorted by start date</span><span>Soonest first</span></p>
+        <p className="kicker">Soonest start first</p>
         <button className={`filter ${mine ? "on" : ""}`} type="button" onClick={() => setMine((value) => !value)}>
           {mine ? "My candidates" : "All candidates"}
         </button>
@@ -118,9 +118,15 @@ export function Dashboard({
             ))}
           </div>
           <div className="filters desk-filters">
-            <select className="portal-select" aria-label="Consultant" value={consultant} onChange={(event) => setConsultant(event.target.value)}>{people.map((item) => <option key={item}>{item}</option>)}</select>
-            <select className="portal-select" aria-label="Client" value={client} onChange={(event) => setClient(event.target.value)}>{clientsList.map((item) => <option key={item}>{item}</option>)}</select>
-            <select className="portal-select" aria-label="Site" value={site} onChange={(event) => setSite(event.target.value)}>{sites.map((item) => <option key={item}>{item}</option>)}</select>
+            <label className="drop">Consultant
+              <select className="portal-select" aria-label="Consultant" value={consultant} onChange={(event) => setConsultant(event.target.value)}>{people.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+            </label>
+            <label className="drop">Client
+              <select className="portal-select" aria-label="Client" value={client} onChange={(event) => setClient(event.target.value)}>{clientsList.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+            </label>
+            <label className="drop">Site
+              <select className="portal-select" aria-label="Site" value={site} onChange={(event) => setSite(event.target.value)}>{sites.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+            </label>
           </div>
           <div className="scroll">
             {filtered.length === 0 ? <p className="empty-copy">No mobilisations yet. Deploy a new hire and they land here, soonest start date first.</p> : null}
@@ -166,6 +172,11 @@ export function Dashboard({
                 </div>
               </div>
               <p className="contact-line">{current.contactLine}</p>
+              <div className={`need-card phone-need ${current.kind === "needs" ? "" : "calm"}`}>
+                <div className="kicker">Needs you</div>
+                <p>{current.needLine}</p>
+                {current.needAction ? <Link className="btn amber" href={`/app/mobilisation/${current.id}?tab=documents`}>{current.needAction}</Link> : null}
+              </div>
               <div className="bar thick"><span className="live-bar" style={{ width: `${current.pct}%` }} /></div>
               {current.sections.map((section) => (
                 <div key={`${section.order}-${section.label}`}>
@@ -194,20 +205,20 @@ export function Dashboard({
                 </div>
               ))}
               <div className="detail-foot">
-                <div className={current.kind === "needs" ? "need-card" : "need-card calm"}>
+                <div className={current.kind === "needs" ? "need-card desk-need" : "need-card desk-need calm"}>
                   <div className="kicker">Needs you</div>
-                  <p>{stuck ? stuck.title : "Nothing right now. Cobba Bot has it."}</p>
-                  {stuck ? <Link className="btn amber" href={`/app/mobilisation/${current.id}`}>Review it</Link> : null}
+                  <p>{current.needLine}</p>
+                  {current.needAction ? <Link className="btn amber" href={`/app/mobilisation/${current.id}?tab=documents`}>{current.needAction}</Link> : null}
                 </div>
                 <div className="activity">
                   <div className="kicker">Cobba Bot activity</div>
                   {current.activity.length === 0 ? <p>No activity yet.</p> : current.activity.map((line) => (
-                    <div key={`${line.at}-${line.text}`}><span>{line.at.slice(11, 16) || "—"}</span><span>{line.text}</span></div>
+                    <div key={`${line.at}-${line.text}`}><span>{formatAuTime(line.at)}</span><span>{line.text}</span></div>
                   ))}
                 </div>
               </div>
               <div className="phone-actions">
-                {current.phone ? <a className="btn-ghost icon-btn" href={`tel:${current.phone}`}>Call</a> : <span className="btn-ghost icon-btn">Call</span>}
+                {current.phone ? <a className="btn-ghost icon-btn" href={`sms:${current.phone}`}>SMS</a> : <span className="btn-ghost icon-btn">SMS</span>}
                 {current.email ? <a className="btn-ghost icon-btn" href={`mailto:${current.email}`}>Email</a> : <span className="btn-ghost icon-btn">Email</span>}
                 <Link className="btn" href={`/app/mobilisation/${current.id}`}>Open full profile →</Link>
               </div>
