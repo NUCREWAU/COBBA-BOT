@@ -7,7 +7,7 @@ const TIPS = [
   "I never clock off. 24/7, 365 days of the year. It never sleeps.",
   "Most onboarding packs go out within 24 hours of the documents arriving.",
   "My server is in Sydney, Australia.",
-  "Try me free for 7 days. No charge till day 8.",
+  "Join the waitlist and our team will speak with you about signing up.",
 ];
 
 export function CornerBot() {

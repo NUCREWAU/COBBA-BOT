@@ -807,7 +807,7 @@
 .m-legal div {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 22px 340px 28px 48px;
+  padding: 22px 120px 28px 48px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 12px 24px;
@@ -833,7 +833,7 @@
 }
 
 .m-bubble {
-  display: block;
+  display: none;
   pointer-events: none;
   max-width: 230px;
   background: rgba(10, 10, 12, 0.94);
@@ -1160,6 +1160,7 @@
 }
 
 @media (max-width: 760px) {
+  .m-site { padding-bottom: 84px; }
   .m-wrap,
   .m-auth-page,
   .m-footer-grid,

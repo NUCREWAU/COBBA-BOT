@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 
-type Kind = "trial" | "demo";
+type Kind = "demo";
 
 export function LeadForm({ kind }: { kind: Kind }) {
   const params = useSearchParams();
@@ -21,7 +21,7 @@ export function LeadForm({ kind }: { kind: Kind }) {
       company: String(form.get("company") ?? ""),
       phone: String(form.get("phone") ?? ""),
       mobes: mobesRaw === "" ? null : Number(mobesRaw),
-      plan: kind === "trial" ? String(form.get("plan") ?? "") : null,
+      plan: null,
       note: String(form.get("note") ?? ""),
     };
     setStatus("saving");
@@ -60,24 +60,11 @@ export function LeadForm({ kind }: { kind: Kind }) {
       <input id="phone" name="phone" maxLength={40} placeholder="Phone (optional)" autoComplete="tel" />
       <label className="m-sr" htmlFor="mobes">Active onboardings a month</label>
       <input id="mobes" name="mobes" inputMode="numeric" min={0} max={10000} placeholder="Active onboardings a month" />
-      {kind === "trial" ? (
-        <>
-          <label className="m-sr" htmlFor="plan">Plan</label>
-          <select id="plan" name="plan" defaultValue="silver" required>
-            <option value="bronze">Bronze · $1,490 / month</option>
-            <option value="silver">Silver · $2,990 / month</option>
-            <option value="gold">Gold · $4,990 / month</option>
-          </select>
-        </>
-      ) : (
-        <>
-          <label className="m-sr" htmlFor="note">What do you want to see?</label>
-          <textarea id="note" name="note" maxLength={2000} rows={4} placeholder="What do you want to see?" />
-        </>
-      )}
+      <label className="m-sr" htmlFor="note">What do you want to see?</label>
+      <textarea id="note" name="note" maxLength={2000} rows={4} placeholder="What do you want to see?" />
       {status === "error" ? <p style={{ margin: 0, color: "#FFB68A" }}>{message}</p> : null}
       <button className="m-trial" type="submit" disabled={status === "saving"}>
-        {status === "saving" ? "Saving…" : kind === "trial" ? "Start 7-day trial" : "Request a demo"}
+        {status === "saving" ? "Saving…" : "Request a demo"}
       </button>
       <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "rgba(255,255,255,.6)" }}>
         Stored in Sydney. Card billing is not switched on, so nothing is charged. A person reads this and replies.

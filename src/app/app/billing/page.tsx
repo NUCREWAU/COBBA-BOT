@@ -27,11 +27,11 @@ export default async function BillingPage({
       <p className="sheet-kicker">Billing</p>
       <h1 className="desk-title">Plans</h1>
       <p className="empty-state">
-        Card payments are not connected. Bronze is $1,490, Silver is $2,990 and Gold is $4,990 a month, with a 7-day trial once payments are switched on.
+        Card payments are not connected. Bronze is $1,490, Silver is $2,990 and Gold is $4,990 a month.
         Turning payments on uses a provider outside Australia.
       </p>
       <p>Current status: {status}{subscription.data?.plan ? ` · ${subscription.data.plan}` : ""}</p>
-      {params.notice === "started" ? <p className="form-note">The trial checkout returned. Refresh if the status has not updated yet.</p> : null}
+      {params.notice === "started" ? <p className="form-note">Checkout returned. Refresh if the status has not updated yet.</p> : null}
       {params.notice === "cancelled" ? <p className="form-note">The checkout was cancelled. No charge was made.</p> : null}
       <ActionForm action={startCheckout} submit="Continue to checkout">
         <label htmlFor="plan">Plan</label>

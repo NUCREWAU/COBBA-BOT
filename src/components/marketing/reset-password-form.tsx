@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { LogoLockup } from "@/components/brand/logo";
+import { OrbitMark } from "@/components/brand/orbit-mark";
 import { updatePassword } from "@/lib/auth/actions";
+import { copyrightYear, site } from "@/lib/site";
 import { createClient } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -39,10 +41,15 @@ export function ResetPasswordForm() {
   }, []);
   return (
     <main className="signin">
+      <div className="signin-frame">
       <section className="signin-brand">
         <LogoLockup size={42} />
+        <div className="signin-orbit" aria-hidden="true">
+          <OrbitMark size={132} />
+        </div>
         <h1>Onboarding, end to end. <span>On autopilot.</span></h1>
         <p className="signin-line"><span className="pulse">●</span> MOBILISATION ON AUTOPILOT · HOSTED IN SYDNEY</p>
+        <p className="signin-foot">© {copyrightYear} COBBA BOT · ABN {site.abn} · <Link href="/privacy">PRIVACY</Link> · <Link href="/terms">TERMS</Link></p>
       </section>
       <section className="signin-card-wrap">
         <div className="signin-card">
@@ -60,8 +67,10 @@ export function ResetPasswordForm() {
             </form>
           ) : null}
           {ready === "wait" ? <p>Checking the link…</p> : null}
+          <p className="signin-note">Your data is stored in Sydney, Australia.</p>
         </div>
       </section>
+      </div>
     </main>
   );
 }

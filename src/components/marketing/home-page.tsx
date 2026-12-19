@@ -6,7 +6,7 @@ import { HeroEmail } from "@/components/marketing/hero-email";
 import { MobePackDemo } from "@/components/marketing/mobe-pack-demo";
 import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { SiteHeader } from "@/components/marketing/site-chrome";
-import { site } from "@/lib/site";
+import { copyrightYear, site } from "@/lib/site";
 
 const STEPS = [
   ["01", "You", "Deploy", "Add the new hire, pick the template, press Deploy.", "plus"],
@@ -103,7 +103,7 @@ export function HomePage() {
             <h1>Onboarding, end to end. <span>On autopilot.</span></h1>
             <p className="lean-sub">From offer through to mobilised. Cobba Bot chases, checks and files every onboarding document, then sends the Mobe Pack — 24/7, 365 days of the year. It never sleeps.</p>
             <HeroEmail />
-            <p className="lean-fine">NO CHARGE FOR 7 DAYS · CANCEL ANYTIME · YOUR DATA IS STORED IN SYDNEY, AUSTRALIA</p>
+            <p className="lean-fine">JOIN THE WAITLIST · YOUR DATA IS STORED IN SYDNEY, AUSTRALIA</p>
           </div>
           <div className="lean-orbit">
             <div className="lean-stage" aria-hidden="true">
@@ -173,7 +173,7 @@ export function HomePage() {
               <strong>{price}<span> /month</span></strong>
               <span>{band}</span>
               <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
-              <Link className="lean-tier-cta" href="/start-trial">Start 7-day trial</Link>
+              <Link className="lean-tier-cta" href="/waitlist">Join the waitlist</Link>
             </article>
           ))}
         </div>
@@ -184,14 +184,14 @@ export function HomePage() {
         <h2>Put your next mobe <span>on autopilot.</span></h2>
         <p className="lean-sub">24/7, 365 days of the year. It never sleeps.</p>
         <div>
-          <Link className="btn" href="/start-trial">Start 7-day trial →</Link>
+          <Link className="btn" href="/waitlist">Join the waitlist →</Link>
           <Link className="btn-ghost" href="/book-demo">Book a demo</Link>
         </div>
       </section>
       <footer className="lean-foot">
         <div className="lean-foot-brand">
           <Logo size={28} />
-          <span>© 2027 Cobba Bot · ABN {site.abn} · Your data is stored in Sydney, Australia.</span>
+          <span>© {copyrightYear} Cobba Bot · ABN {site.abn}<br />Your data is stored in Sydney, Australia.</span>
         </div>
         <nav aria-label="Company">
           <Link href="/about">About</Link>

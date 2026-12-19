@@ -52,8 +52,8 @@ export function Calculator() {
         </div>
         <Line label="Staff cost a year" value={`$${money(result.staff)}`} />
         <Line label={`Cobba Bot a year (${result.plan})`} value={`$${money(result.bot)}`} />
-        <a className="m-trial" href="/start-trial" style={{ marginTop: 6, textAlign: "center" }}>
-          Start 7-day trial on {result.plan} →
+        <a className="m-trial" href="/waitlist" style={{ marginTop: 6, textAlign: "center" }}>
+          Join the waitlist →
         </a>
       </div>
     </div>

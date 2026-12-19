@@ -9,6 +9,7 @@ export default function PrivacyPage() {
     <LegalPage kicker="Privacy" title="Your data is stored in Sydney, Australia.">
       <p>Cobba Bot is run from Perth. Customer records are stored in Sydney, Australia.</p>
       <p>We keep the account details you give us, and the candidate, document and message records your team enters so a mobilisation can run. Your team sees your company’s records. We do not sell them.</p>
+      <p>If you join the waitlist, we keep the work email you give us, and your name and company if you add them, so our team can speak with you about signing up.</p>
       <p>Messages to candidates and referees go by SMS and email, in your company name. Cobba Bot does not make phone calls.</p>
       <h2>Overseas processing for AI features</h2>
       <p>Australian Privacy Principle 8 covers disclosure of personal information to an overseas recipient. Cobba Bot’s assistant and document workflows use a third-party AI provider. That provider may process some data outside Australia.</p>

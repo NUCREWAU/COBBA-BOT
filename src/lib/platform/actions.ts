@@ -721,7 +721,6 @@ export async function startCheckout(_prev: FormState, form: FormData): Promise<F
     mode: "subscription",
     "line_items[0][price]": price,
     "line_items[0][quantity]": "1",
-    "subscription_data[trial_period_days]": "7",
     success_url: `${origin}/app/billing?notice=started`,
     cancel_url: `${origin}/app/billing?notice=cancelled`,
     client_reference_id: session.profile.tenant_id,

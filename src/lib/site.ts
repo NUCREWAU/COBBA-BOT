@@ -13,3 +13,5 @@ export const site = {
   region: "WA",
   postcode: "6103",
 };
+
+export const copyrightYear = "2026";

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoLockup } from "@/components/brand/logo";
 import { NucrewSignature } from "@/components/marketing/nucrew-signature";
-import { site } from "@/lib/site";
+import { copyrightYear, site } from "@/lib/site";
 
 export function SiteHeader({ home = false }: { home?: boolean }) {
   const href = (id: string) => (home ? `#${id}` : `/#${id}`);
@@ -88,7 +88,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
       </div>
       <div className="m-legal">
         <div>
-          <span>© 2027 Cobba Bot · ABN {site.abn} · Your data is stored in Sydney, Australia.</span>
+          <span>© {copyrightYear} Cobba Bot · ABN {site.abn}<br />Your data is stored in Sydney, Australia.</span>
           <nav aria-label="Legal" style={{ display: "flex", gap: 18 }}>
             <Link className="m-fl" href="/privacy">Privacy</Link>
             <Link className="m-fl" href="/terms">Terms</Link>

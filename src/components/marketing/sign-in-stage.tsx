@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { OrbitMark } from "@/components/brand/orbit-mark";
 import { LogoLockup } from "@/components/brand/logo";
 import { requestPasswordReset, requestSmsCode, sendMagicLink, signInStaff, verifySmsCode } from "@/lib/auth/actions";
-import { site } from "@/lib/site";
+import { copyrightYear, site } from "@/lib/site";
 
 type Mode = "login" | "inbox" | "magic" | "sms";
 
@@ -14,6 +14,7 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
   const [email, setEmail] = useState("");
   return (
     <main className="signin">
+      <div className="signin-frame">
       <section className="signin-brand">
         <LogoLockup size={42} />
         <div className="signin-orbit" aria-hidden="true">
@@ -21,7 +22,7 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
         </div>
         <h1>Onboarding, end to end. <span>On autopilot.</span></h1>
         <p className="signin-line"><span className="pulse">●</span> MOBILISATION ON AUTOPILOT · HOSTED IN SYDNEY</p>
-        <p className="signin-foot">© 2027 COBBA BOT · ABN {site.abn} · <Link href="/privacy">PRIVACY</Link> · <Link href="/terms">TERMS</Link></p>
+        <p className="signin-foot">© {copyrightYear} COBBA BOT · ABN {site.abn} · <Link href="/privacy">PRIVACY</Link> · <Link href="/terms">TERMS</Link></p>
       </section>
       <section className="signin-card-wrap">
         {mode === "inbox" ? (
@@ -46,11 +47,12 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
             ) : (
               <button className="btn-ghost" type="button" onClick={() => setMode("login")}>‹ Back to log in</button>
             )}
-            <p>Protected with 2FA · Your data is stored in Sydney, Australia.</p>
+            <p className="signin-note"><span>Protected with 2FA</span><span>Your data is stored in Sydney, Australia.</span></p>
           </div>
         )}
-        <Link href="/start-trial">New to Cobba Bot? Start a 7-day trial →</Link>
+        <Link href="/waitlist">New to Cobba Bot? Join the waitlist →</Link>
       </section>
+      </div>
     </main>
   );
 }

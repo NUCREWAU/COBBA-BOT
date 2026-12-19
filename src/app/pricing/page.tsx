@@ -20,7 +20,7 @@ const STACK = [
 export default function PricingPage() {
   return (
     <LegalPage kicker="Pricing" title="About a sixth of one employee.">
-      <p>Bronze $1,490, Silver $2,990, Gold $4,990 a month. <Link href="/start-trial">Start a 7-day trial</Link>.</p>
+      <p>Bronze $1,490, Silver $2,990, Gold $4,990 a month. <Link href="/waitlist">Join the waitlist</Link>.</p>
       <Calculator />
       <h2>What it replaces</h2>
       <table className="stack">

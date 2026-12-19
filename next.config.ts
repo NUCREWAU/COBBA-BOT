@@ -38,7 +38,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async redirects() {
-    return [{ source: "/login", destination: "/sign-in", permanent: false }];
+    return [
+      { source: "/login", destination: "/sign-in", permanent: false },
+      { source: "/signup", destination: "/waitlist", permanent: false },
+      { source: "/sign-up", destination: "/waitlist", permanent: false },
+      { source: "/start-trial", destination: "/waitlist", permanent: false },
+      { source: "/forgot-password", destination: "/sign-in?reset=1", permanent: false },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
