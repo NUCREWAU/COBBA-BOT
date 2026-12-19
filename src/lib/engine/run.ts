@@ -6,7 +6,7 @@ import { safeOrigin } from "@/lib/http/origin";
 import { documentChecksEnabled } from "@/lib/integrations/checks";
 import { mailConfigured, sendMail } from "@/lib/integrations/mail";
 import { signingConfigured } from "@/lib/integrations/sign";
-import { sendSms, smsConfigured } from "@/lib/integrations/sms";
+import { sendSms, sendSmsResult, smsConfigured } from "@/lib/integrations/sms";
 import { buildPackZip } from "@/lib/platform/pack";
 import { payrollHandoff } from "@/lib/integrations/payroll";
 import { chaseReferences } from "@/lib/references/outreach";
@@ -273,6 +273,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
     const signSend = sendItems.length > 0 && sendItems.every((row) => row.item.sign_template_id);
     let sentOk = false;
     let heldSend = false;
+    let textReason = "";
     if (signSend && link && !person?.email) {
       heldSend = true;
       await recordEvent(supabase, {
@@ -307,7 +308,11 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
         status: "queued",
       });
     } else if (sendItems.length > 0 && link && (canText || canMail)) {
-      if (canText && person?.phone) sentOk = (await sendSms(person.phone, greet.slice(0, 600))) || sentOk;
+      if (canText && person?.phone) {
+        const texted = await sendSmsResult(person.phone, greet.slice(0, 600));
+        sentOk = texted.ok || sentOk;
+        if (!texted.ok) textReason = texted.reason;
+      }
       if (canMail && person?.email) {
         const mailed = await sendMail({ to: person.email, subject: checklistSubject(company), text: greet.slice(0, 600), fromName: company });
         sentOk = mailed.sent || sentOk;
@@ -387,7 +392,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
         tenantId: mob.tenant_id,
         mobilisationId: mob.id,
         kind: "flag",
-        detail: `Needs you: the checklist for ${sendItems[0]?.item.section_label ?? "this section"} did not send.`,
+        detail: `Needs you: the checklist for ${sendItems[0]?.item.section_label ?? "this section"} did not send.${textReason ? ` ${textReason}` : ""}`,
       });
     }
     if (nudgeOk && nudgeItems.length > 0) {

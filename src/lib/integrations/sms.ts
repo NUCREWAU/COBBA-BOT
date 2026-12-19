@@ -28,14 +28,22 @@ function recipient(phone: string) {
   return compact;
 }
 
-export async function sendSms(to: string, content: string) {
+function smsFailureReason(description: unknown) {
+  if (description && typeof description === "object" && "reason" in description) {
+    const reason = String((description as { reason?: unknown }).reason ?? "");
+    if (/opted-out/i.test(reason)) return "That mobile has opted out of texts.";
+  }
+  return "The text did not send.";
+}
+
+export async function sendSmsResult(to: string, content: string) {
   const settings = kudositySettings();
   const destination = recipient(to);
   const message = content.replace(/\s+/g, " ").trim().slice(0, 600);
-  if (!smsConfigured() || destination.length < 8) return false;
+  if (!smsConfigured() || destination.length < 8) return { ok: false as const, reason: "The text did not send." };
   if (!smsWordingAllowed(message)) {
     console.error("sms wording refused");
-    return false;
+    return { ok: false as const, reason: "The text did not send." };
   }
   const token = Buffer.from(`${settings.key}:${settings.secret}`).toString("base64");
   const body = new URLSearchParams({
@@ -53,12 +61,18 @@ export async function sendSms(to: string, content: string) {
       },
       body,
     });
-    const payload = (await response.json().catch(() => null)) as { error?: { code?: string; description?: string } } | null;
+    const payload = (await response.json().catch(() => null)) as { error?: { code?: string; description?: unknown } } | null;
     const ok = response.ok && payload?.error?.code === "SUCCESS";
-    if (!ok) console.error("sms send failed", response.status, payload?.error?.code ?? "no-code", payload?.error?.description ?? "");
-    return ok;
+    if (ok) return { ok: true as const, reason: "" };
+    const reason = smsFailureReason(payload?.error?.description);
+    console.error("sms send failed", response.status, payload?.error?.code ?? "no-code", reason);
+    return { ok: false as const, reason };
   } catch {
     console.error("sms send failed", "network");
-    return false;
+    return { ok: false as const, reason: "The text did not send." };
   }
+}
+
+export async function sendSms(to: string, content: string) {
+  return (await sendSmsResult(to, content)).ok;
 }
