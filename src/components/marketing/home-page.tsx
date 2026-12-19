@@ -110,10 +110,6 @@ export function HomePage() {
               <OrbitMark size={148} />
             </div>
             <MobePackDemo />
-            <div className="lean-card pack-card">
-              <strong>Mobe Pack ready</strong>
-              <span>Zipped. Nothing is emailed until you send it.</span>
-            </div>
           </div>
         </div>
       </section>
