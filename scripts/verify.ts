@@ -65,7 +65,7 @@ assert(validAbn("51824753556") && !validAbn("51824753557"), "an ABN is checked w
 assert(readiness([{ status: "done" }, { status: "na" }]) === 100, "N/A counts as complete");
 assert(averageDays([{ start: "2026-01-01", doneOn: "2026-01-03" }]) === null, "average days stays blank under five finishes");
 assert(averageDays(Array.from({ length: 5 }, () => ({ start: "2026-01-01", doneOn: "2026-01-03" }))) === 2, "average days shows once five mobilisations are finished");
-assert(sectionsOf([{ id: "a", title: "Licence", status: "queued", note: null, actor: "bot", section: "Checks", sectionOrder: 0, itemOrder: 0, enabled: true }])[0]?.now === "Cobba Bot is on: Licence", "the open item names what Cobba Bot is on");
+assert(sectionsOf([{ id: "a", title: "Licence", status: "queued", note: null, actor: "bot", section: "Checks", sectionOrder: 0, itemOrder: 0, enabled: true, takesFile: true }])[0]?.now === "Cobba Bot is on: Licence", "the open item names what Cobba Bot is on");
 assert(parseAuDate("18/12/2026") === "2026-12-18", "dates are read as day month year");
 assert(parseAuDate("12/18/2026") === "", "a US month-first date is rejected");
 assert(maskSensitive("TFN 123 456 789").includes("[TFN masked]"), "a tax file number is masked before any model call");

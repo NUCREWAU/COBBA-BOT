@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ActionForm } from "@/components/app/action-form";
+import { UploadForm } from "@/components/app/upload-form";
 import { buildPack, pauseMobilisation, sendPack, deployMobilisation } from "@/lib/platform/actions";
 import { logContact } from "@/lib/portal/actions";
 
@@ -12,6 +13,7 @@ export type ProfileItem = {
   section: string;
   status: string;
   note: string;
+  takesFile: boolean;
   who: string;
   when: string;
 };
@@ -143,6 +145,7 @@ export function FullProfile({
                         <span className={`chip ${item.status === "needs_you" ? "needs" : item.status === "done" || item.status === "na" ? "ready" : "wait"}`}>{item.status === "na" ? "N/A" : item.status === "needs_you" ? "Needs you" : item.status === "done" ? "Done" : item.status === "queued" ? "Queued" : "Working"}</span>
                         <em>{item.note || "No note"}</em>
                         <span className="meta">{item.who} · {item.when}</span>
+                        {item.takesFile && item.status !== "done" && item.status !== "na" ? <UploadForm itemId={item.id} /> : null}
                       </li>
                     ))}
                   </ul>
@@ -209,7 +212,6 @@ function ContactLog({ id, contacts }: { id: string; contacts: ProfileContact[] }
             <option value="note">Note</option>
             <option value="sms">SMS</option>
             <option value="email">Email</option>
-            <option value="call">Call (you)</option>
           </select>
         </label>
         <label>Note<textarea className="portal-field" name="note" required maxLength={240} placeholder="Add a note" /></label>

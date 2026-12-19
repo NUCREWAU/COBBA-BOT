@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
-import { setMobilisationControl } from "@/lib/engine/run";
+import { advanceMobilisation, setMobilisationControl } from "@/lib/engine/run";
 import { parseRefereeRows } from "@/lib/references/people";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACCENT_SWATCHES, validAbn } from "./abn";
@@ -25,7 +25,7 @@ export async function markPortalItem(_prev: FormState, form: FormData): Promise<
     .object({
       itemId: uuid,
       mobilisationId: uuid,
-      status: z.enum(["done", "na", "needs_you", "queued"]),
+      status: z.enum(["done", "na", "needs_you", "queued", "in_progress"]),
       note: z.string().trim().max(240).optional().or(z.literal("")),
     })
     .safeParse({
@@ -41,6 +41,10 @@ export async function markPortalItem(_prev: FormState, form: FormData): Promise<
     .eq("id", parsed.data.itemId)
     .eq("mobilisation_id", parsed.data.mobilisationId);
   if (saved.error) return { message: "That item could not be updated. Apply the portal migration, then try again." };
+  const mob = await session.supabase.from("mobilisations").select("run_state").eq("id", parsed.data.mobilisationId).maybeSingle();
+  if (mob.data?.run_state === "running" && (parsed.data.status === "done" || parsed.data.status === "na")) {
+    await advanceMobilisation(session.supabase, parsed.data.mobilisationId, { force: true });
+  }
   revalidatePath("/app");
   revalidatePath(`/app/mobilisation/${parsed.data.mobilisationId}`);
   return { message: "Saved." };

@@ -8,6 +8,7 @@ export type PortalItem = {
   sectionOrder: number;
   itemOrder: number;
   enabled: boolean;
+  takesFile: boolean;
 };
 
 export type PortalMob = {
@@ -117,6 +118,7 @@ export function sectionsOf(items: PortalItem[]) {
         title: item.title,
         note: item.note ?? "",
         status: item.status,
+        takesFile: item.takesFile,
         mark: item.status === "na" ? "–" : finished(item.status) ? "✓" : item.id === active?.id ? "▸" : "○",
       })),
     };
@@ -172,8 +174,8 @@ export function maskAuDate(value: string) {
 }
 
 export function contactLabel(by: string, channel: string) {
-  const safe = /cobba/i.test(by) && channel === "call" ? "sms" : channel;
-  const word = safe === "sms" ? "SMS" : safe === "email" ? "Email" : safe === "call" ? "Call" : "Note";
+  const safe = channel === "call" ? "note" : channel;
+  const word = safe === "sms" ? "SMS" : safe === "email" ? "Email" : "Note";
   return `${by} · ${word}`;
 }
 

@@ -61,7 +61,7 @@ export function PhoneBar({
           <form action={signOut}>
             <button type="submit">Log out</button>
           </form>
-          <p className="portal-status"><b>Cobba Bot online</b>{working > 0 ? `Working on ${working} mobilisation${working === 1 ? "" : "s"}` : "Nothing running right now"}{needs > 0 ? ` · ${needs} need you` : ""}</p>
+          <p className="portal-status"><b>Cobba Bot online</b>{working > 0 ? `Working on ${working} mobe${working === 1 ? "" : "s"} right now` : "Nothing running right now"}{needs > 0 ? ` · ${needs} need you` : ""}</p>
           <p className="portal-powered">Powered by Cobba Bot</p>
         </div>
       ) : null}

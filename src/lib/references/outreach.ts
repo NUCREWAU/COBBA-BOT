@@ -35,19 +35,22 @@ async function sendReference(
   nowMs: number,
   nudge: boolean,
   company: string,
+  retryHeld = false,
 ) {
   const fromName = company || "Onboarding";
   const subject = nudge ? `${fromName}: a reference is still waiting` : `${fromName}: a reference request`;
-  if (request.held_at && nowMs - new Date(request.held_at).getTime() < HOLD_MS) return;
+  if (!retryHeld && request.held_at && nowMs - new Date(request.held_at).getTime() < HOLD_MS) return;
   const now = new Date(nowMs).toISOString();
-  const claimed = nudge
-    ? await supabase
-        .from("reference_requests")
-        .update({ nudge_count: request.nudge_count + 1, last_nudged_at: now })
-        .eq("id", request.id)
-        .eq("nudge_count", request.nudge_count)
-        .select("id")
-    : await supabase.from("reference_requests").update({ sent_at: now }).eq("id", request.id).is("sent_at", null).select("id");
+  const claimed = retryHeld
+    ? await supabase.from("reference_requests").update({ held_at: now }).eq("id", request.id).not("held_at", "is", null).select("id")
+    : nudge
+      ? await supabase
+          .from("reference_requests")
+          .update({ nudge_count: request.nudge_count + 1, last_nudged_at: now })
+          .eq("id", request.id)
+          .eq("nudge_count", request.nudge_count)
+          .select("id")
+      : await supabase.from("reference_requests").update({ sent_at: now }).eq("id", request.id).is("sent_at", null).select("id");
   if (!claimed.data?.length) return;
   const mailed = await sendMail({
     to: email,
@@ -56,6 +59,7 @@ async function sendReference(
     fromName,
   });
   if (mailed.sent) {
+    if (retryHeld || request.held_at) await supabase.from("reference_requests").update({ held_at: null, sent_at: now }).eq("id", request.id);
     await recordEvent(supabase, {
       tenantId: mob.tenant_id,
       mobilisationId: mob.id,
@@ -65,6 +69,7 @@ async function sendReference(
     return;
   }
   if (!mailConfigured()) {
+    if (retryHeld) return;
     await supabase.from("reference_requests").update({ held_at: now }).eq("id", request.id);
     await supabase.from("outbox").insert({
       tenant_id: mob.tenant_id,
@@ -145,6 +150,10 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
     const text = `${referenceInvite(referee.first_name, candidate, company)}\n\n${origin}/reference/${request.token}`;
     if (!request.sent_at) {
       await sendReference(supabase, mob, request, referee.email, name, text, nowMs, false, company);
+      continue;
+    }
+    if (request.held_at && mailConfigured()) {
+      await sendReference(supabase, mob, request, referee.email, name, text, nowMs, false, company, true);
       continue;
     }
     const since = request.last_nudged_at ?? request.sent_at;

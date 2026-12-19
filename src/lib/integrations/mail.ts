@@ -5,8 +5,16 @@ import { once } from "node:events";
 import net from "node:net";
 import tls from "node:tls";
 
-export function mailConfigured() {
+function smtpReady() {
   return Boolean(process.env.SMTP_HOST?.trim());
+}
+
+function resendReady() {
+  return Boolean(process.env.RESEND_API_KEY?.trim());
+}
+
+export function mailConfigured() {
+  return smtpReady() || resendReady();
 }
 
 async function readReply(socket: net.Socket) {
@@ -39,6 +47,10 @@ function senderName(value: string | undefined) {
   return clean || "Onboarding";
 }
 
+function fromAddress() {
+  return (process.env.SMTP_FROM || process.env.RESEND_FROM || "hello@cobbabot.com.au").trim();
+}
+
 function attachmentBody(input: { to: string; subject: string; text: string; filename: string; content: Uint8Array; fromName?: string }, from: string) {
   const boundary = `cobba${randomBytes(8).toString("hex")}`;
   const filename = input.filename.replace(/[^\w.\-]+/g, "_").slice(0, 120);
@@ -67,12 +79,12 @@ function attachmentBody(input: { to: string; subject: string; text: string; file
   ].join("\r\n");
 }
 
-async function deliver(input: { to: string; subject: string; text: string; fromName?: string; attachment?: { filename: string; content: Uint8Array } }) {
+async function deliverSmtp(input: { to: string; subject: string; text: string; fromName?: string; attachment?: { filename: string; content: Uint8Array } }) {
   const host = process.env.SMTP_HOST!.trim();
   const port = Number(process.env.SMTP_PORT || 587);
   const user = process.env.SMTP_USER ?? "";
   const pass = process.env.SMTP_PASS ?? "";
-  const from = process.env.SMTP_FROM || "hello@cobbabot.com.au";
+  const from = fromAddress();
   const implicit = process.env.SMTP_SECURE === "true" || port === 465;
   const socket = implicit
     ? tls.connect({ host, port, servername: host })
@@ -130,6 +142,51 @@ async function deliver(input: { to: string; subject: string; text: string; fromN
   channel.write("QUIT\r\n");
   channel.end();
   if (code !== 250) throw new Error("smtp");
+}
+
+async function deliverResend(input: { to: string; subject: string; text: string; fromName?: string; attachment?: { filename: string; content: Uint8Array } }) {
+  const key = process.env.RESEND_API_KEY!.trim();
+  const from = fromAddress();
+  const payload: {
+    from: string;
+    to: string[];
+    subject: string;
+    text: string;
+    attachments?: { filename: string; content: string }[];
+  } = {
+    from: `${senderName(input.fromName)} <${from}>`,
+    to: [input.to],
+    subject: input.subject.replace(/[\r\n]/g, " ").slice(0, 180),
+    text: input.text,
+  };
+  if (input.attachment) {
+    payload.attachments = [{
+      filename: input.attachment.filename.replace(/[^\w.\-]+/g, "_").slice(0, 120),
+      content: Buffer.from(input.attachment.content).toString("base64"),
+    }];
+  }
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error("resend");
+}
+
+async function deliver(input: { to: string; subject: string; text: string; fromName?: string; attachment?: { filename: string; content: Uint8Array } }) {
+  if (smtpReady()) {
+    try {
+      await deliverSmtp(input);
+      return;
+    } catch (error) {
+      if (!resendReady()) throw error;
+    }
+  }
+  if (!resendReady()) throw new Error("mail");
+  await deliverResend(input);
 }
 
 export async function sendMail(input: {

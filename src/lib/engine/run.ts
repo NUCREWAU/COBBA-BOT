@@ -422,7 +422,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
 
   const fresh = await supabase.from("mobilisation_items").select("status, kind, enabled").eq("mobilisation_id", id);
   const rows = (fresh.data ?? []).filter((row) => row.enabled !== false);
-  const open = rows.filter((row) => row.kind !== "pack" && row.status !== "done");
+  const open = rows.filter((row) => row.kind !== "pack" && row.status !== "done" && row.status !== "na");
   if (rows.length > 0 && open.length === 0) {
     await finishPack(supabase, mob, person?.full_name || "Candidate");
   }

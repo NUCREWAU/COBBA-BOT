@@ -1,8 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { signOut } from "@/lib/auth/actions";
 import { AssistantDock } from "./assistant";
 import { PhoneBar } from "./phone-bar";
+import { SearchField } from "./search-field";
 
 const LINKS = [
   { href: "/app", label: "Dashboard", icon: "grid" },
@@ -92,7 +93,7 @@ export function PortalShell({
         </nav>
         <div className="portal-status">
           <b><span className="pulse">●</span> Cobba Bot online</b>
-          {working > 0 ? `Working on ${working} mobilisation${working === 1 ? "" : "s"} now` : "Nothing running right now"}
+          {working > 0 ? `Working on ${working} mobe${working === 1 ? "" : "s"} right now` : "Nothing running right now"}
         </div>
         <form action={signOut}>
           <button className="portal-logout" type="submit">Log out</button>
@@ -114,9 +115,9 @@ export function PortalShell({
           {path === "/app" ? <p className="live-slot kicker"><span className="pulse">●</span> Live · updated {at} AWST</p> : <span className="spacer" />}
           {path === "/app" ? <Link className="btn desk-only" href="/app/people">+ New hire</Link> : null}
           {path.startsWith("/app/setup") && !path.includes("business") ? <Link className="btn desk-only" href="/app/setup?new=1">+ New template</Link> : null}
-          <form action="/app" method="get">
-            <input className="portal-search" name="q" placeholder="Search candidates" aria-label="Search candidates" />
-          </form>
+          <Suspense fallback={<span className="portal-search" />}>
+            <SearchField />
+          </Suspense>
           <span className="avatar" title={user}>{userMark}</span>
         </header>
         <div className="portal-body">{children}</div>

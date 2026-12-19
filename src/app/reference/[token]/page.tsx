@@ -74,7 +74,7 @@ export default async function ReferencePage({
     admin.from("referees").select("first_name, surname, company, position_title").eq("id", request.data.referee_id).maybeSingle(),
     admin.from("candidates").select("full_name").eq("id", request.data.candidate_id).maybeSingle(),
   ]);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth" }).format(new Date());
+  const today = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
   return (
     <main className="track">
       <PortalHero logoSrc={brand.logoSrc} name={brand.name} />

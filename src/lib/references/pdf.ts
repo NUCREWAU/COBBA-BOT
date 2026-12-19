@@ -38,9 +38,13 @@ export async function referencePdf(input: {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const page = doc.addPage([595.28, 841.89]);
+  const brand = (input.brand || "Reference").slice(0, 80);
   page.drawRectangle({ x: 0, y: 0, width: 595.28, height: 841.89, color: rgb(1, 1, 1) });
+  page.drawRectangle({ x: 0, y: 792, width: 595.28, height: 50, color: rgb(0.05, 0.05, 0.05) });
+  page.drawText(brand, { x: 48, y: 812, size: 16, font, color: rgb(1, 1, 1) });
+  page.drawText("Reference", { x: 48, y: 798, size: 10, font, color: rgb(0.95, 0.55, 0.25) });
   const rows = [
-    `${(input.brand || "Reference").slice(0, 80)} reference`,
+    `${brand} reference`,
     "",
     `Candidate: ${input.candidate}`,
     `Referee: ${input.referee}`,
@@ -57,7 +61,7 @@ export async function referencePdf(input: {
     `Signed: ${input.signature}`,
     `Date: ${input.signedOn}`,
   ];
-  let y = 800;
+  let y = 760;
   for (const row of rows) {
     for (const line of wrap(row, 90)) {
       if (y < 48) break;

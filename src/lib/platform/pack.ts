@@ -22,7 +22,7 @@ export async function buildPackZip(
     .eq("mobilisation_id", input.mobilisationId);
   if (items.error || !items.data) return { ok: false as const, message: "The pack could not be built." };
   if (items.data.length === 0) return { ok: false as const, message: "This onboarding has no checklist yet." };
-  const waiting = items.data.some((item) => item.kind !== "pack" && item.status !== "done");
+  const waiting = items.data.some((item) => item.kind !== "pack" && item.status !== "done" && item.status !== "na");
   if (waiting) return { ok: false as const, message: "The pack waits until every item is done." };
   const docs = await supabase
     .from("documents")
@@ -36,7 +36,7 @@ export async function buildPackZip(
   const zip = new JSZip();
   const lines = [...items.data]
     .sort((a, b) => a.section_order - b.section_order || a.item_order - b.item_order)
-    .map((item) => `${item.section_label}: ${item.title} — Done`);
+    .map((item) => `${item.section_label}: ${item.title} — ${item.status === "na" ? "N/A" : "Done"}`);
   zip.file("index.txt", `${input.title}\n\n${lines.join("\n")}\n`);
   const seen = new Set<string>();
   const references = await supabase

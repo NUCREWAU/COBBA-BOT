@@ -95,8 +95,8 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
         admin.from("candidates").select("full_name, email, phone").eq("id", mob.data.candidate_id).maybeSingle(),
       ]);
       const liveRows = (items.data ?? []).filter((item) => item.enabled !== false);
-      const stage = liveRows.filter((item) => item.kind !== "pack" && item.status !== "done").map((item) => Number(item.stage ?? 2)).sort((a, b) => a - b)[0] ?? null;
-      const signIds = liveRows.filter((item) => item.sign_template_id && item.status !== "done" && (stage === null || Number(item.stage ?? 2) === stage)).map((item) => item.sign_template_id as string);
+      const stage = liveRows.filter((item) => item.kind !== "pack" && item.status !== "done" && item.status !== "na").map((item) => Number(item.stage ?? 2)).sort((a, b) => a - b)[0] ?? null;
+      const signIds = liveRows.filter((item) => item.sign_template_id && item.status !== "done" && item.status !== "na" && (stage === null || Number(item.stage ?? 2) === stage)).map((item) => item.sign_template_id as string);
       const templates = signIds.length
         ? await admin.from("sign_templates").select("id, page_dimensions, fields").in("id", signIds)
         : { data: [] };
@@ -126,7 +126,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
         if (!template) return [];
         return [{ itemId: item.id, title: item.title, pages: parseSignPages(template.page_dimensions), fields: parseSignFields(template.fields), known }];
       });
-      waitingOnSignature = signDocuments.length > 0 && stage !== null && liveRows.some((item) => item.sign_template_id && Number(item.stage ?? 2) === stage && item.status !== "done");
+      waitingOnSignature = signDocuments.length > 0 && stage !== null && liveRows.some((item) => item.sign_template_id && Number(item.stage ?? 2) === stage && item.status !== "done" && item.status !== "na");
       const live: LiveItem[] = liveRows
         .filter((item) => !waitingOnSignature || Number(item.stage ?? 2) === stage)
         .filter((item) => !item.sign_template_id)

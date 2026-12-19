@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { UploadForm } from "@/components/app/upload-form";
 import { tickPortalItem } from "@/lib/portal/actions";
 import type { DeskCard } from "@/lib/portal/load";
 import { formatAuTime } from "@/lib/portal/present";
@@ -43,18 +44,20 @@ export function Dashboard({
   const [consultant, setConsultant] = useState("All");
   const [mine, setMine] = useState(false);
   const [open, setOpen] = useState("");
+  const [needle, setNeedle] = useState(query);
+  useEffect(() => setNeedle(query), [query]);
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needleText = needle.trim().toLowerCase();
     return cards.filter((card) => {
       if (filter !== "all" && card.kind !== filter) return false;
       if (client !== "All" && card.client !== client) return false;
       if (site !== "All" && card.site !== site) return false;
       if (consultant !== "All" && card.consultant !== consultant) return false;
       if (mine && me && !card.consultant.toLowerCase().includes(me.toLowerCase())) return false;
-      if (!needle) return true;
-      return `${card.first} ${card.last} ${card.role} ${card.client} ${card.site}`.toLowerCase().includes(needle);
+      if (!needleText) return true;
+      return `${card.first} ${card.last} ${card.role} ${card.client} ${card.site}`.toLowerCase().includes(needleText);
     });
-  }, [cards, filter, client, site, consultant, mine, me, query]);
+  }, [cards, filter, client, site, consultant, mine, me, needle]);
   const current = filtered.find((card) => card.id === selected) ?? filtered[0];
   const counts = {
     all: cards.length,
@@ -103,20 +106,27 @@ export function Dashboard({
         </article>
       </div>
       <div className="desk-tools">
-        <p className="kicker">Soonest start first</p>
         <button className={`filter ${mine ? "on" : ""}`} type="button" onClick={() => setMine((value) => !value)}>
           {mine ? "My candidates" : "All candidates"}
         </button>
       </div>
-      <div className="desk-split">
+      {cards.length === 0 ? (
+        <section className="portal-card pad empty-desk">
+          <p className="empty-copy">No mobilisations yet. Deploy a new hire and they land here, soonest start date first.</p>
+          <Link className="btn" href="/app/people">+ New hire</Link>
+        </section>
+      ) : null}
+      <div className={cards.length === 0 ? "desk-split is-empty" : "desk-split"}>
         <section className="portal-card list-card">
           <div className="filters">
             {(["all", "needs", "working", "ready"] as const).map((key) => (
               <button key={key} className={`filter ${filter === key ? "on" : ""}`} type="button" onClick={() => setFilter(key)}>
-                {key === "all" ? "All" : key === "needs" ? "Needs you" : key === "working" ? "Working" : "Ready"} {counts[key]}
+                {key === "all" ? "All" : key === "needs" ? "Needs you" : key === "working" ? "Working" : "Ready"} ({counts[key]})
               </button>
             ))}
           </div>
+          <input className="portal-search phone-search" value={needle} placeholder="Search candidates" aria-label="Search candidates" onChange={(event) => setNeedle(event.target.value)} />
+          <p className="sort-line"><span>Sorted by start date</span><span>Soonest first</span></p>
           <div className="filters desk-filters">
             <label className="drop">Consultant
               <select className="portal-select" aria-label="Consultant" value={consultant} onChange={(event) => setConsultant(event.target.value)}>{people.map((item) => <option key={item} value={item}>{item}</option>)}</select>
@@ -129,7 +139,7 @@ export function Dashboard({
             </label>
           </div>
           <div className="scroll">
-            {filtered.length === 0 ? <p className="empty-copy">No mobilisations yet. Deploy a new hire and they land here, soonest start date first.</p> : null}
+            {filtered.length === 0 && cards.length > 0 ? <p className="empty-copy">No mobilisations match that search.</p> : null}
             {filtered.map((card) => (
               <Link key={card.id} href={`/app?c=${card.id}`} className={`mob-row ${current?.id === card.id ? "on" : ""}`}>
                 <span className="initials">{`${card.first[0] ?? ""}${card.last[0] ?? ""}`.toUpperCase()}</span>
@@ -151,7 +161,7 @@ export function Dashboard({
           <section className="portal-card detail-card">
             <div className="beam" style={{ top: 0, bottom: "auto" }} />
             <div className="scroll detail-scroll">
-              <Link className="back-link" href="/app">‹ Mobilisations</Link>
+              <Link className="back-link" href="/app">← Back to mobilisations</Link>
               <div className="detail-head">
                 <div>
                   <p className={`kicker ${current.kind === "needs" ? "needs-kicker" : ""}`}><span className="pulse">●</span> {current.statusLine}</p>
@@ -167,7 +177,7 @@ export function Dashboard({
                 </div>
                 <div className="pct-block">
                   <div className="pct">{current.pct}<span>%</span></div>
-                  <div className="kicker">Mobe Pack</div>
+                  <div className="kicker">{current.kind === "ready" ? "Mobe Pack ready" : `${current.left} items left`}</div>
                   <Link className="btn-ghost open-desktop" href={`/app/mobilisation/${current.id}`}>Open full profile →</Link>
                 </div>
               </div>
@@ -191,14 +201,18 @@ export function Dashboard({
                   {open === section.label ? (
                     <div className="item-chips">
                       {section.items.map((item) => (
-                        <form key={item.id} action={tickPortalItem} className="item-chip">
-                          <input type="hidden" name="itemId" value={item.id} />
-                          <input type="hidden" name="mobilisationId" value={current.id} />
-                          <span>{item.mark} {item.title}</span>
-                          <input name="note" defaultValue={item.note} maxLength={240} placeholder="Note" aria-label={`Note for ${item.title}`} />
-                          <button name="status" value="done" type="submit">Done</button>
-                          <button name="status" value="na" type="submit">N/A</button>
-                        </form>
+                        <div key={item.id} className="item-chip">
+                          <form action={tickPortalItem} className="item-chip">
+                            <input type="hidden" name="itemId" value={item.id} />
+                            <input type="hidden" name="mobilisationId" value={current.id} />
+                            <span>{item.mark} {item.title}</span>
+                            <input name="note" defaultValue={item.note} maxLength={240} placeholder="Note" aria-label={`Note for ${item.title}`} />
+                            <button name="status" value="in_progress" type="submit">Working</button>
+                            <button name="status" value="done" type="submit">Done</button>
+                            <button name="status" value="na" type="submit">N/A</button>
+                          </form>
+                          {item.takesFile && item.status !== "done" && item.status !== "na" ? <UploadForm itemId={item.id} /> : null}
+                        </div>
                       ))}
                     </div>
                   ) : null}

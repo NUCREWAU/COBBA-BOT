@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { itemTakesFile } from "@/lib/engine/plan";
 import { accentOrDefault } from "./abn";
 import { averageDays, clearedThisWeek, contactLabel, daysUntil, formatAuTime, inDaysLabel, mobState, pill, readiness, sectionsOf, splitName, startLabel, type PortalItem, type PortalMob } from "./present";
 
@@ -78,12 +79,12 @@ export async function loadPortalBrand(supabase: SupabaseClient, tenantId: string
 export async function loadDesk(supabase: SupabaseClient) {
   const mobs = await supabase
     .from("mobilisations")
-    .select("id, client_name, site_name, role_name, start_on, run_state, deployed_at, consultant_name, lead_name, bot_notes, candidates(full_name, phone, email), mobilisation_items(id, title, status, note, actor, section_label, section_order, item_order, enabled)")
+    .select("id, client_name, site_name, role_name, start_on, run_state, deployed_at, consultant_name, lead_name, bot_notes, candidates(full_name, phone, email), mobilisation_items(id, title, status, note, actor, kind, requires_document, section_label, section_order, item_order, enabled)")
     .neq("run_state", "archived");
   const rows = (mobs.error
     ? (await supabase
         .from("mobilisations")
-        .select("id, client_name, site_name, role_name, start_on, run_state, deployed_at, candidates(full_name, phone, email), mobilisation_items(id, title, status, note, actor, section_label, section_order, item_order, enabled)")
+        .select("id, client_name, site_name, role_name, start_on, run_state, deployed_at, candidates(full_name, phone, email), mobilisation_items(id, title, status, note, actor, kind, requires_document, section_label, section_order, item_order, enabled)")
         .neq("run_state", "archived")).data
     : mobs.data) as {
     id: string;
@@ -102,6 +103,8 @@ export async function loadDesk(supabase: SupabaseClient) {
       status: string;
       note: string | null;
       actor: string;
+      kind: string;
+      requires_document: boolean | null;
       section_label: string;
       section_order: number;
       item_order: number;
@@ -138,6 +141,7 @@ export async function loadDesk(supabase: SupabaseClient) {
       sectionOrder: item.section_order,
       itemOrder: item.item_order,
       enabled: item.enabled !== false,
+      takesFile: itemTakesFile({ kind: item.kind, requires_document: item.requires_document ?? false }),
     }));
     const mob: PortalMob = {
       id: row.id,
@@ -156,7 +160,7 @@ export async function loadDesk(supabase: SupabaseClient) {
       items,
       activity: (events.data ?? [])
         .filter((event) => event.mobilisation_id === row.id)
-        .slice(0, 6)
+        .slice(0, 5)
         .map((event) => ({ at: event.created_at, text: event.detail })),
       contact: "",
     };

@@ -15,6 +15,13 @@ export function smsConfigured() {
   return Boolean(settings.key && settings.secret && settings.sender);
 }
 
+export function smsWordingAllowed(content: string) {
+  const message = content.replace(/\s+/g, " ").trim().slice(0, 600);
+  if (!message) return false;
+  const wording = message.replace(/https?:\/\/\S+/gi, " ");
+  return !/cobba/i.test(wording);
+}
+
 function recipient(phone: string) {
   const compact = phone.replace(/[^\d]/g, "");
   if (compact.startsWith("0")) return `61${compact.slice(1)}`;
@@ -25,7 +32,7 @@ export async function sendSms(to: string, content: string) {
   const settings = kudositySettings();
   const destination = recipient(to);
   const message = content.replace(/\s+/g, " ").trim().slice(0, 600);
-  if (!smsConfigured() || destination.length < 8 || !message || /cobba/i.test(message)) return false;
+  if (!smsConfigured() || destination.length < 8 || !smsWordingAllowed(message)) return false;
   const token = Buffer.from(`${settings.key}:${settings.secret}`).toString("base64");
   const body = new URLSearchParams({
     message,

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FullProfile } from "@/components/portal/full-profile";
 import { requireDesk } from "@/lib/auth/guard";
+import { itemTakesFile } from "@/lib/engine/plan";
 import { contactLabel, formatAuDate, formatAuTime, readiness, splitName } from "@/lib/portal/present";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -46,7 +47,7 @@ export default async function ProfilePage({
   const person = one(row.candidates as { full_name?: string; email?: string | null; phone?: string | null; roster?: string | null; pay_rate?: string | null; recruiter?: string | null; bot_notes?: string | null } | null);
   const items = await session.supabase
     .from("mobilisation_items")
-    .select("id, title, status, note, actor, section_label, section_order, item_order, enabled")
+    .select("id, title, status, note, actor, kind, requires_document, section_label, section_order, item_order, enabled")
     .eq("mobilisation_id", id)
     .order("section_order")
     .order("item_order");
@@ -90,6 +91,7 @@ export default async function ProfilePage({
           section: item.section_label,
           status: item.status,
           note: text(item.note),
+          takesFile: itemTakesFile({ kind: item.kind, requires_document: item.requires_document === true }),
           who: item.status === "queued" ? "—" : item.actor === "bot" ? "Cobba Bot" : consultant,
           when: hit ? `${formatAuDate(hit.created_at)} ${formatAuTime(hit.created_at)}` : "—",
         };
