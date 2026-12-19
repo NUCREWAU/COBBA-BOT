@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoLockup } from "@/components/brand/logo";
+import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { site } from "@/lib/site";
 
 export function SiteHeader({ home = false }: { home?: boolean }) {
@@ -40,7 +41,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
           </p>
           <p style={{ margin: "10px 0 0", fontSize: 16, color: "#F26B1D" }}>From offer through to mobilised</p>
           <p itemProp="description" style={{ margin: "14px 0 0", maxWidth: 340, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,.66)" }}>
-            For businesses who want to run their onboarding on full autopilot. Cobba Bot chases, checks and files every document, around the clock.
+            For businesses who want to run their onboarding on full autopilot. Cobba Bot chases, checks and files every document, 24/7, 365 days of the year. It never sleeps.
           </p>
           <p style={{ margin: "12px 0 0", fontFamily: "ui-monospace, Menlo, monospace", fontSize: 11, letterSpacing: "0.14em", color: "#F26B1D" }}>
             MADE IN PERTH · SERVER IN SYDNEY
@@ -93,6 +94,7 @@ export function SiteFooter({ home = false }: { home?: boolean }) {
             <Link className="m-fl" href="/terms">Terms</Link>
             <a className="m-fl" href={href("security")}>Security</a>
           </nav>
+          <NucrewSignature />
         </div>
       </div>
     </footer>

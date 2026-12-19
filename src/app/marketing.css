@@ -807,14 +807,18 @@
 .m-legal div {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 22px 320px 22px 48px;
-  display: flex;
-  flex-wrap: wrap;
+  padding: 22px 340px 28px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 12px 24px;
-  justify-content: space-between;
   align-items: center;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.6);
+}
+
+.m-legal .nucrew-sign {
+  margin-left: 0;
+  justify-self: end;
 }
 
 .m-bot {
@@ -1162,6 +1166,20 @@
   .m-legal div {
     padding-left: 20px;
     padding-right: 20px;
+  }
+
+  .m-legal div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding-top: 28px;
+    padding-bottom: 108px;
+    text-align: center;
+  }
+
+  .m-legal .nucrew-sign {
+    margin-left: 0;
   }
 
   .m-header {

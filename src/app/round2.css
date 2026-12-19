@@ -66,7 +66,9 @@
 .lean-step-icon svg { width: 52px; height: 52px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .lean-steps h3, .lean-sec h3 { margin: 0; font-family: var(--font-space), "Space Grotesk", sans-serif; font-size: 28px; font-weight: 400; letter-spacing: -0.03em; }
 .lean-steps span, .lean-sec span { display: block; margin-top: 10px; line-height: 1.5; }
-.lean-nums { display: grid; grid-template-columns: repeat(3, 1fr); padding: 56px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.lean-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding: 56px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.lean-nums article { min-width: 0; }
+.lean-nums span { display: block; margin-top: 8px; line-height: 1.45; }
 .lean-nums strong { display: block; font-family: var(--font-space), "Space Grotesk", sans-serif; font-size: 64px; font-weight: 300; }
 .lean-nums em { color: #f26b1d; font-style: normal; font-size: 28px; }
 .lean-security { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
@@ -103,14 +105,22 @@
 .lean-more a { color: #f26b1d; }
 .lean-close { position: relative; overflow: hidden; text-align: center; }
 .lean-close::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(900px, 120%); height: 420px; transform: translate(-50%, -50%); background: radial-gradient(ellipse, rgba(242, 107, 29, 0.28), transparent 65%); pointer-events: none; }
-.lean-close h2, .lean-close div { position: relative; }
+.lean-close h2, .lean-close .lean-sub, .lean-close div { position: relative; }
+.lean-close .lean-sub { margin: 18px auto 0; }
 .lean-close div { display: flex; justify-content: center; gap: 12px; margin-top: 28px; }
 .m-site .lean-close .btn { padding: 0 28px; border: 0; background: #f26b1d; color: #050505; box-shadow: 0 0 28px rgba(242, 107, 29, 0.55); }
 .m-site .lean-close .btn-ghost { padding: 0 28px; border: 1px solid rgba(255, 255, 255, 0.22); background: transparent; color: #fff; }
 .m-site .lean-close .btn-ghost:hover { color: #fff; }
-.lean-foot { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; padding: 28px 0 40px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.55); }
-.lean-foot nav { display: flex; flex-wrap: wrap; gap: 18px; margin-left: auto; }
+.lean-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px 24px; align-items: center; padding: 28px 0 40px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.55); }
+.lean-foot-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lean-foot-brand span { line-height: 1.45; }
+.lean-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; margin: 0; }
 .lean-foot a { color: inherit; text-decoration: none; }
+.lean-foot nav span { color: rgba(255, 255, 255, 0.32); }
+.nucrew-sign { display: inline-flex; align-items: center; justify-self: end; gap: 8px; margin: 0; color: #fff; white-space: nowrap; }
+.nucrew-sign > span:first-child { color: rgba(255, 255, 255, 0.45); font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: 0.16em; }
+.nucrew-sign img { display: block; width: 22px; height: 17px; }
+.nucrew-sign-name { color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0.2em; }
 
 .signin { position: relative; display: grid; grid-template-columns: 1.05fr 1fr; min-height: 100vh; overflow: hidden; background: #050505; color: white; }
 .signin::before { content: ""; position: absolute; left: 28%; top: 42%; width: 760px; height: 760px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(242, 107, 29, 0.22), transparent 62%); pointer-events: none; }
@@ -169,4 +179,8 @@ body:has(.lean) .m-bot { display: none; }
   .lean-video-frame { width: min(340px, 100%); padding: 8px; border-radius: 28px; }
   .lean-video-frame video { border-radius: 20px; }
   .lean .m-header { width: calc(100% - 32px); }
+  .lean-foot { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 36px 0 52px; text-align: center; }
+  .lean-foot-brand { flex-direction: column; gap: 12px; }
+  .lean-foot nav { justify-content: center; }
+  .nucrew-sign { justify-self: center; }
 }

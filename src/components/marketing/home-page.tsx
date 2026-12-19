@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { OrbitMark } from "@/components/brand/orbit-mark";
-import { LogoLockup } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
 import { DemoVideo } from "@/components/marketing/demo-video";
 import { HeroEmail } from "@/components/marketing/hero-email";
 import { MobePackDemo } from "@/components/marketing/mobe-pack-demo";
+import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { SiteHeader } from "@/components/marketing/site-chrome";
 import { site } from "@/lib/site";
 
 const STEPS = [
   ["01", "You", "Deploy", "Add the new hire, pick the template, press Deploy.", "plus"],
-  ["02", "Cobba Bot", "Chase and check", "Forms, medicals, checks and references, by SMS and email, until every item is done.", "radar"],
+  ["02", "Cobba Bot", "Chase and check", "Forms, medicals, checks and references, by SMS and email, 24/7, until every item is done.", "radar"],
   ["03", "Cobba Bot", "Mobe Pack ready", "Every document zipped and ready to send. Nothing goes out until you send it.", "pack"],
 ] as const;
 
 const NUMS = [
-  ["168", " hrs", "a week Cobba Bot works. An employee works 38."],
+  ["24/7", "", "365 days of the year. It never sleeps."],
   ["$2.05", "/hr", "Bronze plan, spread across every hour of the year."],
   ["77", "%", "of the week falls outside a normal working week."],
 ];
@@ -28,7 +29,7 @@ const SECURITY = [
 
 const TIERS = [
   ["Bronze", "$1,490", "1–15 active mobilisations", ["Live tracker and portal", "Chasing by SMS and email", "E-sign and expiry alerts"], false],
-  ["Silver", "$2,990", "16–49 active mobilisations", ["Everything in Bronze", "24/7 triggers", "Full Mobe Pack builds"], true],
+  ["Silver", "$2,990", "16–49 active mobilisations", ["Everything in Bronze", "24/7, 365 days of the year", "Full Mobe Pack builds"], true],
   ["Gold", "$4,990", "50+ active mobilisations", ["Everything in Silver", "Client portal", "Priority support"], false],
 ] as const;
 
@@ -100,7 +101,7 @@ export function HomePage() {
           <div>
             <p className="lean-kicker"><span className="pulse">●</span> AI onboarding on autopilot</p>
             <h1>Onboarding, end to end. <span>On autopilot.</span></h1>
-            <p className="lean-sub">From offer through to mobilised. Cobba Bot chases, checks and files every document, then sends the Mobe Pack.</p>
+            <p className="lean-sub">From offer through to mobilised. Cobba Bot chases, checks and files every onboarding document, then sends the Mobe Pack — 24/7, 365 days of the year. It never sleeps.</p>
             <HeroEmail />
             <p className="lean-fine">NO CHARGE FOR 7 DAYS · CANCEL ANYTIME · YOUR DATA IS STORED IN SYDNEY, AUSTRALIA</p>
           </div>
@@ -185,22 +186,27 @@ export function HomePage() {
 
       <section className="lean-close">
         <h2>Put your next mobe <span>on autopilot.</span></h2>
+        <p className="lean-sub">24/7, 365 days of the year. It never sleeps.</p>
         <div>
           <Link className="btn" href="/start-trial">Start 7-day trial →</Link>
           <Link className="btn-ghost" href="/book-demo">Book a demo</Link>
         </div>
       </section>
       <footer className="lean-foot">
-        <LogoLockup size={32} />
-        <span>© 2027 Cobba Bot · ABN {site.abn} · Your data is stored in Sydney, Australia.</span>
+        <div className="lean-foot-brand">
+          <Logo size={28} />
+          <span>© 2027 Cobba Bot · ABN {site.abn} · Your data is stored in Sydney, Australia.</span>
+        </div>
         <nav aria-label="Company">
-          <Link href="/pricing">Pricing</Link>
           <Link href="/about">About</Link>
+          <span aria-hidden="true">·</span>
           <Link href="/contact">Contact</Link>
+          <span aria-hidden="true">·</span>
           <Link href="/privacy">Privacy</Link>
+          <span aria-hidden="true">·</span>
           <Link href="/terms">Terms</Link>
-          <a href={site.phoneHref}>{site.phoneDisplay}</a>
         </nav>
+        <NucrewSignature />
       </footer>
     </div>
   );
