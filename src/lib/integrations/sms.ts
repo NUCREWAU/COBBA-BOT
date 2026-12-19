@@ -55,7 +55,7 @@ export async function sendSms(to: string, content: string) {
     });
     const payload = (await response.json().catch(() => null)) as { error?: { code?: string; description?: string } } | null;
     const ok = response.ok && payload?.error?.code === "SUCCESS";
-    if (!ok) console.error("sms send failed", response.status, payload?.error?.code ?? "no-code");
+    if (!ok) console.error("sms send failed", response.status, payload?.error?.code ?? "no-code", payload?.error?.description ?? "");
     return ok;
   } catch {
     console.error("sms send failed", "network");
