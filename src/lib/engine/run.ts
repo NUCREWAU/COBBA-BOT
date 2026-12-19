@@ -382,6 +382,13 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
         kind: "sent",
         detail: `Sent the checklist for ${sendItems[0].item.section_label}.`,
       });
+    } else if (sendItems.length > 0 && link && (canText || canMail) && !heldSend) {
+      await recordEvent(supabase, {
+        tenantId: mob.tenant_id,
+        mobilisationId: mob.id,
+        kind: "flag",
+        detail: `Needs you: the checklist for ${sendItems[0]?.item.section_label ?? "this section"} did not send.`,
+      });
     }
     if (nudgeOk && nudgeItems.length > 0) {
       await recordEvent(supabase, {

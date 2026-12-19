@@ -32,7 +32,11 @@ export async function sendSms(to: string, content: string) {
   const settings = kudositySettings();
   const destination = recipient(to);
   const message = content.replace(/\s+/g, " ").trim().slice(0, 600);
-  if (!smsConfigured() || destination.length < 8 || !smsWordingAllowed(message)) return false;
+  if (!smsConfigured() || destination.length < 8) return false;
+  if (!smsWordingAllowed(message)) {
+    console.error("sms wording refused");
+    return false;
+  }
   const token = Buffer.from(`${settings.key}:${settings.secret}`).toString("base64");
   const body = new URLSearchParams({
     message,
@@ -49,9 +53,12 @@ export async function sendSms(to: string, content: string) {
       },
       body,
     });
-    const payload = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
-    return response.ok && payload?.error?.code === "SUCCESS";
+    const payload = (await response.json().catch(() => null)) as { error?: { code?: string; description?: string } } | null;
+    const ok = response.ok && payload?.error?.code === "SUCCESS";
+    if (!ok) console.error("sms send failed", response.status, payload?.error?.code ?? "no-code");
+    return ok;
   } catch {
+    console.error("sms send failed", "network");
     return false;
   }
 }

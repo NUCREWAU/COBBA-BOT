@@ -237,6 +237,14 @@ const shown = candidateSections({
   ],
 });
 assert(!shown.some((section) => section.key === "personal"), "a finished section is left off the form");
+const skipped = candidateSections({
+  master,
+  refereeCount: 2,
+  items: [
+    { id: "n", title: "Drivers licence", status: "na", kind: "document", masterKey: null, formFields: [], takesFile: true },
+  ],
+});
+assert(skipped.length === 0, "an N/A item is left off the candidate form");
 assert(!shown.some((section) => section.key === "references"), "referees already on file are left off the form");
 assert(shown.filter((section) => section.key === "licence").length === 1, "a matching template item is not asked twice");
 assert(shown.some((section) => section.title === "Site induction"), "a site question is added to the one form");

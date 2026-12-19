@@ -115,7 +115,7 @@ export function candidateSections(input: { master: FormSection[]; items: LiveIte
     (a, b) => (a.sectionOrder ?? 0) - (b.sectionOrder ?? 0) || (a.itemOrder ?? 0) - (b.itemOrder ?? 0),
   );
   for (const item of ordered) {
-    if (item.status === "done" || item.kind === "pack" || referenceSlot(item.title)) continue;
+    if (item.status === "done" || item.status === "na" || item.kind === "pack" || referenceSlot(item.title)) continue;
     const section =
       input.master.find((row) => row.key === item.masterKey) ??
       input.master.find((row) => normalTitle(row.title) === normalTitle(item.title));

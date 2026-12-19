@@ -121,7 +121,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
       job = [known.client, known.site, known.role].filter(Boolean).join(" · ");
       const byTemplate = new Map((templates.data ?? []).map((row) => [row.id, row]));
       signDocuments = liveRows.flatMap((item) => {
-        if (!item.sign_template_id || item.status === "done" || (stage !== null && Number(item.stage ?? 2) !== stage)) return [];
+        if (!item.sign_template_id || item.status === "done" || item.status === "na" || (stage !== null && Number(item.stage ?? 2) !== stage)) return [];
         const template = byTemplate.get(item.sign_template_id);
         if (!template) return [];
         return [{ itemId: item.id, title: item.title, pages: parseSignPages(template.page_dimensions), fields: parseSignFields(template.fields), known }];
@@ -146,7 +146,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
         .filter((item) => item.sign_template_id && item.kind !== "pack")
         .map((item) => item.title);
       sections = waitingOnSignature ? [] : candidateSections({ master, items: live, refereeCount: referees.count ?? 0 });
-      done = liveRows.filter((item) => item.status === "done" && item.kind !== "pack").map((item) => ({ id: item.id, title: item.title }));
+      done = liveRows.filter((item) => (item.status === "done" || item.status === "na") && item.kind !== "pack").map((item) => ({ id: item.id, title: item.status === "na" ? `${item.title} · N/A` : item.title }));
       total = liveRows.filter((item) => item.kind !== "pack").length;
     }
   }
@@ -164,7 +164,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
       </main>
     );
   }
-  if (opened.error || (rows.length === 0 && sections.length === 0 && done.length === 0 && signDocuments.length === 0)) {
+  if (rows.length === 0 && sections.length === 0 && done.length === 0 && signDocuments.length === 0) {
     return (
       <main className="track">
         {company || logoSrc ? <PortalHero logoSrc={logoSrc} name={company} /> : null}
