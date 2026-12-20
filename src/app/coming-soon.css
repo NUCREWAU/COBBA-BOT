@@ -217,15 +217,11 @@
   line-height: 1.45;
 }
 
-.coming-soon-fine a {
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.coming-soon-fine a:hover,
-.coming-soon-fine a:focus-visible {
-  color: #f26b1d;
+.coming-soon-legal-label {
+  color: rgba(255, 255, 255, 0.62);
+  cursor: default;
+  user-select: none;
+  text-decoration: none;
 }
 
 .cs-stage {

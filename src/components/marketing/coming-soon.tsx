@@ -37,7 +37,7 @@ export function ComingSoonPage() {
           <p className="coming-soon-fine">
             Founding customers get first access and launch pricing.
             {" · "}
-            <Link href="/privacy">Privacy</Link>
+            <span className="coming-soon-legal-label cursor-default select-none">Privacy</span>
           </p>
         </div>
         <ComingSoonOrbit />
@@ -46,8 +46,8 @@ export function ComingSoonPage() {
         <p>© {copyrightYear} Cobba Bot · ABN {site.abn}</p>
         <NucrewSignature />
         <nav aria-label="Coming soon links">
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
+          <span className="coming-soon-legal-label cursor-default select-none">Privacy</span>
+          <span className="coming-soon-legal-label cursor-default select-none">Terms</span>
           <a href={`mailto:${site.email}`}>{site.email}</a>
         </nav>
       </footer>
