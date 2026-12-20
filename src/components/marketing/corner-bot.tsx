@@ -38,11 +38,9 @@ export function CornerBot() {
           setOpen(true);
           setTip((value) => (open ? value + 1 : 0));
         }}
-        style={{ pointerEvents: "auto", background: "none", border: 0, padding: 0, cursor: "pointer", width: 60, height: 66 }}
+        style={{ pointerEvents: "auto", background: "none", border: 0, padding: 0, cursor: "pointer", width: 60, height: 54 }}
       >
-        <svg className="m-bob" width="60" height="66" viewBox="0 0 80 88" aria-hidden="true">
-          <path d="M40 8v8" stroke="#F2F2F2" strokeWidth="2.5" />
-          <circle cx="40" cy="6" r="4" fill="#F26B1D" />
+        <svg className="m-bob" width="60" height="54" viewBox="0 14 80 72" aria-hidden="true">
           <rect x="8" y="16" width="64" height="48" rx="16" fill="#F2F2F2" />
           <rect x="15" y="23" width="50" height="34" rx="11" fill="#050505" />
           <rect className="m-blink" data-beye="L" x="25" y="33" width="9" height="14" rx="4.5" fill="#F26B1D" />

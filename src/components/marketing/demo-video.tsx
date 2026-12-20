@@ -10,7 +10,7 @@ export function DemoVideo() {
         <div className="lean-video-frame">
           <video
             src="/cobba-demo.mp4?v=2"
-            poster="/cobba-demo-poster.jpg?v=2"
+            poster="/cobba-demo-poster.jpg?v=3"
             controls
             playsInline
             preload="metadata"

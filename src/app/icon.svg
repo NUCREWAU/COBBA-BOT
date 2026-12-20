@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="COBBA BOT icon">
 <title>COBBA BOT icon</title>
-<rect width="1024" height="1024" fill="#050505"/><g transform="translate(168.00 146.20) scale(8.60000)"><g id="cobba-mark">
-  <path d="M40 6v10" stroke="#F2F2F2" stroke-width="3"/>
-  <circle cx="40" cy="5" r="5" fill="#F26B1D"/>
-  <rect x="6" y="16" width="68" height="52" rx="18" fill="#F2F2F2"/>
-  <rect x="14" y="24" width="52" height="36" rx="12" fill="#050505"/>
-  <rect x="25" y="33" width="10" height="16" rx="5" fill="#F26B1D"/>
-  <rect x="46" y="33" width="10" height="16" rx="5" fill="#F26B1D"/>
-  <rect x="0" y="34" width="7" height="16" rx="3.5" fill="#F26B1D"/>
-  <rect x="73" y="34" width="7" height="16" rx="3.5" fill="#F26B1D"/>
-</g></g>
+<rect width="1024" height="1024" fill="#050505"/>
+<g transform="translate(194.56 305.28) scale(7.936)">
+  <rect x="6" y="0" width="68" height="52" rx="18" fill="#F2F2F2"/>
+  <rect x="14" y="8" width="52" height="36" rx="12" fill="#050505"/>
+  <rect x="25" y="17" width="10" height="16" rx="5" fill="#F26B1D"/>
+  <rect x="46" y="17" width="10" height="16" rx="5" fill="#F26B1D"/>
+  <rect x="0" y="18" width="7" height="16" rx="3.5" fill="#F26B1D"/>
+  <rect x="73" y="18" width="7" height="16" rx="3.5" fill="#F26B1D"/>
+</g>
 </svg>

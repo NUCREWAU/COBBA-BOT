@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/marketing/legal-page";
-import { redirectMarketingWhenComingSoon } from "@/lib/coming-soon";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy | Cobba Bot", description: "How Cobba Bot stores mobilisation data in Sydney." };
 
 export default function PrivacyPage() {
-  redirectMarketingWhenComingSoon();
   return (
     <LegalPage kicker="Privacy" title="Your data is stored in Sydney, Australia.">
       <p>Cobba Bot is run from Perth. Customer records are stored in Sydney, Australia.</p>
