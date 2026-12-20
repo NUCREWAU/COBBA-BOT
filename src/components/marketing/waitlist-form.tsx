@@ -15,7 +15,7 @@ async function saveWaitlist(payload: { email: string; fullName?: string; company
   }
 }
 
-export function WaitlistForm({ compact = false }: { compact?: boolean }) {
+export function WaitlistForm({ compact = false, note = false }: { compact?: boolean; note?: boolean }) {
   const params = useSearchParams();
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
 
@@ -43,13 +43,16 @@ export function WaitlistForm({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <form className="m-email" onSubmit={onSubmit}>
-        <label className="m-sr" htmlFor="heroEmail">Work email</label>
-        <input id="heroEmail" name="email" type="email" required maxLength={200} placeholder="Your work email" autoComplete="email" />
-        <button className="m-trial" type="submit" disabled={status === "saving"}>
-          {status === "saving" ? "Joining…" : "Join the waitlist →"}
-        </button>
-      </form>
+      <>
+        <form className="m-email" onSubmit={onSubmit}>
+          <label className="m-sr" htmlFor="heroEmail">Work email</label>
+          <input id="heroEmail" name="email" type="email" required maxLength={200} placeholder="Your work email" autoComplete="email" />
+          <button className="m-trial" type="submit" disabled={status === "saving"}>
+            {status === "saving" ? "Joining…" : "Join the waitlist →"}
+          </button>
+        </form>
+        {note ? <p className="coming-soon-note">Your data is stored in Sydney, Australia.</p> : null}
+      </>
     );
   }
 

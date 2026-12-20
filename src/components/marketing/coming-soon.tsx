@@ -19,9 +19,8 @@ export function ComingSoonPage() {
           Cobba Bot is being finished for workforce mobilisation. Onboarding, end to end. It never sleeps.
         </p>
         <Suspense fallback={<div className="m-email" />}>
-          <WaitlistForm compact />
+          <WaitlistForm compact note />
         </Suspense>
-        <p className="coming-soon-note">Your data is stored in Sydney, Australia.</p>
       </main>
       <footer className="coming-soon-foot">
         <p>© {copyrightYear} Cobba Bot · ABN {site.abn}</p>
