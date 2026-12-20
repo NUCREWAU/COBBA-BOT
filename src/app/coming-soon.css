@@ -448,13 +448,17 @@
   gap: 16px;
 }
 
-.coming-soon-foot a {
+.coming-soon-foot a:not(.nucrew-sign) {
   color: rgba(255, 255, 255, 0.62);
   text-decoration: none;
 }
 
-.coming-soon-foot a:hover,
-.coming-soon-foot a:focus-visible {
+.coming-soon-foot a:not(.nucrew-sign):hover,
+.coming-soon-foot a:not(.nucrew-sign):focus-visible {
+  color: #fff;
+}
+
+.coming-soon a.nucrew-sign {
   color: #fff;
 }
 

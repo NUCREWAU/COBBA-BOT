@@ -15,6 +15,7 @@ export const metadata: Metadata = comingSoonEnabled()
         description: comingSoonDescription,
       },
       twitter: {
+        card: "summary_large_image",
         title: "Coming Soon | Cobba Bot",
         description: comingSoonDescription,
       },

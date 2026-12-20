@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/marketing/legal-page";
 import { redirectMarketingWhenComingSoon } from "@/lib/coming-soon";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy | Cobba Bot", description: "How Cobba Bot stores mobilisation data in Sydney." };
+export const metadata: Metadata = { title: "Privacy | Cobba Bot", description: "How Cobba Bot handles mobilisation records." };
 
 export default function PrivacyPage() {
   redirectMarketingWhenComingSoon();
