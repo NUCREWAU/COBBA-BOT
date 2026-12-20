@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LeadForm } from "@/components/marketing/lead-form";
 import { MarketingShell } from "@/components/marketing/site-chrome";
+import { redirectMarketingWhenComingSoon } from "@/lib/coming-soon";
 
 export const metadata: Metadata = {
   title: "Book a demo | Cobba Bot",
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function BookDemoPage() {
+  redirectMarketingWhenComingSoon();
   return (
     <MarketingShell>
       <main className="m-wrap" style={{ paddingTop: 48, paddingBottom: 96 }}>

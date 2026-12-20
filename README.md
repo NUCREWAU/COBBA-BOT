@@ -1,6 +1,6 @@
 # Cobba Bot
 
-Mobilisation software. The marketing site takes trial and demo enquiries. The workspace is an empty multi-tenant platform: a company adds its own clients, sites, job roles, templates and people. Nothing in this repository is a real customer.
+Mobilisation software. While `NEXT_PUBLIC_COMING_SOON` is unset, or set to anything other than `false`, the public site shows the Coming Soon waitlist page. Set it to `false` and rebuild to show the full marketing site. The workspace, sign-in, candidate links, referee links and API routes stay open. The workspace is an empty multi-tenant platform: a company adds its own clients, sites, job roles, templates and people. Nothing in this repository is a real customer.
 
 Data lives in the Sydney Supabase project. Vercel functions are pinned to `syd1`.
 

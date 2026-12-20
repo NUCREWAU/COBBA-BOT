@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MarketingShell } from "@/components/marketing/site-chrome";
 import { WaitlistForm } from "@/components/marketing/waitlist-form";
+import { redirectMarketingWhenComingSoon } from "@/lib/coming-soon";
 
 export const metadata: Metadata = {
   title: "Join the waitlist | Cobba Bot",
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function WaitlistPage() {
+  redirectMarketingWhenComingSoon();
   return (
     <MarketingShell>
       <main className="m-wrap waitlist-page">

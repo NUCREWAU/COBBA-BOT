@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Calculator } from "@/components/marketing/calculator";
 import { LegalPage } from "@/components/marketing/legal-page";
+import { redirectMarketingWhenComingSoon } from "@/lib/coming-soon";
 
 export const metadata: Metadata = { title: "Pricing | Cobba Bot", description: "Bronze, Silver and Gold mobilisation plans, and what the stack replaces." };
 
@@ -18,6 +19,7 @@ const STACK = [
 ];
 
 export default function PricingPage() {
+  redirectMarketingWhenComingSoon();
   return (
     <LegalPage kicker="Pricing" title="About a sixth of one employee.">
       <p>Bronze $1,490, Silver $2,990, Gold $4,990 a month. <Link href="/waitlist">Join the waitlist</Link>.</p>
