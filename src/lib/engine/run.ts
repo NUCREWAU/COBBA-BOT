@@ -14,7 +14,7 @@ import { recordEvent } from "./events";
 import { referenceSlot } from "@/lib/references/copy";
 import { wouldHaveChecklist, wouldHaveNudge, wouldHaveSigning } from "./copy";
 import { packFileName, packInbox } from "./name";
-import { checklistNudge, checklistSend, checklistSubject, companyLabel, namedOutbound, nudgeSubject } from "@/lib/brand/outbound";
+import { checklistNudge, checklistNudgeSms, checklistSend, checklistSms, checklistSubject, companyLabel, namedOutbound, nudgeSubject } from "@/lib/brand/outbound";
 import { tenantCompanyName, tenantPackEmail } from "@/lib/brand/profile";
 import { natePass } from "./nate";
 import { contractPreview } from "@/lib/signing/email";
@@ -265,6 +265,8 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
     const nudgeLine = namedOutbound(pass.usedNate, pass.nudge, company, checklistNudge(company));
     const greet = firstName ? `${sendLine} ${firstName}, open: ${link}` : `${sendLine} ${link}`;
     const nudgeText = firstName ? `${nudgeLine} ${firstName}, open: ${link}` : `${nudgeLine} ${link}`;
+    const greetSms = checklistSms(company, firstName, link);
+    const nudgeSms = checklistNudgeSms(company, firstName, link);
     const channelsOff = !smsConfigured() && !mailConfigured();
     const canText = smsConfigured() && Boolean(person?.phone);
     const canMail = mailConfigured() && Boolean(person?.email);
@@ -309,7 +311,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
       });
     } else if (sendItems.length > 0 && link && (canText || canMail)) {
       if (canText && person?.phone) {
-        const texted = await sendSmsResult(person.phone, greet.slice(0, 600));
+        const texted = await sendSmsResult(person.phone, greetSms);
         sentOk = texted.ok || sentOk;
         if (!texted.ok) textReason = texted.reason;
       }
@@ -339,7 +341,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
           channel: "sms",
           recipient: person.phone,
           subject: checklistSubject(company),
-          body: greet.slice(0, 600),
+          body: greetSms,
           status: "queued",
         });
       }
@@ -366,7 +368,7 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
     let nudgeOk = false;
     let heldNudge = false;
     if (nudgeItems.length > 0 && link && (canText || canMail)) {
-      if (canText && person?.phone) nudgeOk = (await sendSms(person.phone, nudgeText.slice(0, 600))) || nudgeOk;
+      if (canText && person?.phone) nudgeOk = (await sendSms(person.phone, nudgeSms)) || nudgeOk;
       if (canMail && person?.email) {
         const mailed = await sendMail({ to: person.email, subject: nudgeSubject(company), text: nudgeText.slice(0, 600), fromName: company });
         nudgeOk = mailed.sent || nudgeOk;

@@ -1,4 +1,5 @@
 import { outboundLine } from "@/lib/engine/copy";
+import { fitSms, gsm7Ascii, shortenField, shrinkSms } from "@/lib/sms/gsm";
 
 export function companyLabel(name: string) {
   const clean = name.replace(/\s+/g, " ").trim().slice(0, 80);
@@ -33,7 +34,66 @@ export function namedOutbound(fromGrok: boolean, line: string, company: string, 
 }
 
 export function signInSms(company: string, code: string) {
-  const name = company.replace(/\s+/g, " ").trim().slice(0, 80);
-  if (!name || /cobba/i.test(name)) return `Your sign-in code is ${code}`;
-  return `Your ${name} sign-in code is ${code}`;
+  const name = gsm7Ascii(company).slice(0, 80);
+  const digits = gsm7Ascii(code);
+  if (!name || /cobba/i.test(name)) return fitSms(`Your sign-in code is ${digits}`);
+  return fitSms(`Your ${name} sign-in code is ${digits}`);
+}
+
+function checklistBits(company: string, firstName: string, url: string) {
+  return {
+    org: gsm7Ascii(companyLabel(company)),
+    who: gsm7Ascii(firstName),
+    link: gsm7Ascii(url),
+  };
+}
+
+function shrinkChecklist(bits: { org: string; who: string }) {
+  if (bits.org.length > 1) {
+    bits.org = shortenField(bits.org, 1);
+    return true;
+  }
+  if (bits.who.length > 1) {
+    bits.who = shortenField(bits.who, 1);
+    return true;
+  }
+  return false;
+}
+
+export function checklistSms(company: string, firstName: string, url: string) {
+  const bits = checklistBits(company, firstName, url);
+  return shrinkSms(
+    () => (bits.who ? `Hi ${bits.who}, your ${bits.org} checklist is ready: ${bits.link}` : `Your ${bits.org} checklist is ready: ${bits.link}`),
+    () => shrinkChecklist(bits),
+  );
+}
+
+export function checklistNudgeSms(company: string, firstName: string, url: string) {
+  const bits = checklistBits(company, firstName, url);
+  return shrinkSms(
+    () =>
+      bits.who
+        ? `Hi ${bits.who}, your ${bits.org} checklist still needs items: ${bits.link}`
+        : `Your ${bits.org} checklist still needs items: ${bits.link}`,
+    () => shrinkChecklist(bits),
+  );
+}
+
+export function chaseSms(firstName: string, missing: string) {
+  let who = gsm7Ascii(firstName) || "there";
+  let items = gsm7Ascii(missing) || "the remaining checklist items";
+  return shrinkSms(
+    () => `Hi ${who}, please send ${items} so your start can stay on track.`,
+    () => {
+      if (items.length > 1) {
+        items = shortenField(items, 1);
+        return true;
+      }
+      if (who.length > 1) {
+        who = shortenField(who, 1);
+        return true;
+      }
+      return false;
+    },
+  );
 }

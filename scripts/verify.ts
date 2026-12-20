@@ -6,12 +6,14 @@ import sharp from "sharp";
 import { classFromText } from "../src/lib/documents/class";
 import { renderPdf, splitSides } from "../src/lib/documents/clean";
 import { DEFAULT_SEND, outboundLine, wouldHaveChecklist, wouldHavePack, wouldHaveReference, wouldHaveSigning } from "../src/lib/engine/copy";
-import { checklistSend, checklistSubject, namedOutbound, signInSms, signingSubject } from "../src/lib/brand/outbound";
+import { chaseSms, checklistNudgeSms, checklistSend, checklistSms, checklistSubject, namedOutbound, signInSms, signingSubject } from "../src/lib/brand/outbound";
 import { profileChecks } from "../src/lib/brand/profile-checks";
 import { gatewayChat, grokOutputText, grokRequest, linesFrom } from "../src/lib/engine/grok";
 import { applyNamePattern, packFileName } from "../src/lib/engine/name";
 import { nextRunState, nextStep, perthClock, stepForItem, type BoardItem, type ItemSnapshot } from "../src/lib/engine/plan";
-import { referenceInvite, referenceSlot } from "../src/lib/references/copy";
+import { outboundOrigin } from "../src/lib/http/public-origin";
+import { referenceInvite, referenceInviteSms, referenceNudgeSms, referenceSlot, refereeChaseSms } from "../src/lib/references/copy";
+import { SMS_LIMIT, gsm7Ascii, prepareSms } from "../src/lib/sms/gsm";
 import { parseRefereeRows } from "../src/lib/references/people";
 import { candidateSections, masterPlan, readAnswers } from "../src/lib/forms/compose";
 import { answersPdf } from "../src/lib/forms/pdf";
@@ -167,6 +169,41 @@ assert(
     "Hi Mike, John Stevens has listed you down as a referee. Please click this link to complete it at your earliest convenience. Thanks.",
   "the referee email uses the fixed sentence",
 );
+const smsToken = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6";
+assert(smsToken.length === 32, "the SMS checks use a real 32-character token");
+const referenceUrl = `https://cobbabot.com.au/reference/${smsToken}`;
+const trackUrl = `https://cobbabot.com.au/track/${smsToken}`;
+const longFirst = "Alexandria-Cassandra Montgomery";
+const longCandidate = "Montgomery Wellington-Smythe the Third";
+const longCompany = "Northern Workforce Solutions International Holdings";
+function assertSms(message: string, url: string | undefined, label: string) {
+  assert(message.length > 0 && message.length <= SMS_LIMIT, `${label} stays within ${SMS_LIMIT} characters`);
+  assert(gsm7Ascii(message) === message, `${label} stays plain GSM-7 ASCII`);
+  if (url) assert(message.endsWith(url), `${label} keeps the full URL`);
+  assert(!/cobba/i.test(message.replace(/https?:\/\/\S+/gi, " ")), `${label} stays white-labelled`);
+}
+const inviteSms = referenceInviteSms("Sarah", "Matt Spurling", "NUCREW", referenceUrl);
+const nudgeSms = referenceNudgeSms("Sarah", "Matt Spurling", "NUCREW", referenceUrl);
+assertSms(inviteSms, referenceUrl, "the reference invite SMS");
+assertSms(nudgeSms, referenceUrl, "the reference nudge SMS");
+assertSms(referenceInviteSms(longFirst, longCandidate, longCompany, referenceUrl), referenceUrl, "a long-name reference invite SMS");
+assertSms(referenceNudgeSms(longFirst, longCandidate, longCompany, referenceUrl), referenceUrl, "a long-name reference nudge SMS");
+assertSms(checklistSms("NUCREW Pty Ltd", "Matt", trackUrl), trackUrl, "the checklist SMS");
+assertSms(checklistNudgeSms("NUCREW Pty Ltd", "Matt", trackUrl), trackUrl, "the checklist nudge SMS");
+assertSms(checklistSms(longCompany, longFirst, trackUrl), trackUrl, "a long-name checklist SMS");
+assertSms(checklistNudgeSms(longCompany, longFirst, trackUrl), trackUrl, "a long-name checklist nudge SMS");
+assertSms(signInSms("North Hire", "123456"), undefined, "the sign-in SMS");
+assertSms(signInSms(longCompany, "123456"), undefined, "a long-company sign-in SMS");
+assertSms(chaseSms("Matt", "Drivers Licence, Medical, Police Check"), undefined, "the assistant chase SMS");
+assertSms(chaseSms(longFirst, `${longCompany}, ${longCandidate}, ${longFirst}`), undefined, "a long assistant chase SMS");
+assertSms(refereeChaseSms("Sarah"), undefined, "the assistant referee SMS");
+assertSms(refereeChaseSms(longFirst), undefined, "a long-name assistant referee SMS");
+assert(gsm7Ascii("Matt’s “checklist” — ready…") === "Matt's \"checklist\" - ready...", "smart punctuation becomes plain GSM-7 ASCII");
+const fitted = prepareSms(`Hi Sarah, please complete this reference today and also tomorrow if you can. ${referenceUrl}`);
+assert(fitted.length <= SMS_LIMIT && fitted.endsWith(referenceUrl), "the SMS safety net keeps the full URL");
+assert(outboundOrigin("cobba-bot-git-cursor.vercel.app") === "https://cobbabot.com.au", "a Vercel host is not used in outbound links");
+assert(outboundOrigin("cobbabot.com.au") === "https://cobbabot.com.au", "the live host stays on outbound links");
+assert(inviteSms.length <= 160 && nudgeSms.length <= 160, "the sample reference texts stay in one SMS");
 assert(parseRefereeRows([{ firstName: "Mike", surname: "Chen", company: "A", position: "Supervisor", email: "", mobile: "" }]).ok === false, "one referee is not enough");
 const later: BoardItem = { ...waiting, status: "in_progress", sentAt: null, sectionOrder: 1 };
 const earlier: BoardItem = { ...waiting, sectionOrder: 0 };

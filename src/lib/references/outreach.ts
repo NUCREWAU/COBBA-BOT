@@ -7,7 +7,7 @@ import { perthClock } from "@/lib/engine/plan";
 import { safeOrigin } from "@/lib/http/origin";
 import { mailConfigured, sendMail } from "@/lib/integrations/mail";
 import { sendSmsResult, smsConfigured } from "@/lib/integrations/sms";
-import { referenceInvite, referenceSlot } from "./copy";
+import { referenceInvite, referenceInviteSms, referenceNudgeSms, referenceSlot } from "./copy";
 
 const GAP_MS = 4 * 60 * 60 * 1000;
 const HOLD_MS = 15 * 60 * 1000;
@@ -33,7 +33,8 @@ async function sendReference(
   request: RequestRow,
   contact: { email: string; mobile: string },
   name: string,
-  text: string,
+  mailText: string,
+  smsText: string,
   nowMs: number,
   nudge: boolean,
   company: string,
@@ -57,12 +58,12 @@ async function sendReference(
 
   const smsTask = contact.mobile
     ? smsConfigured()
-      ? sendSmsResult(contact.mobile, text.slice(0, 600)).then((result) => (result.ok ? "sent" : "failed") as ChannelResult)
+      ? sendSmsResult(contact.mobile, smsText).then((result) => (result.ok ? "sent" : "failed") as ChannelResult)
       : Promise.resolve("queued" as ChannelResult)
     : Promise.resolve("skipped" as ChannelResult);
   const mailTask = contact.email
     ? mailConfigured()
-      ? sendMail({ to: contact.email, subject, text, fromName }).then((result) => (result.sent ? "sent" : "failed") as ChannelResult)
+      ? sendMail({ to: contact.email, subject, text: mailText, fromName }).then((result) => (result.sent ? "sent" : "failed") as ChannelResult)
       : Promise.resolve("queued" as ChannelResult)
     : Promise.resolve("skipped" as ChannelResult);
 
@@ -107,7 +108,7 @@ async function sendReference(
         channel: "email",
         recipient: contact.email,
         subject,
-        body: text,
+        body: mailText,
         status: "queued",
       });
     }
@@ -199,14 +200,15 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
       }
       continue;
     }
-    const text = `${referenceInvite(referee.first_name, candidate, company)}\n\n${origin}/reference/${request.token}`;
+    const url = `${origin}/reference/${request.token}`;
+    const mailText = `${referenceInvite(referee.first_name, candidate, company)}\n\n${url}`;
     const contact = { email, mobile };
     if (!request.sent_at) {
-      await sendReference(supabase, mob, request, contact, name, text, nowMs, false, company);
+      await sendReference(supabase, mob, request, contact, name, mailText, referenceInviteSms(referee.first_name, candidate, company, url), nowMs, false, company);
       continue;
     }
     if (request.held_at && (mailConfigured() || smsConfigured())) {
-      await sendReference(supabase, mob, request, contact, name, text, nowMs, false, company, true);
+      await sendReference(supabase, mob, request, contact, name, mailText, referenceInviteSms(referee.first_name, candidate, company, url), nowMs, false, company, true);
       continue;
     }
     const since = request.last_nudged_at ?? request.sent_at;
@@ -223,6 +225,17 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
       }
       continue;
     }
-    await sendReference(supabase, mob, request, contact, name, text, nowMs, true, company);
+    await sendReference(
+      supabase,
+      mob,
+      request,
+      contact,
+      name,
+      mailText,
+      referenceNudgeSms(referee.first_name, candidate, company, url),
+      nowMs,
+      true,
+      company,
+    );
   }
 }

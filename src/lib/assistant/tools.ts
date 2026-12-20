@@ -6,7 +6,9 @@ import type { Profile } from "@/lib/auth/guard";
 import { buildPackZip } from "@/lib/platform/pack";
 import { recordEvent } from "@/lib/engine/events";
 import { mailConfigured, sendMail } from "@/lib/integrations/mail";
+import { chaseSms } from "@/lib/brand/outbound";
 import { sendSms, smsConfigured } from "@/lib/integrations/sms";
+import { refereeChaseSms } from "@/lib/references/copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readStored } from "@/lib/documents/save";
 import { maskSensitive } from "./mask";
@@ -286,7 +288,7 @@ async function draftChase(session: Session, target: MobRow | null, channel: "sms
   const who = person(target);
   const missing = openItems(target).map((item) => item.title).slice(0, 3).join(", ") || "the remaining checklist items";
   const body = channel === "sms"
-    ? `Hi ${who.full_name.split(" ")[0]}, please send ${missing} so your start can stay on track.`
+    ? chaseSms(who.full_name.split(" ")[0] ?? "", missing)
     : `Please send ${missing} so the mobilisation can stay on track.`;
   const to = channel === "sms" ? who.phone ?? "" : who.email ?? "";
   if (!to) return { body: `${who.full_name} has no ${channel === "sms" ? "mobile" : "email"} on file.`, cards: [] };
@@ -317,7 +319,7 @@ async function draftReferee(session: Session, text: string, channel: "sms" | "em
   const to = channel === "sms" ? String(referee.mobile ?? "") : String(referee.email ?? "");
   if (!to) return { body: `${name} has no ${channel === "sms" ? "mobile" : "email"} on file.`, cards: [] };
   const body = channel === "sms"
-    ? `Hi ${referee.first_name}, a reference is still needed. Please reply when you can.`
+    ? refereeChaseSms(referee.first_name)
     : `A reference is still needed. Please reply when you can.`;
   const draftId = await saveDraft(session, channel, { mobilisationId: target.id, channel, to, body, subject: "Reference still needed" });
   await log(session, `drafted a referee ${channel}`, target.id, { mobilisationId: target.id, channel }, target.id);

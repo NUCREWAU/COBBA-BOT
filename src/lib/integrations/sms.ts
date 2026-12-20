@@ -1,5 +1,7 @@
 import "server-only";
 
+import { prepareSms } from "@/lib/sms/gsm";
+
 const SEND_URL = "https://api.transmitsms.com/send-sms.json";
 
 export function kudositySettings() {
@@ -16,7 +18,7 @@ export function smsConfigured() {
 }
 
 export function smsWordingAllowed(content: string) {
-  const message = content.replace(/\s+/g, " ").trim().slice(0, 600);
+  const message = prepareSms(content);
   if (!message) return false;
   const wording = message.replace(/https?:\/\/\S+/gi, " ");
   return !/cobba/i.test(wording);
@@ -39,9 +41,9 @@ function smsFailureReason(description: unknown) {
 export async function sendSmsResult(to: string, content: string) {
   const settings = kudositySettings();
   const destination = recipient(to);
-  const message = content.replace(/\s+/g, " ").trim().slice(0, 600);
+  const message = prepareSms(content);
   if (!smsConfigured() || destination.length < 8) return { ok: false as const, reason: "The text did not send." };
-  if (!smsWordingAllowed(message)) {
+  if (!message || !smsWordingAllowed(message)) {
     console.error("sms wording refused");
     return { ok: false as const, reason: "The text did not send." };
   }
