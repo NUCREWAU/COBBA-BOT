@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { candidatePathAllowed, normaliseHost, platformHost } from "@/lib/brand/domain";
+import { verifiedTenantForHost } from "@/lib/brand/host-tenant";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const IDLE_MS = 30 * 60 * 1000;
@@ -15,7 +17,28 @@ function cookieOptions() {
   };
 }
 
+function plain(message: string, status: number) {
+  return new NextResponse(message, {
+    status,
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+async function customHostResponse(request: NextRequest) {
+  const host = normaliseHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "");
+  if (platformHost(host)) return null;
+  const tenant = await verifiedTenantForHost(host);
+  if (!tenant) return plain("This onboarding site is not ready.", 404);
+  if (!candidatePathAllowed(request.nextUrl.pathname)) return plain("This page is not available.", 404);
+  const headers = new Headers(request.headers);
+  headers.set("x-tenant-host", host);
+  headers.set("x-tenant-name", tenant.name);
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
+  const hosted = await customHostResponse(request);
+  if (hosted) return hosted;
   if (!request.nextUrl.pathname.startsWith("/app")) return NextResponse.next();
   if (!isSupabaseConfigured()) return NextResponse.next();
 
@@ -73,5 +96,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app/:path*"],
+  matcher: ["/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

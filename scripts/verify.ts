@@ -12,6 +12,9 @@ import { gatewayChat, grokOutputText, grokRequest, linesFrom } from "../src/lib/
 import { applyNamePattern, packFileName } from "../src/lib/engine/name";
 import { nextRunState, nextStep, perthClock, stepForItem, type BoardItem, type ItemSnapshot } from "../src/lib/engine/plan";
 import { outboundOrigin } from "../src/lib/http/public-origin";
+import { cnameMatches, normaliseRootDomain, onboardingHost, tenantOrigin } from "../src/lib/brand/domain";
+import { linkTokenOk, shortCode, SHORT_CODE_ALPHABET } from "../src/lib/http/short-code";
+import { claimRefereeSms, mobileTextedRecently, normaliseMobile } from "../src/lib/references/mobile";
 import { referenceInvite, referenceInviteSms, referenceNudgeSms, referenceSlot, refereeChaseSms } from "../src/lib/references/copy";
 import { SMS_LIMIT, gsm7Ascii, prepareSms } from "../src/lib/sms/gsm";
 import { parseRefereeRows } from "../src/lib/references/people";
@@ -203,6 +206,45 @@ const fitted = prepareSms(`Hi Sarah, please complete this reference today and al
 assert(fitted.length <= SMS_LIMIT && fitted.endsWith(referenceUrl), "the SMS safety net keeps the full URL");
 assert(outboundOrigin("cobba-bot-git-cursor.vercel.app") === "https://cobbabot.com.au", "a Vercel host is not used in outbound links");
 assert(outboundOrigin("cobbabot.com.au") === "https://cobbabot.com.au", "the live host stays on outbound links");
+const short = shortCode();
+assert(short.length === 8, "a new short code is 8 characters");
+assert([...short].every((char) => SHORT_CODE_ALPHABET.includes(char)), "a short code uses the unambiguous alphabet");
+assert(!/[01iloOIL]/.test(short), "a short code avoids ambiguous characters");
+const shorts = new Set(Array.from({ length: 40 }, () => shortCode()));
+assert(shorts.size === 40, "short codes do not collide in a small batch");
+assert(linkTokenOk("a8f3k9"), "a 6-character token is accepted");
+assert(linkTokenOk("x4m9q2b7"), "an 8-character token is accepted");
+assert(linkTokenOk(smsToken), "an existing 32-character token stays accepted");
+assert(!linkTokenOk("short"), "a token under 6 characters is refused");
+assert(normaliseRootDomain("https://Onboarding.NUCREW.com.au/") === "nucrew.com.au", "a root domain is normalised");
+assert(onboardingHost("nucrew.com.au") === "onboarding.nucrew.com.au", "the onboarding host is onboarding plus the root domain");
+assert(tenantOrigin({}) === "https://cobbabot.com.au", "an unverified tenant stays on the live origin");
+assert(tenantOrigin({ custom_domain: "onboarding.nucrew.com.au", domain_verified_at: null }) === "https://cobbabot.com.au", "links wait until the domain is verified");
+assert(
+  tenantOrigin({ custom_domain: "onboarding.nucrew.com.au", domain_verified_at: "2026-12-20T00:00:00Z" }) === "https://onboarding.nucrew.com.au",
+  "a verified domain becomes the outbound origin",
+);
+assert(!tenantOrigin({ custom_domain: "cobba-bot.vercel.app", domain_verified_at: "2026-12-20T00:00:00Z" }).includes("vercel.app"), "a Vercel host is never the tenant origin");
+assert(cnameMatches(["cname.vercel-dns.com."]), "the Vercel CNAME verifies the domain");
+assert(normaliseMobile("0402 602 704") === "0402602704", "a spaced mobile normalises");
+assert(normaliseMobile("+61 402 602 704") === "0402602704", "an international mobile normalises to the same local number");
+const seenMobiles = new Set<string>();
+assert(claimRefereeSms(seenMobiles, "0402 602 704"), "the first referee SMS for a mobile is allowed");
+assert(!claimRefereeSms(seenMobiles, "+61402602704"), "the same mobile is not texted twice in one run");
+assert(
+  mobileTextedRecently([{ mobile: "0402602704", sentAt: new Date().toISOString(), nudgedAt: null }], "0402 602 704", Date.now()),
+  "a mobile texted moments ago stays inside the recent window",
+);
+const whiteReference = "https://onboarding.nucrew.com.au/reference/a8f3k9p2";
+const whiteOnboarding = "https://onboarding.nucrew.com.au/onboarding/x4m9q2b7";
+assert(whiteReference.length === 51, "the white-label reference URL is 51 characters");
+assert(whiteOnboarding.length === 52, "the white-label onboarding URL is 52 characters");
+assertSms(referenceInviteSms("Sarah", "Matt Spurling", "NUCREW", whiteReference), whiteReference, "a white-label reference invite SMS");
+assertSms(referenceNudgeSms("Sarah", "Matt Spurling", "NUCREW", whiteReference), whiteReference, "a white-label reference nudge SMS");
+assertSms(checklistSms("NUCREW Pty Ltd", "Matt", whiteOnboarding), whiteOnboarding, "a white-label checklist SMS");
+assertSms(checklistNudgeSms("NUCREW Pty Ltd", "Matt", whiteOnboarding), whiteOnboarding, "a white-label checklist nudge SMS");
+assertSms(referenceInviteSms(longFirst, longCandidate, longCompany, whiteReference), whiteReference, "a long white-label reference invite SMS");
+assertSms(checklistSms(longCompany, longFirst, whiteOnboarding), whiteOnboarding, "a long white-label checklist SMS");
 assert(inviteSms.length <= 160 && nudgeSms.length <= 160, "the sample reference texts stay in one SMS");
 assert(parseRefereeRows([{ firstName: "Mike", surname: "Chen", company: "A", position: "Supervisor", email: "", mobile: "" }]).ok === false, "one referee is not enough");
 const later: BoardItem = { ...waiting, status: "in_progress", sentAt: null, sectionOrder: 1 };
@@ -345,6 +387,9 @@ await db.exec(readFileSync("supabase/migrations/20261218150000_business_profile.
 await db.exec(readFileSync("supabase/migrations/20261218160000_portal_shell.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261219010000_assistant.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261219010000_assistant.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261219172000_candidate_link.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261220214000_white_label_domain.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261220214000_white_label_domain.sql", "utf8"));
 
 const ownerA = "11111111-1111-4111-8111-111111111111";
 const ownerB = "22222222-2222-4222-8222-222222222222";

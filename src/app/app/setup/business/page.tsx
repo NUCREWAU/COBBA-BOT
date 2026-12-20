@@ -29,6 +29,9 @@ export default async function BusinessSetupPage() {
         ccSite: brand.ccSite,
         ccMe: brand.ccMe,
         logo: brand.logo,
+        domainRoot: brand.customDomain.replace(/^onboarding\./, ""),
+        customDomain: brand.customDomain,
+        domainVerifiedAt: brand.domainVerifiedAt,
       }}
     />
   );

@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Instrument_Serif, Inter, Space_Grotesk } from "next/font/google";
 import { AmbientField } from "@/components/brand/ambient-field";
-import { PublicChrome } from "@/components/brand/public-chrome";
+import { PublicChromeGate } from "@/components/brand/public-chrome-gate";
 import { ScrollLasers } from "@/components/brand/scroll-lasers";
 import { ScrollReveal } from "@/components/brand/scroll-reveal";
+import { headers } from "next/headers";
+import { platformHost } from "@/lib/brand/domain";
+import { verifiedTenantForHost } from "@/lib/brand/host-tenant";
 import { site } from "@/lib/site";
 import "./globals.css";
+
+export const instant = false;
 
 const inter = Inter({
   subsets: ["latin"],
@@ -26,24 +31,40 @@ const instrument = Instrument_Serif({
   variable: "--font-instrument",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  title: site.title,
-  description: site.description,
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  const headerList = await headers();
+  const host = headerList.get("x-tenant-host") ?? headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "";
+  if (!platformHost(host)) {
+    const tenant = await verifiedTenantForHost(host);
+    const title = tenant?.name || "Onboarding";
+    return {
+      title,
+      description: title,
+      applicationName: title,
+      icons: tenant?.logo_path ? { icon: "/api/brand/host-logo" } : { icon: "/window.svg" },
+      openGraph: { title, description: title, siteName: title, images: [] },
+      twitter: { title, description: title, images: [] },
+    };
+  }
+  return {
+    metadataBase: new URL(site.url),
     title: site.title,
     description: site.description,
-    url: site.url,
-    siteName: site.name,
-    locale: "en_AU",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: site.title,
-    description: site.description,
-  },
-};
+    openGraph: {
+      title: site.title,
+      description: site.description,
+      url: site.url,
+      siteName: site.name,
+      locale: "en_AU",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: site.title,
+      description: site.description,
+    },
+  };
+}
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -53,7 +74,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ScrollLasers />
         <ScrollReveal />
         {children}
-        <PublicChrome />
+        <PublicChromeGate />
       </body>
     </html>
   );

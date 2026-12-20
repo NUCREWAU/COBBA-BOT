@@ -1,13 +1,14 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { recordEvent } from "@/lib/engine/events";
 import { perthClock } from "@/lib/engine/plan";
-import { safeOrigin } from "@/lib/http/origin";
+import { allocateReferenceToken } from "@/lib/http/allocate-token";
+import { tenantLinkOrigin } from "@/lib/http/origin";
 import { mailConfigured, sendMail } from "@/lib/integrations/mail";
 import { sendSmsResult, smsConfigured } from "@/lib/integrations/sms";
 import { referenceInvite, referenceInviteSms, referenceNudgeSms, referenceSlot } from "./copy";
+import { claimRefereeSms, mobileTextedRecently, normaliseMobile } from "./mobile";
 
 const GAP_MS = 4 * 60 * 60 * 1000;
 const HOLD_MS = 15 * 60 * 1000;
@@ -39,6 +40,7 @@ async function sendReference(
   nudge: boolean,
   company: string,
   retryHeld = false,
+  skipSms = false,
 ) {
   const fromName = company || "Onboarding";
   const subject = nudge ? `${fromName}: a reference is still waiting` : `${fromName}: a reference request`;
@@ -56,7 +58,7 @@ async function sendReference(
       : await supabase.from("reference_requests").update({ sent_at: now }).eq("id", request.id).is("sent_at", null).select("id");
   if (!claimed.data?.length) return;
 
-  const smsTask = contact.mobile
+  const smsTask = contact.mobile && !skipSms
     ? smsConfigured()
       ? sendSmsResult(contact.mobile, smsText).then((result) => (result.ok ? "sent" : "failed") as ChannelResult)
       : Promise.resolve("queued" as ChannelResult)
@@ -162,16 +164,33 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
   const candidate = person.data?.full_name || "A candidate";
   const tenant = await supabase.from("tenants").select("name").eq("id", mob.tenant_id).maybeSingle();
   const company = String(tenant.data?.name ?? "").trim();
-  const origin = await safeOrigin();
+  const origin = await tenantLinkOrigin(supabase, mob.tenant_id);
   const awake = perthClock(new Date(nowMs)).awake;
   const byReferee = new Map((requests.data ?? []).map((row) => [row.referee_id, row as RequestRow]));
+  const textedMobiles = new Set<string>();
+  const recentMobiles = (referees.data ?? []).flatMap((referee) => {
+    const request = byReferee.get(referee.id);
+    if (!request) return [];
+    return [{ refereeId: referee.id, mobile: String(referee.mobile ?? ""), sentAt: request.sent_at, nudgedAt: request.last_nudged_at }];
+  });
+  const smsBlocked = (mobile: string, refereeId: string) => {
+    if (!mobile) return false;
+    const key = normaliseMobile(mobile);
+    if (!key) return false;
+    if (textedMobiles.has(key)) return true;
+    return mobileTextedRecently(
+      recentMobiles.filter((row) => row.refereeId !== refereeId),
+      mobile,
+      nowMs,
+    );
+  };
   for (let index = 0; index < referees.data.length; index += 1) {
     const referee = referees.data[index];
     const name = `${referee.first_name} ${referee.surname}`.trim();
     const email = String(referee.email ?? "").trim();
     const mobile = String(referee.mobile ?? "").trim();
     const item = (items.data ?? []).find((row) => referenceSlot(row.title) === index + 1);
-    let request = byReferee.get(referee.id);
+    let request: RequestRow | undefined = byReferee.get(referee.id);
     if (!request) {
       const inserted = await supabase
         .from("reference_requests")
@@ -180,13 +199,14 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
           mobilisation_id: mob.id,
           candidate_id: mob.candidate_id,
           referee_id: referee.id,
-          token: randomBytes(24).toString("base64url"),
+          token: await allocateReferenceToken(supabase),
         })
         .select("id, referee_id, token, sent_at, held_at, nudge_count, last_nudged_at, submitted_at")
         .maybeSingle();
       if (!inserted.data) continue;
       request = inserted.data as RequestRow;
     }
+    if (!request) continue;
     if (request.submitted_at) continue;
     if (!email && !mobile) {
       if (item && item.status !== "done" && item.status !== "needs_you") {
@@ -203,12 +223,39 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
     const url = `${origin}/reference/${request.token}`;
     const mailText = `${referenceInvite(referee.first_name, candidate, company)}\n\n${url}`;
     const contact = { email, mobile };
+    const sendNow = async (nudge: boolean, retryHeld = false) => {
+      const skipSms = smsBlocked(mobile, referee.id);
+      if (!skipSms && mobile) claimRefereeSms(textedMobiles, mobile);
+      if (skipSms && mobile) {
+        await recordEvent(supabase, {
+          tenantId: mob.tenant_id,
+          mobilisationId: mob.id,
+          kind: "reference",
+          detail: `Skipped a second text to the same mobile for ${name}.`,
+        });
+      }
+      await sendReference(
+        supabase,
+        mob,
+        request,
+        contact,
+        name,
+        mailText,
+        nudge ? referenceNudgeSms(referee.first_name, candidate, company, url) : referenceInviteSms(referee.first_name, candidate, company, url),
+        nowMs,
+        nudge,
+        company,
+        retryHeld,
+        skipSms,
+      );
+      if (!skipSms && mobile) recentMobiles.push({ refereeId: referee.id, mobile, sentAt: new Date(nowMs).toISOString(), nudgedAt: nudge ? new Date(nowMs).toISOString() : null });
+    };
     if (!request.sent_at) {
-      await sendReference(supabase, mob, request, contact, name, mailText, referenceInviteSms(referee.first_name, candidate, company, url), nowMs, false, company);
+      await sendNow(false);
       continue;
     }
     if (request.held_at && (mailConfigured() || smsConfigured())) {
-      await sendReference(supabase, mob, request, contact, name, mailText, referenceInviteSms(referee.first_name, candidate, company, url), nowMs, false, company, true);
+      await sendNow(false, true);
       continue;
     }
     const since = request.last_nudged_at ?? request.sent_at;
@@ -225,17 +272,6 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
       }
       continue;
     }
-    await sendReference(
-      supabase,
-      mob,
-      request,
-      contact,
-      name,
-      mailText,
-      referenceNudgeSms(referee.first_name, candidate, company, url),
-      nowMs,
-      true,
-      company,
-    );
+    await sendNow(true);
   }
 }

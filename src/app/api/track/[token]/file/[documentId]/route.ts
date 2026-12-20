@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { previewPath, readStored } from "@/lib/documents/save";
+import { linkTokenOk } from "@/lib/http/short-code";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: Request, context: { params: Promise<{ token: string; documentId: string }> }) {
   const { token, documentId } = await context.params;
-  if (token.length < 20 || token.length > 80 || !z.string().uuid().safeParse(documentId).success) {
+  if (!linkTokenOk(token) || !z.string().uuid().safeParse(documentId).success) {
     return Response.json({ ok: false, message: "That file could not be found." }, { status: 404 });
   }
   const admin = createAdminClient();

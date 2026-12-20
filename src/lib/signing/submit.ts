@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { recordEvent } from "@/lib/engine/events";
 import { applyNamePattern, DEFAULT_NAME_PATTERN } from "@/lib/engine/name";
 import { advanceMobilisation } from "@/lib/engine/run";
+import { linkTokenOk } from "@/lib/http/short-code";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import { stageTwoLine } from "./email";
 import { sha256, stampSignedPdf } from "./stamp";
@@ -27,7 +28,7 @@ function mappedValue(field: SignField, known: Record<string, string>, given: Rec
 }
 
 export async function submitSign(token: string, form: FormData, meta: { ip: string; userAgent: string }) {
-  if (token.length < 20 || token.length > 80) return { ok: false as const, message: "This link is not active." };
+  if (!linkTokenOk(token)) return { ok: false as const, message: "This link is not active." };
   const admin = createAdminClient();
   if (!admin) return { ok: false as const, message: STORAGE_MESSAGE };
   if (form.get("consent") !== "yes") return { ok: false as const, message: "Tick the electronic signature consent before you sign." };

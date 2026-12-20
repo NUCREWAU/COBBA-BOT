@@ -4,6 +4,7 @@ import { z } from "zod";
 import { recordEvent } from "@/lib/engine/events";
 import { applyNamePattern, DEFAULT_NAME_PATTERN } from "@/lib/engine/name";
 import { advanceMobilisation } from "@/lib/engine/run";
+import { linkTokenOk } from "@/lib/http/short-code";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import { referenceSlot } from "./copy";
 import { referencePdf } from "./pdf";
@@ -45,7 +46,7 @@ function field(form: FormData, key: string) {
 }
 
 export async function submitReference(token: string, form: FormData) {
-  if (token.length < 20 || token.length > 80) return { ok: false as const, message: "This link is not valid." };
+  if (!linkTokenOk(token)) return { ok: false as const, message: "This link is not valid." };
   const admin = createAdminClient();
   if (!admin) return { ok: false as const, message: STORAGE_MESSAGE };
   const request = await admin

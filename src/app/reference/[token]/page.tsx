@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { ReferenceForm } from "@/components/reference/reference-form";
+import { linkTokenOk } from "@/lib/http/short-code";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import "@/app/reference.css";
 
@@ -29,7 +30,7 @@ function cleanPrivacy(value: unknown) {
 
 async function brandFor(token: string): Promise<Brand> {
   const admin = createAdminClient();
-  if (!admin || token.length < 20 || token.length > 80) return FALLBACK;
+  if (!admin || !linkTokenOk(token)) return FALLBACK;
   const request = await admin.from("reference_requests").select("tenant_id").eq("token", token).maybeSingle();
   if (!request.data) return FALLBACK;
   const tenant = await admin
@@ -68,7 +69,14 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const { token } = await params;
   const brand = await brandFor(token);
   const title = brand.name ? `${brand.name} Reference Check` : "Reference Check";
-  return { title, description: title, openGraph: { title, description: title, siteName: brand.name || "Reference Check" } };
+  return {
+    title,
+    description: title,
+    applicationName: brand.name || "Reference Check",
+    icons: brand.logoSrc ? { icon: brand.logoSrc } : { icon: "/window.svg" },
+    openGraph: { title, description: title, siteName: brand.name || "Reference Check", images: [] },
+    twitter: { title, description: title, images: [] },
+  };
 }
 
 export default async function ReferencePage({
@@ -82,7 +90,7 @@ export default async function ReferencePage({
   const query = await searchParams;
   const brand = await brandFor(token);
   const style = { "--ref-accent": brand.accent } as CSSProperties;
-  if (token.length < 20 || token.length > 80) {
+  if (!linkTokenOk(token)) {
     return (
       <main className="ref-page" style={style}>
         <BrandBar brand={brand} />

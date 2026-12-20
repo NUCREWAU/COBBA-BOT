@@ -31,11 +31,18 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 }
 
 export async function loadPortalBrand(supabase: SupabaseClient, tenantId: string) {
-  const full = await supabase
+  const branded = await supabase
     .from("tenants")
-    .select("name, trading_name, logo_path, accent, sender_name, phone, abn, acn, business_address, street_address, locality, pack_email, pack_emails, cc_site_contact, cc_me, setup_completed_at")
+    .select("name, trading_name, logo_path, accent, sender_name, phone, abn, acn, business_address, street_address, locality, pack_email, pack_emails, cc_site_contact, cc_me, setup_completed_at, custom_domain, domain_verified_at")
     .eq("id", tenantId)
     .maybeSingle();
+  const full = branded.error
+    ? await supabase
+        .from("tenants")
+        .select("name, trading_name, logo_path, accent, sender_name, phone, abn, acn, business_address, street_address, locality, pack_email, pack_emails, cc_site_contact, cc_me, setup_completed_at")
+        .eq("id", tenantId)
+        .maybeSingle()
+    : branded;
   const fallback = full.error
     ? await supabase.from("tenants").select("name, logo_path, phone, abn, acn, business_address, pack_email, setup_completed_at").eq("id", tenantId).maybeSingle()
     : null;
@@ -55,6 +62,8 @@ export async function loadPortalBrand(supabase: SupabaseClient, tenantId: string
     pack_emails?: string[] | null;
     cc_site_contact?: boolean;
     cc_me?: boolean;
+    custom_domain?: string | null;
+    domain_verified_at?: string | null;
   } | null;
   const emails = Array.isArray(row?.pack_emails) ? row.pack_emails.filter((item) => typeof item === "string") : [];
   const packEmail = text(row?.pack_email);
@@ -72,7 +81,9 @@ export async function loadPortalBrand(supabase: SupabaseClient, tenantId: string
     emails: emails.length > 0 ? emails : packEmail ? [packEmail] : [],
     ccSite: Boolean(row?.cc_site_contact),
     ccMe: Boolean(row?.cc_me),
-    ready: !full.error,
+    customDomain: text(row?.custom_domain),
+    domainVerifiedAt: text(row?.domain_verified_at) || null,
+    ready: !branded.error || !full.error,
   };
 }
 

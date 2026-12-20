@@ -6,7 +6,7 @@ import { comingSoonEnabled } from "@/lib/coming-soon";
 
 export function ScrollLasers() {
   const pathname = usePathname();
-  const calm = comingSoonEnabled() || pathname.startsWith("/app") || pathname.startsWith("/track") || pathname.startsWith("/reference") || pathname.startsWith("/sign-in") || pathname.startsWith("/reset-password");
+  const calm = comingSoonEnabled() || pathname.startsWith("/app") || pathname.startsWith("/track") || pathname.startsWith("/onboarding") || pathname.startsWith("/reference") || pathname.startsWith("/sign-in") || pathname.startsWith("/reset-password");
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {

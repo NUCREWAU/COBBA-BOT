@@ -1,8 +1,8 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { safeOrigin } from "@/lib/http/origin";
+import { allocateAccessToken } from "@/lib/http/allocate-token";
+import { tenantLinkOrigin } from "@/lib/http/origin";
 import { documentChecksEnabled } from "@/lib/integrations/checks";
 import { mailConfigured, sendMail } from "@/lib/integrations/mail";
 import { signingConfigured } from "@/lib/integrations/sign";
@@ -94,7 +94,7 @@ export async function setMobilisationControl(supabase: SupabaseClient, id: strin
     patch.paused_at = null;
     patch.archived_at = null;
     patch.deployed_at = mob.deployed_at ?? now;
-    patch.access_token = mob.access_token ?? randomBytes(24).toString("base64url");
+    patch.access_token = mob.access_token ?? (await allocateAccessToken(supabase));
   }
   if (control === "pause") patch.paused_at = now;
   if (control === "archive") patch.archived_at = now;
@@ -251,8 +251,8 @@ export async function advanceMobilisation(supabase: SupabaseClient, id: string, 
     const actionable = planned.filter((row) => row.step === "send" || row.step === "nudge" || row.step === "flag");
     if (actionable.length === 0) break;
     const token = mob.access_token;
-    const origin = token ? await safeOrigin() : "";
-    const link = token ? `${origin}/track/${token}` : "";
+    const origin = token ? await tenantLinkOrigin(supabase, mob.tenant_id) : "";
+    const link = token ? `${origin}/onboarding/${token}` : "";
     const firstName = (person?.full_name ?? "").trim().split(/\s+/)[0] || "";
     const pass = await natePass(planned.map(({ item, step }) => ({ title: item.title, kind: item.kind, step })));
     await supabase.rpc("log_mobilisation_pass", {

@@ -11,6 +11,7 @@ import { candidateSections, type LiveItem } from "@/lib/forms/compose";
 import { fileKnownReferees } from "@/lib/forms/known";
 import { parseFields } from "@/lib/forms/master";
 import { parseSignFields, parseSignPages, type SignField } from "@/lib/signing/types";
+import { linkTokenOk } from "@/lib/http/short-code";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,19 +19,34 @@ export const instant = false;
 
 async function brandFor(token: string) {
   const admin = createAdminClient();
-  if (!admin || token.length < 20 || token.length > 80) return { name: "", logoSrc: null as string | null };
+  if (!admin || !linkTokenOk(token)) return { name: "", logoSrc: null as string | null, phone: "", email: "", address: "" };
   const mob = await admin.from("mobilisations").select("tenant_id").eq("access_token", token).maybeSingle();
-  if (!mob.data) return { name: "", logoSrc: null };
-  const tenant = await admin.from("tenants").select("name, logo_path").eq("id", mob.data.tenant_id).maybeSingle();
+  if (!mob.data) return { name: "", logoSrc: null, phone: "", email: "", address: "" };
+  const tenant = await admin.from("tenants").select("name, logo_path, phone, pack_email, business_address, street_address, locality").eq("id", mob.data.tenant_id).maybeSingle();
   const name = String(tenant.data?.name ?? "").trim();
-  return { name, logoSrc: tenant.data?.logo_path ? `/api/track/${token}/logo` : null };
+  const address = [tenant.data?.street_address || tenant.data?.business_address, tenant.data?.locality].map((part) => String(part ?? "").trim()).filter(Boolean).join(", ");
+  return {
+    name,
+    logoSrc: tenant.data?.logo_path ? `/api/track/${token}/logo` : null,
+    phone: String(tenant.data?.phone ?? "").trim(),
+    email: String(tenant.data?.pack_email ?? "").trim(),
+    address,
+  };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const { token } = await params;
   const brand = await brandFor(token);
   const title = brand.name ? `Onboarding | ${brand.name}` : "Onboarding";
-  return { title, description: brand.name || "Onboarding", openGraph: { title, description: brand.name || "Onboarding", siteName: brand.name || "Onboarding" } };
+  const description = brand.name || "Onboarding";
+  return {
+    title,
+    description,
+    applicationName: brand.name || "Onboarding",
+    icons: brand.logoSrc ? { icon: brand.logoSrc } : { icon: "/window.svg" },
+    openGraph: { title, description, siteName: brand.name || "Onboarding", images: [] },
+    twitter: { title, description, images: [] },
+  };
 }
 
 type Row = {
@@ -48,7 +64,7 @@ function perthDate() {
 
 export default async function TrackPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  if (token.length < 20 || token.length > 80) notFound();
+  if (!linkTokenOk(token)) notFound();
   const supabase = await createClient();
   const opened = await supabase.rpc("open_candidate_link", { p_token: token });
   const rows = (opened.data ?? []) as Row[];
@@ -66,14 +82,20 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
   let waitingOnSignature = false;
   let logoSrc: string | null = null;
   let company = "";
+  let contact = "";
   let job = "";
   let formTitles: string[] = [];
   if (admin) {
     const mob = await admin.from("mobilisations").select("id, tenant_id, run_state, candidate_id").eq("access_token", token).maybeSingle();
     if (mob.data) {
-      const tenant = await admin.from("tenants").select("name, logo_path").eq("id", mob.data.tenant_id).maybeSingle();
+      const tenant = await admin.from("tenants").select("name, logo_path, phone, pack_email, business_address, street_address, locality").eq("id", mob.data.tenant_id).maybeSingle();
       company = String(tenant.data?.name ?? "").trim();
       logoSrc = tenant.data?.logo_path ? `/api/track/${token}/logo` : null;
+      contact = [
+        String(tenant.data?.phone ?? "").trim(),
+        String(tenant.data?.pack_email ?? "").trim(),
+        [tenant.data?.street_address || tenant.data?.business_address, tenant.data?.locality].map((part) => String(part ?? "").trim()).filter(Boolean).join(", "),
+      ].filter(Boolean).join(" · ");
     }
     if (mob.data && mob.data.run_state !== "archived" && mob.data.run_state !== "draft") {
       try {
@@ -154,6 +176,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
     return (
       <main className="track">
         <PortalHero logoSrc={logoSrc} name={company} />
+        {contact ? <p className="track-job">{contact}</p> : null}
         <h2>Your onboarding form</h2>
         <p>{STORAGE_MESSAGE} The checklist is still here, and it can be saved once storage is connected.</p>
         <ul>
@@ -168,6 +191,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
     return (
       <main className="track">
         {company || logoSrc ? <PortalHero logoSrc={logoSrc} name={company} /> : null}
+        {contact ? <p className="track-job">{contact}</p> : null}
         <h1>This link is not active.</h1>
         <p>If the onboarding is paused or archived, the form stays saved for the team.</p>
       </main>
@@ -178,6 +202,7 @@ export default async function TrackPage({ params }: { params: Promise<{ token: s
   return (
     <main className="track">
       <PortalHero logoSrc={logoSrc} name={company} />
+      {contact ? <p className="track-job">{contact}</p> : null}
       {job ? <p className="track-job">{job}</p> : null}
       <h2>{signing ? "Review and sign" : finished ? "Your part is in." : "Your onboarding form"}</h2>
       {formTitles.length > 0 ? (

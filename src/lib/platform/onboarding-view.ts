@@ -137,6 +137,6 @@ export async function loadOnboardingSheet(supabase: SupabaseClient, id: string, 
       state: item.submitted_at ? "Returned" : item.held_at ? "Logged. Open the form here" : item.sent_at ? "Emailed" : "Waiting",
       href: item.held_at && !item.submitted_at ? `/reference/${item.token}` : undefined,
     })),
-    checklistHref: staff && row.access_token ? `/track/${row.access_token}` : "",
+    checklistHref: staff && row.access_token ? `/onboarding/${row.access_token}` : "",
   };
 }

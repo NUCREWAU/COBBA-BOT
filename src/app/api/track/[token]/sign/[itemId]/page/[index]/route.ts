@@ -1,9 +1,10 @@
 import { renderPdfPage } from "@/lib/signing/pages";
+import { linkTokenOk } from "@/lib/http/short-code";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(_request: Request, context: { params: Promise<{ token: string; itemId: string; index: string }> }) {
   const { token, itemId, index } = await context.params;
-  if (token.length < 20 || token.length > 80) return Response.json({ ok: false, message: "This link is not active." }, { status: 404 });
+  if (!linkTokenOk(token)) return Response.json({ ok: false, message: "This link is not active." }, { status: 404 });
   const admin = createAdminClient();
   if (!admin) return Response.json({ ok: false, message: STORAGE_MESSAGE }, { status: 503 });
   const mob = await admin.from("mobilisations").select("id").eq("access_token", token).maybeSingle();

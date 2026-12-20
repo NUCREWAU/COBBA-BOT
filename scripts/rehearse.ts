@@ -122,6 +122,7 @@ async function main() {
     "supabase/migrations/20261218140000_item_enabled.sql",
     "supabase/migrations/20261218150000_business_profile.sql",
     "supabase/migrations/20261218160000_portal_shell.sql",
+    "supabase/migrations/20261220214000_white_label_domain.sql",
   ]) {
     await db.exec(readFileSync(file, "utf8"));
   }
@@ -198,7 +199,7 @@ async function main() {
 
   const mob = await client.from("mobilisations").select("access_token, run_state").eq("id", mobilisationId).maybeSingle();
   const token = String(mob.data?.access_token ?? "");
-  assert(token.length >= 20 && mob.data?.run_state === "running", "deploy opens the checklist link");
+  assert(token.length >= 6 && token.length <= 80 && mob.data?.run_state === "running", "deploy opens the checklist link");
 
   const itemRows = await client
     .from("mobilisation_items")

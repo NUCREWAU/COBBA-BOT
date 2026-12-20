@@ -114,6 +114,7 @@ async function main() {
     "supabase/migrations/20261218140000_item_enabled.sql",
     "supabase/migrations/20261218150000_business_profile.sql",
     "supabase/migrations/20261218160000_portal_shell.sql",
+    "supabase/migrations/20261220214000_white_label_domain.sql",
   ]) {
     await db.exec(readFileSync(file, "utf8"));
   }
@@ -180,14 +181,14 @@ async function main() {
   assert(preview.includes("Subject: Your Rehearsal Co documents are ready to sign"), "the would-be subject is on the timeline");
   assert(!/cobba bot/i.test(preview), "the candidate signing email does not name the product");
   assert(preview.includes("Employment contract"), "the would-be email names the contract");
-  assert(preview.includes("/track/"), "the would-be email includes the signing link");
+  assert(preview.includes("/onboarding/"), "the would-be email includes the signing link");
   const queued = await client.from("outbox").select("status, recipient, subject").eq("recipient", "ada.sign@example.com");
   assert(((queued.data ?? []) as { status: string }[]).every((row) => row.status === "queued"), "the contract email is queued, not sent");
   assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("transmitsms.com") || url.includes("docusign")), "nothing was sent");
 
   const before = await client.from("mobilisations").select("run_state, access_token").eq("id", mobilisationId).maybeSingle();
   const token = String(before.data?.access_token ?? "");
-  assert(before.data?.run_state === "running" && token.length >= 20, "deploy opens the signing link");
+  assert(before.data?.run_state === "running" && token.length >= 6 && token.length <= 80, "deploy opens the signing link");
   const openStage = await client.from("mobilisation_items").select("title, status, stage").eq("mobilisation_id", mobilisationId);
   const stageRows = (openStage.data ?? []) as { title: string; status: string; stage: number }[];
   assert(stageRows.some((row) => Number(row.stage) === 1 && row.status !== "done"), "stage 1 is still waiting for a signature");

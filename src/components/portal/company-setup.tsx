@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { ACCENT_SWATCHES, formatAbn, formatAuPhone, validAbn } from "@/lib/portal/abn";
+import { DomainSetup } from "@/components/portal/domain-setup";
 import { saveCompanySetup, type FormState } from "@/lib/portal/actions";
 
 export type CompanyDraft = {
@@ -19,6 +20,9 @@ export type CompanyDraft = {
   ccSite: boolean;
   ccMe: boolean;
   logo: boolean;
+  domainRoot: string;
+  customDomain: string;
+  domainVerifiedAt: string | null;
 };
 
 function initials(name: string) {
@@ -118,6 +122,7 @@ export function CompanySetup({ initial, templates, writer }: { initial: CompanyD
               </div>
             </div>
           </section>
+          <DomainSetup writer={writer} initialRoot={initial.domainRoot} initialHost={initial.customDomain} verifiedAt={initial.domainVerifiedAt} />
           <section id="step-3" className="portal-card pad">
             <p className="kicker">03 // Where the Mobe Pack goes</p>
             <p>When a person hits 100%, the pack is ready to send to</p>

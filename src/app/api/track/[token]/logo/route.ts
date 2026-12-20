@@ -1,9 +1,10 @@
 import { logoContentType, readLogoBytes } from "@/lib/brand/logo";
+import { linkTokenOk } from "@/lib/http/short-code";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(_request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
-  if (token.length < 20 || token.length > 80) return new Response("Not found.", { status: 404 });
+  if (!linkTokenOk(token)) return new Response("Not found.", { status: 404 });
   const admin = createAdminClient();
   if (!admin) return new Response("Not found.", { status: 404 });
   const mob = await admin.from("mobilisations").select("tenant_id").eq("access_token", token).maybeSingle();
