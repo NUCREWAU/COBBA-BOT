@@ -29,7 +29,7 @@ export function ComingSoonPage() {
             <em>On autopilot.</em>
           </h1>
           <p className="coming-soon-copy">
-            Cobba Bot chases, checks and files every onboarding document, books medicals and sends the Mobe Pack. 24/7, 365 days of the year. It never sleeps.
+            Cobba Bot runs every check, chases every document and gets your people site-ready, from offer to day one. 24/7. It never sleeps.
           </p>
           <Suspense fallback={<div className="m-email coming-soon-fallback" />}>
             <WaitlistForm compact hideStorage />

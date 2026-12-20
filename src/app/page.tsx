@@ -4,7 +4,7 @@ import { HomePage } from "@/components/marketing/home-page";
 import { comingSoonEnabled } from "@/lib/coming-soon";
 
 const comingSoonDescription =
-  "Cobba Bot chases, checks and files every onboarding document, books medicals and sends the Mobe Pack. 24/7, 365 days of the year. It never sleeps.";
+  "Cobba Bot runs every check, chases every document and gets your people site-ready, from offer to day one. 24/7. It never sleeps.";
 
 export const metadata: Metadata = comingSoonEnabled()
   ? {
