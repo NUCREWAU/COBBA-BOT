@@ -24,6 +24,20 @@ function plain(message: string, status: number) {
   });
 }
 
+const NEUTRAL_ICON = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
+  (char) => char.charCodeAt(0),
+);
+
+function candidateAsset(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path !== "/favicon.ico" && path !== "/icon.svg" && path !== "/icon.png" && path !== "/apple-icon.png") return false;
+  const host = normaliseHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "");
+  if (!platformHost(host)) return true;
+  const referer = request.headers.get("referer") ?? "";
+  return /\/(onboarding|track|reference)\//.test(referer);
+}
+
 async function customHostResponse(request: NextRequest) {
   const host = normaliseHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "");
   if (platformHost(host)) return null;
@@ -37,6 +51,11 @@ async function customHostResponse(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
+  if (candidateAsset(request)) {
+    return new NextResponse(NEUTRAL_ICON, {
+      headers: { "content-type": "image/png", "cache-control": "no-store" },
+    });
+  }
   const hosted = await customHostResponse(request);
   if (hosted) return hosted;
   if (!request.nextUrl.pathname.startsWith("/app")) return NextResponse.next();
@@ -96,5 +115,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };
