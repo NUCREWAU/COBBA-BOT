@@ -121,6 +121,21 @@
   align-items: center;
 }
 
+.ref-scale {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.ref-scale em {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ref-scale span {
+  min-width: 36px;
+  padding: 0 8px;
+}
+
 .ref-pills label,
 .ref-scale label {
   position: relative;
