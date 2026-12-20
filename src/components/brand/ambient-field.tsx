@@ -2,13 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { comingSoonEnabled } from "@/lib/coming-soon";
 
 type Dot = { x: number; y: number; r: number; vx: number; vy: number; a: number };
 
 export function AmbientField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pathname = usePathname();
-  const calm = pathname.startsWith("/app") || pathname.startsWith("/track") || pathname.startsWith("/reference") || pathname.startsWith("/sign-in") || pathname.startsWith("/reset-password");
+  const calm = (comingSoonEnabled() && pathname === "/") || pathname.startsWith("/app") || pathname.startsWith("/track") || pathname.startsWith("/reference") || pathname.startsWith("/sign-in") || pathname.startsWith("/reset-password");
 
   useEffect(() => {
     if (calm) return;
