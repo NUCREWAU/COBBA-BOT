@@ -151,6 +151,14 @@ export function formatAuTime(value: string | null) {
   return new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", hour: "numeric", minute: "2-digit" }).format(date);
 }
 
+export function formatAuStamp(value: string | null) {
+  if (!value) return "—";
+  const day = formatAuDate(value);
+  const time = formatAuTime(value);
+  if (day === "—" || time === "—") return "—";
+  return `${day} ${time} AWST`;
+}
+
 export function parseAuDate(value: string) {
   const trimmed = value.trim();
   const au = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx scripts/verify.ts && node --conditions=react-server --import tsx scripts/rehearse.ts && node --conditions=react-server --import tsx scripts/sign-rehearse.ts"
+    "test": "tsx scripts/verify.ts && node --conditions=react-server --import tsx scripts/rehearse.ts && node --conditions=react-server --import tsx scripts/sign-rehearse.ts && node --conditions=react-server --import tsx scripts/inbound-sms.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { UploadForm } from "@/components/app/upload-form";
 import { tickPortalItem } from "@/lib/portal/actions";
 import type { DeskCard } from "@/lib/portal/load";
-import { formatAuTime } from "@/lib/portal/present";
+import { formatAuStamp } from "@/lib/portal/present";
 
 function ring(pct: number) {
   const length = 163;
@@ -227,7 +227,7 @@ export function Dashboard({
                 <div className="activity">
                   <div className="kicker">Cobba Bot activity</div>
                   {current.activity.length === 0 ? <p>No activity yet.</p> : current.activity.map((line) => (
-                    <div key={`${line.at}-${line.text}`}><span>{formatAuTime(line.at)}</span><span>{line.text}</span></div>
+                    <div key={`${line.at}-${line.text}`}><span>{formatAuStamp(line.at)}</span><span>{line.text}</span></div>
                   ))}
                 </div>
               </div>

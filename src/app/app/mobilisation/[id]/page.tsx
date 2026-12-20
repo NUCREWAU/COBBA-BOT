@@ -104,7 +104,7 @@ export default async function ProfilePage({
       }))}
       contacts={contacts.error ? [] : (contacts.data ?? []).map((item) => ({
         id: item.id,
-        at: `${formatAuDate(item.at)} ${formatAuTime(item.at)}`,
+        at: `${formatAuDate(item.at)} ${formatAuTime(item.at)} AWST`,
         label: contactLabel(item.by_name, item.channel),
         note: item.note,
       }))}

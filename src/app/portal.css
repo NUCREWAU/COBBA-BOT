@@ -276,7 +276,8 @@ body:has(.portal) .m-bot, body:has(.setup-screen) .m-bot { display: none; }
 .need-card { border: 1px solid rgba(255, 181, 71, 0.4); border-radius: 14px; background: rgba(255, 181, 71, 0.08); padding: 16px 18px; }
 .need-card.calm { border-color: var(--line); background: transparent; }
 .activity { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
-.activity div { display: grid; grid-template-columns: 64px 1fr; gap: 10px; margin-top: 9px; font-size: 13px; }
+.activity div { display: grid; grid-template-columns: 168px 1fr; gap: 10px; margin-top: 9px; font-size: 13px; }
+.activity div span:first-child { white-space: nowrap; color: var(--text-3); }
 .btn, .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -459,6 +460,7 @@ textarea.portal-field { height: 110px; padding: 12px 14px; }
   .list-card .filter { width: auto; flex: 0 0 auto; }
   .mob-row .when { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; }
   .detail-foot, .profile-grid, .profile-split { grid-template-columns: 1fr; }
+  .activity div { grid-template-columns: 1fr; gap: 2px; }
   .brand-row, .setup-top { display: grid; }
   .setup-screen { padding: 16px 14px 100px; }
   .setup-screen h1 { font-size: 40px; }
