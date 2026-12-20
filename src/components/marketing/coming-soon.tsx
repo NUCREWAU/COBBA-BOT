@@ -1,27 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { LogoLockup } from "@/components/brand/logo";
+import { ComingSoonOrbit } from "@/components/marketing/coming-soon-orbit";
 import { ComingSoonStage } from "@/components/marketing/coming-soon-stage";
-import { ComingSoonVideo } from "@/components/marketing/coming-soon-video";
 import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { WaitlistForm } from "@/components/marketing/waitlist-form";
 import { copyrightYear, site } from "@/lib/site";
 
-const CAPABILITIES = [
-  "Driver's licence",
-  "Work rights (VEVO)",
-  "Headshots",
-  "Reference checks",
-  "Custom forms",
-  "E-signatures",
-  "Medical bookings",
-  "Built-in SMS & email",
-  "White-label software",
-] as const;
-
 export function ComingSoonPage() {
   return (
-    <div className="coming-soon">
+    <div className="coming-soon coming-soon-home">
       <ComingSoonStage />
       <header className="coming-soon-top">
         <LogoLockup size={40} />
@@ -52,15 +40,8 @@ export function ComingSoonPage() {
             <Link href="/privacy">Privacy</Link>
           </p>
         </div>
-        <ComingSoonVideo />
+        <ComingSoonOrbit />
       </main>
-      <section className="coming-soon-capabilities" aria-label="What Cobba Bot handles">
-        <ul>
-          {CAPABILITIES.map((label) => (
-            <li key={label}>{label}</li>
-          ))}
-        </ul>
-      </section>
       <footer className="coming-soon-foot">
         <p>© {copyrightYear} Cobba Bot · ABN {site.abn}</p>
         <NucrewSignature />
