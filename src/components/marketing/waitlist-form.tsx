@@ -15,7 +15,8 @@ async function saveWaitlist(payload: { email: string; fullName?: string; company
   }
 }
 
-export function WaitlistForm({ compact = false, note = false }: { compact?: boolean; note?: boolean }) {
+export function WaitlistForm({ compact = false, note = false, australia = false }: { compact?: boolean; note?: boolean; australia?: boolean }) {
+  const storage = australia ? "Data stored in Australia." : "Your data is stored in Sydney, Australia.";
   const params = useSearchParams();
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
 
@@ -36,7 +37,7 @@ export function WaitlistForm({ compact = false, note = false }: { compact?: bool
   if (status === "saved") {
     return (
       <p className="waitlist-saved">
-        You are on the waitlist. Our team will speak with you about signing up. Your data is stored in Sydney, Australia.
+        You are on the waitlist. Our team will speak with you about signing up. {storage}
       </p>
     );
   }
@@ -51,7 +52,7 @@ export function WaitlistForm({ compact = false, note = false }: { compact?: bool
             {status === "saving" ? "Joining…" : "Join the waitlist →"}
           </button>
         </form>
-        {note ? <p className="coming-soon-note">Your data is stored in Sydney, Australia.</p> : null}
+        {note ? <p className="coming-soon-note">{storage}</p> : null}
       </>
     );
   }

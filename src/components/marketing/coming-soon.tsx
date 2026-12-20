@@ -12,33 +12,40 @@ export function ComingSoonPage() {
     <div className="coming-soon">
       <ComingSoonStage />
       <header className="coming-soon-top">
-        <LogoLockup size={42} />
-        <p className="coming-soon-status">
-          <span className="coming-soon-beacon" />
-          COMING SOON · 24/7 · 365
-        </p>
+        <LogoLockup size={40} />
+        <div className="coming-soon-actions">
+          <p className="coming-soon-status">
+            <span className="coming-soon-beacon" />
+            COMING SOON · 24/7 · 365
+          </p>
+          <Link className="coming-soon-login" href="/sign-in">LOG IN</Link>
+        </div>
       </header>
       <main className="coming-soon-main">
         <div className="coming-soon-copyblock">
           <h1>
-            <span className="coming-soon-line">Workforce Management</span>
-            <span>on Autopilot</span>
+            <span>Workforce</span>
+            <span>management.</span>
+            <em>On autopilot.</em>
           </h1>
-          <p className="coming-soon-lede">Join the waitlist</p>
-          <p className="coming-soon-copy">Enter your email to speak with our team about signing up</p>
+          <p className="coming-soon-copy">
+            Cobba Bot chases, checks and files every onboarding document, books medicals and sends the Mobe Pack. 24/7, 365 days of the year. It never sleeps.
+          </p>
           <Suspense fallback={<div className="m-email coming-soon-fallback" />}>
-            <WaitlistForm compact note />
+            <WaitlistForm compact australia />
           </Suspense>
-          <p className="coming-soon-note">24/7, 365 days of the year. It never sleeps.</p>
+          <p className="coming-soon-fine">Founding customers get first access and launch pricing.</p>
         </div>
         <ComingSoonOrbit />
       </main>
       <footer className="coming-soon-foot">
-        <div className="coming-soon-foot-left">
-          <p>© {copyrightYear} Cobba Bot · ABN {site.abn}</p>
-          <Link className="coming-soon-staff" href="/sign-in">Staff</Link>
-        </div>
+        <p>© {copyrightYear} Cobba Bot · ABN {site.abn} · Data stored in Australia</p>
         <NucrewSignature />
+        <nav aria-label="Coming soon links">
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+        </nav>
       </footer>
     </div>
   );
