@@ -58,10 +58,11 @@ export async function proxy(request: NextRequest) {
   }
   const hosted = await customHostResponse(request);
   if (hosted) return hosted;
-  if (!request.nextUrl.pathname.startsWith("/app")) return NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-request-path", request.nextUrl.pathname);
+  if (!request.nextUrl.pathname.startsWith("/app")) return NextResponse.next({ request: { headers: requestHeaders } });
   if (!isSupabaseConfigured()) return NextResponse.next();
 
-  const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-cobba-path", request.nextUrl.pathname);
   requestHeaders.set("x-cobba-candidate", request.nextUrl.searchParams.get("c") ?? "");
   let response = NextResponse.next({ request: { headers: requestHeaders } });

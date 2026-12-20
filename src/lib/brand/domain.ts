@@ -59,7 +59,20 @@ export function candidatePathAllowed(pathname: string) {
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
     pathname === "/icon.svg" ||
-    pathname === "/icon.png"
+    pathname === "/icon.png" ||
+    pathname === "/apple-icon.png" ||
+    pathname === "/window.svg"
+  );
+}
+
+export function candidateSurface(pathname: string) {
+  return (
+    pathname === "/onboarding" ||
+    pathname.startsWith("/onboarding/") ||
+    pathname === "/track" ||
+    pathname.startsWith("/track/") ||
+    pathname === "/reference" ||
+    pathname.startsWith("/reference/")
   );
 }
 

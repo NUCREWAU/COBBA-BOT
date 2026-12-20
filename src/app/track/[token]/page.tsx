@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { MobilisationForm } from "@/components/app/mobilisation-form";
 import { PortalHero } from "@/components/app/portal-hero";
 import { SignPad } from "@/components/app/sign-pad";
@@ -64,7 +63,14 @@ function perthDate() {
 
 export default async function TrackPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  if (!linkTokenOk(token)) notFound();
+  if (!linkTokenOk(token)) {
+    return (
+      <main className="track">
+        <h1>This link is not active.</h1>
+        <p>Open the link from your message.</p>
+      </main>
+    );
+  }
   const supabase = await createClient();
   const opened = await supabase.rpc("open_candidate_link", { p_token: token });
   const rows = (opened.data ?? []) as Row[];

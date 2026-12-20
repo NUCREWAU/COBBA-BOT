@@ -12,7 +12,7 @@ import { gatewayChat, grokOutputText, grokRequest, linesFrom } from "../src/lib/
 import { applyNamePattern, packFileName } from "../src/lib/engine/name";
 import { nextRunState, nextStep, perthClock, stepForItem, type BoardItem, type ItemSnapshot } from "../src/lib/engine/plan";
 import { outboundOrigin } from "../src/lib/http/public-origin";
-import { cnameMatches, normaliseRootDomain, onboardingHost, tenantOrigin } from "../src/lib/brand/domain";
+import { candidateSurface, cnameMatches, normaliseRootDomain, onboardingHost, tenantOrigin } from "../src/lib/brand/domain";
 import { linkTokenOk, shortCode, SHORT_CODE_ALPHABET } from "../src/lib/http/short-code";
 import { claimRefereeSms, mobileTextedRecently, normaliseMobile } from "../src/lib/references/mobile";
 import { referenceInvite, referenceInviteSms, referenceNudgeSms, referenceSlot, refereeChaseSms } from "../src/lib/references/copy";
@@ -226,6 +226,8 @@ assert(
 );
 assert(!tenantOrigin({ custom_domain: "cobba-bot.vercel.app", domain_verified_at: "2026-12-20T00:00:00Z" }).includes("vercel.app"), "a Vercel host is never the tenant origin");
 assert(cnameMatches(["cname.vercel-dns.com."]), "the Vercel CNAME verifies the domain");
+assert(candidateSurface("/onboarding/short"), "a short onboarding path stays on the candidate surface");
+assert(!candidateSurface("/"), "the marketing home is not a candidate surface");
 assert(normaliseMobile("0402 602 704") === "0402602704", "a spaced mobile normalises");
 assert(normaliseMobile("+61 402 602 704") === "0402602704", "an international mobile normalises to the same local number");
 const seenMobiles = new Set<string>();
