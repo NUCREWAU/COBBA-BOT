@@ -6,7 +6,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "Log in | Cobba Bot",
-  description: "Log in to Cobba Bot. Onboarding, end to end. On autopilot.",
+  description: "Log in to Cobba Bot. Workforce management. On autopilot.",
 };
 
 export default async function SignInPage({
