@@ -1,14 +1,15 @@
 import type { CSSProperties } from "react";
 import { Logo } from "@/components/brand/logo";
 
-const CAPABILITIES = [
-  "Driver's licence",
-  "White-label software",
-  "Headshots",
-  "Work rights (VEVO)",
-  "Custom forms",
-  "Built-in SMS & email",
+const INNER_CAPABILITIES = ["SMS", "Email", "Mobe Pack", "Inductions"] as const;
+
+const OUTER_CAPABILITIES = [
+  "AI assistant",
   "E-signatures",
+  "Smart forms",
+  "Background checks",
+  "Right to work",
+  "Licence checks",
   "Reference checks",
   "Medical bookings",
 ] as const;
@@ -96,7 +97,8 @@ export function ComingSoonOrbit() {
       <span className="cs-ring cs-ring-dash cs-ring-dash-rev" aria-hidden="true" />
       <span className="cs-ring cs-ring-inner" aria-hidden="true" />
       <span className="cs-ring cs-ring-outer" aria-hidden="true" />
-      <OrbitRing labels={CAPABILITIES} ring="outer" duration={56} />
+      <OrbitRing labels={INNER_CAPABILITIES} ring="inner" duration={44} reverse />
+      <OrbitRing labels={OUTER_CAPABILITIES} ring="outer" duration={64} />
       <div className="cs-core">
         <Logo size={132} />
       </div>
