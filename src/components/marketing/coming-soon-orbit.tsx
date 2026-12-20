@@ -14,6 +14,24 @@ const OUTER_CAPABILITIES = [
   "Medical bookings",
 ] as const;
 
+const MOBILE_INNER_CAPABILITIES = [
+  "SMS",
+  "AI assistant",
+  "Email",
+  "Smart forms",
+  "Inductions",
+  "Mobe Pack",
+] as const;
+
+const MOBILE_OUTER_CAPABILITIES = [
+  "Background checks",
+  "Right to work",
+  "Reference checks",
+  "E-signatures",
+  "Medical bookings",
+  "Licence checks",
+] as const;
+
 const STARS = [
   [8, 14, 1.4, 0],
   [18, 72, 1.1, 0.6],
@@ -46,11 +64,13 @@ function OrbitRing({
   ring,
   duration,
   reverse = false,
+  offset = 0,
 }: {
   labels: readonly string[];
   ring: "inner" | "outer";
   duration: number;
   reverse?: boolean;
+  offset?: number;
 }) {
   return (
     <ul
@@ -58,9 +78,14 @@ function OrbitRing({
       style={{ "--orbit-duration": `${duration}s` } as CSSProperties}
     >
       {labels.map((label, index) => {
-        const angle = (360 / labels.length) * index - 90;
+        const angle = (360 / labels.length) * index - 90 + offset;
+        const turn = ((angle % 360) + 360) % 360;
         return (
-          <li key={label} className="cs-slot" style={{ "--a": `${angle}deg` } as CSSProperties}>
+          <li
+            key={label}
+            className="cs-slot"
+            style={{ "--a": `${angle}deg`, "--d": `${(turn / 360) * 100}%` } as CSSProperties}
+          >
             <span className="cs-pill">
               <i />
               {label}
@@ -97,8 +122,14 @@ export function ComingSoonOrbit() {
       <span className="cs-ring cs-ring-dash cs-ring-dash-rev" aria-hidden="true" />
       <span className="cs-ring cs-ring-inner" aria-hidden="true" />
       <span className="cs-ring cs-ring-outer" aria-hidden="true" />
-      <OrbitRing labels={INNER_CAPABILITIES} ring="inner" duration={44} reverse />
-      <OrbitRing labels={OUTER_CAPABILITIES} ring="outer" duration={64} />
+      <div className="cs-rings cs-rings-desktop">
+        <OrbitRing labels={INNER_CAPABILITIES} ring="inner" duration={44} reverse />
+        <OrbitRing labels={OUTER_CAPABILITIES} ring="outer" duration={64} />
+      </div>
+      <div className="cs-rings cs-rings-mobile">
+        <OrbitRing labels={MOBILE_INNER_CAPABILITIES} ring="inner" duration={56} offset={27} />
+        <OrbitRing labels={MOBILE_OUTER_CAPABILITIES} ring="outer" duration={56} />
+      </div>
       <div className="cs-core">
         <Logo size={132} />
       </div>
