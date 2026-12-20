@@ -1,24 +1,74 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { PortalHero } from "@/components/app/portal-hero";
+import { ReferenceForm } from "@/components/reference/reference-form";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
+import "@/app/reference.css";
 
 export const instant = false;
 
-async function brandFor(token: string) {
+type Brand = {
+  name: string;
+  logoSrc: string | null;
+  accent: string;
+  phone: string;
+  email: string;
+  privacyUrl: string | null;
+};
+
+const FALLBACK: Brand = { name: "", logoSrc: null, accent: "#F26B1D", phone: "", email: "", privacyUrl: null };
+
+function cleanAccent(value: unknown) {
+  const accent = String(value ?? "").trim().toUpperCase();
+  return /^#[0-9A-F]{6}$/.test(accent) ? accent : "#F26B1D";
+}
+
+function cleanPrivacy(value: unknown) {
+  const url = String(value ?? "").trim();
+  return /^https?:\/\//i.test(url) ? url : null;
+}
+
+async function brandFor(token: string): Promise<Brand> {
   const admin = createAdminClient();
-  if (!admin || token.length < 20 || token.length > 80) return { name: "", logoSrc: null as string | null };
+  if (!admin || token.length < 20 || token.length > 80) return FALLBACK;
   const request = await admin.from("reference_requests").select("tenant_id").eq("token", token).maybeSingle();
-  if (!request.data) return { name: "", logoSrc: null };
-  const tenant = await admin.from("tenants").select("name, logo_path").eq("id", request.data.tenant_id).maybeSingle();
+  if (!request.data) return FALLBACK;
+  const tenant = await admin
+    .from("tenants")
+    .select("name, logo_path, accent, phone, pack_email")
+    .eq("id", request.data.tenant_id)
+    .maybeSingle();
+  const privacy = await admin.from("tenants").select("privacy_url").eq("id", request.data.tenant_id).maybeSingle();
   const name = String(tenant.data?.name ?? "").trim();
-  return { name, logoSrc: tenant.data?.logo_path ? `/api/reference/${token}/logo` : null };
+  return {
+    name,
+    logoSrc: tenant.data?.logo_path ? `/api/reference/${token}/logo` : null,
+    accent: cleanAccent(tenant.data?.accent),
+    phone: String(tenant.data?.phone ?? "").trim(),
+    email: String(tenant.data?.pack_email ?? "").trim(),
+    privacyUrl: privacy.error ? null : cleanPrivacy(privacy.data?.privacy_url),
+  };
+}
+
+function BrandBar({ brand }: { brand: Brand }) {
+  const label = brand.name || "Reference check";
+  return (
+    <header className="ref-bar">
+      {brand.logoSrc ? (
+        // The logo is the tenant upload, served from this app.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={brand.logoSrc} alt={label} />
+      ) : (
+        <span>{label}</span>
+      )}
+    </header>
+  );
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const { token } = await params;
   const brand = await brandFor(token);
-  const title = brand.name ? `Reference | ${brand.name}` : "Reference";
-  return { title, description: brand.name || "Reference", openGraph: { title, description: brand.name || "Reference", siteName: brand.name || "Reference" } };
+  const title = brand.name ? `${brand.name} Reference Check` : "Reference Check";
+  return { title, description: title, openGraph: { title, description: title, siteName: brand.name || "Reference Check" } };
 }
 
 export default async function ReferencePage({
@@ -31,21 +81,26 @@ export default async function ReferencePage({
   const { token } = await params;
   const query = await searchParams;
   const brand = await brandFor(token);
+  const style = { "--ref-accent": brand.accent } as CSSProperties;
   if (token.length < 20 || token.length > 80) {
     return (
-      <main className="track">
-        {brand.name || brand.logoSrc ? <PortalHero logoSrc={brand.logoSrc} name={brand.name} /> : null}
-        <h1>This link is not valid.</h1>
+      <main className="ref-page" style={style}>
+        <BrandBar brand={brand} />
+        <div className="ref-main">
+          <h1>This link is not valid.</h1>
+        </div>
       </main>
     );
   }
   const admin = createAdminClient();
   if (!admin) {
     return (
-      <main className="track">
-        {brand.name || brand.logoSrc ? <PortalHero logoSrc={brand.logoSrc} name={brand.name} /> : null}
-        <h1>{STORAGE_MESSAGE}</h1>
-        <p>This reference stays here. It can be completed once storage is connected.</p>
+      <main className="ref-page" style={style}>
+        <BrandBar brand={brand} />
+        <div className="ref-main">
+          <h1>{STORAGE_MESSAGE}</h1>
+          <p className="ref-note">This reference stays here. It can be completed once storage is connected.</p>
+        </div>
       </main>
     );
   }
@@ -56,62 +111,56 @@ export default async function ReferencePage({
     .maybeSingle();
   if (!request.data) {
     return (
-      <main className="track">
-        <h1>This link is not valid.</h1>
+      <main className="ref-page" style={style}>
+        <BrandBar brand={brand} />
+        <div className="ref-main">
+          <h1>This link is not valid.</h1>
+        </div>
       </main>
     );
   }
   if (request.data.submitted_at || query.done === "1") {
+    const contact = [brand.email, brand.phone].filter(Boolean).join(" · ");
     return (
-      <main className="track">
-        <PortalHero logoSrc={brand.logoSrc} name={brand.name} />
-        <h1>Thank you.</h1>
-        <p>This reference is in. The link is finished.</p>
+      <main className="ref-page ref-thanks" style={style}>
+        <BrandBar brand={brand} />
+        <div className="ref-main">
+          <h1>Thank you for your time and assistance.</h1>
+          {contact ? <p>{contact}</p> : null}
+        </div>
       </main>
     );
   }
-  const [referee, person] = await Promise.all([
-    admin.from("referees").select("first_name, surname, company, position_title").eq("id", request.data.referee_id).maybeSingle(),
+  const [referee, person, mobilisation] = await Promise.all([
+    admin.from("referees").select("first_name, surname, company, position_title, email, mobile").eq("id", request.data.referee_id).maybeSingle(),
     admin.from("candidates").select("full_name").eq("id", request.data.candidate_id).maybeSingle(),
+    admin.from("mobilisations").select("role_name").eq("id", request.data.mobilisation_id).maybeSingle(),
   ]);
-  const today = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
+  const candidate = person.data?.full_name || "the candidate";
+  const role = String(mobilisation.data?.role_name ?? "").trim();
+  const team = brand.name ? `the ${brand.name} team` : "the team";
+  const prefill = {
+    fullName: referee.data ? `${referee.data.first_name} ${referee.data.surname}`.trim() : "",
+    position: String(referee.data?.position_title ?? ""),
+    company: String(referee.data?.company ?? ""),
+    contactNumber: String(referee.data?.mobile ?? ""),
+    email: String(referee.data?.email ?? ""),
+  };
   return (
-    <main className="track">
-      <PortalHero logoSrc={brand.logoSrc} name={brand.name} />
-      <h1>Reference</h1>
-      <p>
-        {person.data?.full_name || "A candidate"} listed {referee.data ? `${referee.data.first_name} ${referee.data.surname}` : "you"}
-        {referee.data ? `, ${referee.data.position_title} at ${referee.data.company}` : ""}.
-      </p>
-      {query.error ? <p className="form-note">{query.error}</p> : null}
-      <form className="desk-form" action={`/api/reference/${token}`} method="post">
-        <label htmlFor="relationship">How do you know them?</label>
-        <input id="relationship" name="relationship" required maxLength={160} placeholder="Supervisor, colleague" />
-        <label htmlFor="started">Worked together from</label>
-        <input id="started" name="started" maxLength={40} placeholder="Month and year" />
-        <label htmlFor="ended">Until</label>
-        <input id="ended" name="ended" maxLength={40} placeholder="Month and year, or current" />
-        <label htmlFor="duties">Role and duties</label>
-        <textarea id="duties" name="duties" maxLength={1000} rows={3} />
-        <label htmlFor="performance">Performance</label>
-        <textarea id="performance" name="performance" maxLength={1000} rows={3} />
-        <label htmlFor="safety">Safety</label>
-        <textarea id="safety" name="safety" maxLength={1000} rows={3} />
-        <label htmlFor="reliability">Reliability</label>
-        <textarea id="reliability" name="reliability" maxLength={1000} rows={3} />
-        <label htmlFor="reemploy">Would you re-employ them?</label>
-        <select id="reemploy" name="reemploy" required defaultValue="Yes">
-          <option value="Yes">Yes</option>
-          <option value="No">No</option>
-        </select>
-        <label htmlFor="comments">Comments</label>
-        <textarea id="comments" name="comments" maxLength={1000} rows={3} />
-        <label htmlFor="signature">Your name</label>
-        <input id="signature" name="signature" required maxLength={120} defaultValue={referee.data ? `${referee.data.first_name} ${referee.data.surname}` : ""} />
-        <label htmlFor="signedOn">Date</label>
-        <input id="signedOn" name="signedOn" required maxLength={20} defaultValue={today} />
-        <button className="desk-button" type="submit">Submit reference</button>
-      </form>
+    <main className="ref-page" style={style}>
+      <BrandBar brand={brand} />
+      <div className="ref-main">
+        <h1>{brand.name ? `${brand.name} Reference Check` : "Reference Check"}</h1>
+        <p className="ref-card">
+          {candidate}
+          {role ? ` · ${role}` : ""}
+        </p>
+        <p className="ref-intro">
+          Thank you for providing a reference. It takes about 5 minutes. Your answers are confidential and go straight to {team}.
+        </p>
+        {query.error ? <p className="ref-error">{query.error}</p> : null}
+        <ReferenceForm token={token} prefill={prefill} privacyUrl={brand.privacyUrl} />
+      </div>
     </main>
   );
 }

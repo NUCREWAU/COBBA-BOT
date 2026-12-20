@@ -2,11 +2,11 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { wouldHaveReference } from "@/lib/engine/copy";
 import { recordEvent } from "@/lib/engine/events";
 import { perthClock } from "@/lib/engine/plan";
 import { safeOrigin } from "@/lib/http/origin";
 import { mailConfigured, sendMail } from "@/lib/integrations/mail";
+import { sendSmsResult, smsConfigured } from "@/lib/integrations/sms";
 import { referenceInvite, referenceSlot } from "./copy";
 
 const GAP_MS = 4 * 60 * 60 * 1000;
@@ -25,11 +25,13 @@ type RequestRow = {
   submitted_at: string | null;
 };
 
+type ChannelResult = "sent" | "queued" | "failed" | "skipped";
+
 async function sendReference(
   supabase: SupabaseClient,
   mob: Mob,
   request: RequestRow,
-  email: string,
+  contact: { email: string; mobile: string },
   name: string,
   text: string,
   nowMs: number,
@@ -52,41 +54,89 @@ async function sendReference(
           .select("id")
       : await supabase.from("reference_requests").update({ sent_at: now }).eq("id", request.id).is("sent_at", null).select("id");
   if (!claimed.data?.length) return;
-  const mailed = await sendMail({
-    to: email,
-    subject,
-    text,
-    fromName,
-  });
-  if (mailed.sent) {
-    if (retryHeld || request.held_at) await supabase.from("reference_requests").update({ held_at: null, sent_at: now }).eq("id", request.id);
+
+  const smsTask = contact.mobile
+    ? smsConfigured()
+      ? sendSmsResult(contact.mobile, text.slice(0, 600)).then((result) => (result.ok ? "sent" : "failed") as ChannelResult)
+      : Promise.resolve("queued" as ChannelResult)
+    : Promise.resolve("skipped" as ChannelResult);
+  const mailTask = contact.email
+    ? mailConfigured()
+      ? sendMail({ to: contact.email, subject, text, fromName }).then((result) => (result.sent ? "sent" : "failed") as ChannelResult)
+      : Promise.resolve("queued" as ChannelResult)
+    : Promise.resolve("skipped" as ChannelResult);
+
+  const [sms, mail] = await Promise.allSettled([smsTask, mailTask]);
+  const smsResult: ChannelResult = sms.status === "fulfilled" ? sms.value : "failed";
+  const mailResult: ChannelResult = mail.status === "fulfilled" ? mail.value : "failed";
+
+  if (smsResult === "sent") {
     await recordEvent(supabase, {
       tenantId: mob.tenant_id,
       mobilisationId: mob.id,
       kind: "reference",
-      detail: nudge ? `Chased ${name} for a reference.` : `Emailed ${name} for a reference.`,
+      detail: nudge ? `Chased ${name} by text.` : `Texted ${name} for a reference.`,
     });
+  } else if (smsResult === "queued") {
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "reference",
+      detail: `Would have texted ${name} the reference request.`,
+    });
+  } else if (smsResult === "failed") {
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "reference",
+      detail: `Could not text ${name} for a reference.`,
+    });
+  }
+
+  if (mailResult === "sent") {
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "reference",
+      detail: nudge ? `Chased ${name} by email.` : `Emailed ${name} for a reference.`,
+    });
+  } else if (mailResult === "queued") {
+    if (!retryHeld && contact.email) {
+      await supabase.from("outbox").insert({
+        tenant_id: mob.tenant_id,
+        channel: "email",
+        recipient: contact.email,
+        subject,
+        body: text,
+        status: "queued",
+      });
+    }
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "reference",
+      detail: `Would have emailed ${name} the reference request.`,
+    });
+  } else if (mailResult === "failed") {
+    await recordEvent(supabase, {
+      tenantId: mob.tenant_id,
+      mobilisationId: mob.id,
+      kind: "reference",
+      detail: `Could not email ${name} for a reference.`,
+    });
+  }
+
+  const delivered = smsResult === "sent" || mailResult === "sent";
+  const waitingOnProvider = smsResult === "queued" || mailResult === "queued";
+  if (delivered) {
+    if (retryHeld || request.held_at) await supabase.from("reference_requests").update({ held_at: null, sent_at: request.sent_at ?? now }).eq("id", request.id);
     return;
   }
-  if (!mailConfigured()) {
-    if (retryHeld) return;
+  if (waitingOnProvider && !retryHeld) {
     await supabase.from("reference_requests").update({ held_at: now }).eq("id", request.id);
-    await supabase.from("outbox").insert({
-      tenant_id: mob.tenant_id,
-      channel: "email",
-      recipient: email,
-      subject,
-      body: text,
-      status: "queued",
-    });
-    await recordEvent(supabase, {
-      tenantId: mob.tenant_id,
-      mobilisationId: mob.id,
-      kind: "reference",
-      detail: wouldHaveReference(name),
-    });
     return;
   }
+  if (retryHeld) return;
   await supabase
     .from("reference_requests")
     .update(
@@ -99,7 +149,7 @@ async function sendReference(
 
 export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs: number) {
   const [referees, requests, person, items] = await Promise.all([
-    supabase.from("referees").select("id, first_name, surname, email").eq("candidate_id", mob.candidate_id).order("created_at"),
+    supabase.from("referees").select("id, first_name, surname, email, mobile").eq("candidate_id", mob.candidate_id).order("created_at"),
     supabase
       .from("reference_requests")
       .select("id, referee_id, token, sent_at, held_at, nudge_count, last_nudged_at, submitted_at")
@@ -117,6 +167,8 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
   for (let index = 0; index < referees.data.length; index += 1) {
     const referee = referees.data[index];
     const name = `${referee.first_name} ${referee.surname}`.trim();
+    const email = String(referee.email ?? "").trim();
+    const mobile = String(referee.mobile ?? "").trim();
     const item = (items.data ?? []).find((row) => referenceSlot(row.title) === index + 1);
     let request = byReferee.get(referee.id);
     if (!request) {
@@ -135,25 +187,26 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
       request = inserted.data as RequestRow;
     }
     if (request.submitted_at) continue;
-    if (!referee.email) {
+    if (!email && !mobile) {
       if (item && item.status !== "done" && item.status !== "needs_you") {
         await supabase.from("mobilisation_items").update({ status: "needs_you" }).eq("id", item.id);
         await recordEvent(supabase, {
           tenantId: mob.tenant_id,
           mobilisationId: mob.id,
           kind: "reference",
-          detail: `Needs you: ${name} has no email for a reference.`,
+          detail: `Needs you: ${name} has no mobile or email for a reference.`,
         });
       }
       continue;
     }
     const text = `${referenceInvite(referee.first_name, candidate, company)}\n\n${origin}/reference/${request.token}`;
+    const contact = { email, mobile };
     if (!request.sent_at) {
-      await sendReference(supabase, mob, request, referee.email, name, text, nowMs, false, company);
+      await sendReference(supabase, mob, request, contact, name, text, nowMs, false, company);
       continue;
     }
-    if (request.held_at && mailConfigured()) {
-      await sendReference(supabase, mob, request, referee.email, name, text, nowMs, false, company, true);
+    if (request.held_at && (mailConfigured() || smsConfigured())) {
+      await sendReference(supabase, mob, request, contact, name, text, nowMs, false, company, true);
       continue;
     }
     const since = request.last_nudged_at ?? request.sent_at;
@@ -170,6 +223,6 @@ export async function chaseReferences(supabase: SupabaseClient, mob: Mob, nowMs:
       }
       continue;
     }
-    await sendReference(supabase, mob, request, referee.email, name, text, nowMs, true, company);
+    await sendReference(supabase, mob, request, contact, name, text, nowMs, true, company);
   }
 }

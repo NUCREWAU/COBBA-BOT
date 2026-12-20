@@ -190,8 +190,10 @@ async function main() {
   const events = await client.from("mobilisation_events").select("detail").eq("mobilisation_id", mobilisationId).order("created_at");
   const details = ((events.data ?? []) as { detail: string }[]).map((event) => event.detail);
   assert(details.some((detail) => detail.includes("Would have sent the checklist")), "the checklist send is on the timeline");
-  assert(details.some((detail) => detail.includes("Would have emailed Pat Stone")), "Pat's reference is on the timeline");
-  assert(details.some((detail) => detail.includes("Would have emailed Jo Brown")), "Jo's reference is on the timeline");
+  assert(details.some((detail) => detail.includes("Would have emailed Pat Stone")), "Pat's reference email is on the timeline");
+  assert(details.some((detail) => detail.includes("Would have texted Pat Stone")), "Pat's reference text is on the timeline");
+  assert(details.some((detail) => detail.includes("Would have emailed Jo Brown")), "Jo's reference email is on the timeline");
+  assert(details.some((detail) => detail.includes("Would have texted Jo Brown")), "Jo's reference text is on the timeline");
   assert(!calls.some((url) => url.includes("transmitmessage.com") || url.includes("transmitsms.com")), "deploy did not send a text");
 
   const mob = await client.from("mobilisations").select("access_token, run_state").eq("id", mobilisationId).maybeSingle();
@@ -342,17 +344,31 @@ async function main() {
   assert(tokens.length === 2, "both referees have a form");
   for (const referenceToken of tokens) {
     const reference = new FormData();
-    reference.set("relationship", "Supervisor");
-    reference.set("started", "Jan 2024");
-    reference.set("ended", "Current");
-    reference.set("duties", "Operated on site");
-    reference.set("performance", "Reliable");
+    reference.set("fullName", "Pat Stone");
+    reference.set("position", "Supervisor");
+    reference.set("company", "Ridge Power");
+    reference.set("contactNumber", "0400000001");
+    reference.set("email", "pat.stone@example.com");
+    reference.set("relationship", "Direct supervisor / Manager");
+    reference.set("employedDates", "Jan 2024 to current");
+    reference.set("responsibilities", "Operated on site");
+    reference.set("technicalSkills", "Reliable");
+    reference.set("problemSolving", "Solved issues on shift");
+    reference.set("teamwork", "Worked well with the crew");
+    reference.set("behaviour", "Professional");
     reference.set("safety", "Careful");
-    reference.set("reliability", "On time");
-    reference.set("reemploy", "Yes");
+    reference.set("adjustments", "None");
+    reference.set("rehire", "Yes");
     reference.set("comments", "Happy to recommend");
-    reference.set("signature", "Referee");
-    reference.set("signedOn", "2026-12-18");
+    reference.set("reliability", "5");
+    reference.set("fitness", "5");
+    reference.set("procedures", "4");
+    reference.set("attitude", "5");
+    reference.set("quality", "5");
+    reference.set("anythingElse", "");
+    reference.set("leftOnGoodTerms", "Yes");
+    reference.set("leaveReason", "");
+    reference.set("confirmed", "I confirm");
     const result = await submitReference(referenceToken, reference);
     assert(result.ok, result.message);
   }

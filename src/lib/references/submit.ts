@@ -7,20 +7,42 @@ import { advanceMobilisation } from "@/lib/engine/run";
 import { STORAGE_MESSAGE, createAdminClient } from "@/lib/supabase/admin";
 import { referenceSlot } from "./copy";
 import { referencePdf } from "./pdf";
+import { LEAVE_OPTIONS, REHIRE_OPTIONS, RELATIONSHIPS, SCALE_OPTIONS, splitRefereeName } from "./questions";
+
+const longText = z.string().trim().min(1, "Complete each reference question.").max(2000);
+const optionalText = z.string().trim().max(2000);
 
 const formSchema = z.object({
-  relationship: z.string().trim().min(1, "Add how you know them.").max(160),
-  started: z.string().trim().max(40),
-  ended: z.string().trim().max(40),
-  duties: z.string().trim().max(1000),
-  performance: z.string().trim().max(1000),
-  safety: z.string().trim().max(1000),
-  reliability: z.string().trim().max(1000),
-  reemploy: z.enum(["Yes", "No"]),
-  comments: z.string().trim().max(1000),
-  signature: z.string().trim().min(1, "Add your name as the signature.").max(120),
-  signedOn: z.string().trim().min(1, "Add the date.").max(20),
+  fullName: z.string().trim().min(1, "Add your full name.").max(160),
+  position: z.string().trim().min(1, "Add your position.").max(160),
+  company: z.string().trim().min(1, "Add the company.").max(160),
+  contactNumber: z.string().trim().min(8, "Add a contact number.").max(40),
+  email: z.string().trim().email("Add a valid email.").max(200),
+  relationship: z.enum(RELATIONSHIPS),
+  employedDates: longText,
+  responsibilities: longText,
+  technicalSkills: longText,
+  problemSolving: longText,
+  teamwork: longText,
+  behaviour: longText,
+  safety: longText,
+  adjustments: longText,
+  rehire: z.enum(REHIRE_OPTIONS),
+  comments: optionalText,
+  reliability: z.enum(SCALE_OPTIONS),
+  fitness: z.enum(SCALE_OPTIONS),
+  procedures: z.enum(SCALE_OPTIONS),
+  attitude: z.enum(SCALE_OPTIONS),
+  quality: z.enum(SCALE_OPTIONS),
+  anythingElse: optionalText,
+  leftOnGoodTerms: z.enum(LEAVE_OPTIONS),
+  leaveReason: optionalText,
+  confirmed: z.literal("I confirm"),
 });
+
+function field(form: FormData, key: string) {
+  return String(form.get(key) ?? "");
+}
 
 export async function submitReference(token: string, form: FormData) {
   if (token.length < 20 || token.length > 80) return { ok: false as const, message: "This link is not valid." };
@@ -34,31 +56,57 @@ export async function submitReference(token: string, form: FormData) {
   const current = request.data;
   if (!current) return { ok: false as const, message: "This link is not valid." };
   if (current.submitted_at) return { ok: true as const, message: "This reference is already in. Thank you." };
-  const mob = await admin.from("mobilisations").select("id, run_state").eq("id", current.mobilisation_id).maybeSingle();
+  const mob = await admin.from("mobilisations").select("id, run_state, role_name").eq("id", current.mobilisation_id).maybeSingle();
   if (!mob.data || mob.data.run_state === "archived" || mob.data.run_state === "draft") {
     return { ok: false as const, message: "This link is not active." };
   }
   const parsed = formSchema.safeParse({
-    relationship: form.get("relationship"),
-    started: String(form.get("started") ?? ""),
-    ended: String(form.get("ended") ?? ""),
-    duties: String(form.get("duties") ?? ""),
-    performance: String(form.get("performance") ?? ""),
-    safety: String(form.get("safety") ?? ""),
-    reliability: String(form.get("reliability") ?? ""),
-    reemploy: form.get("reemploy"),
-    comments: String(form.get("comments") ?? ""),
-    signature: form.get("signature"),
-    signedOn: form.get("signedOn"),
+    fullName: field(form, "fullName"),
+    position: field(form, "position"),
+    company: field(form, "company"),
+    contactNumber: field(form, "contactNumber"),
+    email: field(form, "email"),
+    relationship: field(form, "relationship"),
+    employedDates: field(form, "employedDates"),
+    responsibilities: field(form, "responsibilities"),
+    technicalSkills: field(form, "technicalSkills"),
+    problemSolving: field(form, "problemSolving"),
+    teamwork: field(form, "teamwork"),
+    behaviour: field(form, "behaviour"),
+    safety: field(form, "safety"),
+    adjustments: field(form, "adjustments"),
+    rehire: field(form, "rehire"),
+    comments: field(form, "comments"),
+    reliability: field(form, "reliability"),
+    fitness: field(form, "fitness"),
+    procedures: field(form, "procedures"),
+    attitude: field(form, "attitude"),
+    quality: field(form, "quality"),
+    anythingElse: field(form, "anythingElse"),
+    leftOnGoodTerms: field(form, "leftOnGoodTerms"),
+    leaveReason: field(form, "leaveReason"),
+    confirmed: field(form, "confirmed"),
   });
   if (!parsed.success) return { ok: false as const, message: parsed.error.issues[0]?.message ?? "Check the form." };
   const [referee, person, referees, tenant] = await Promise.all([
-    admin.from("referees").select("first_name, surname, company, position_title").eq("id", current.referee_id).maybeSingle(),
+    admin.from("referees").select("id, first_name, surname").eq("id", current.referee_id).maybeSingle(),
     admin.from("candidates").select("full_name").eq("id", current.candidate_id).maybeSingle(),
     admin.from("referees").select("id").eq("candidate_id", current.candidate_id).order("created_at"),
     admin.from("tenants").select("document_name_pattern, name").eq("id", current.tenant_id).maybeSingle(),
   ]);
   if (!referee.data) return { ok: false as const, message: "This link is not valid." };
+  const names = splitRefereeName(parsed.data.fullName);
+  await admin
+    .from("referees")
+    .update({
+      first_name: names.first,
+      surname: names.surname,
+      position_title: parsed.data.position,
+      company: parsed.data.company,
+      mobile: parsed.data.contactNumber,
+      email: parsed.data.email,
+    })
+    .eq("id", current.referee_id);
   const candidate = person.data?.full_name || "Candidate";
   const slot = (referees.data ?? []).findIndex((row) => row.id === current.referee_id) + 1;
   const fileName = applyNamePattern(tenant.data?.document_name_pattern || DEFAULT_NAME_PATTERN, {
@@ -67,21 +115,10 @@ export async function submitReference(token: string, form: FormData) {
   });
   const pdf = await referencePdf({
     candidate,
-    referee: `${referee.data.first_name} ${referee.data.surname}`,
-    company: referee.data.company,
-    position: referee.data.position_title,
-    relationship: parsed.data.relationship,
-    started: parsed.data.started,
-    ended: parsed.data.ended,
-    duties: parsed.data.duties,
-    performance: parsed.data.performance,
-    safety: parsed.data.safety,
-    reliability: parsed.data.reliability,
-    reemploy: parsed.data.reemploy,
-    comments: parsed.data.comments,
-    signature: parsed.data.signature,
-    signedOn: parsed.data.signedOn,
+    role: String(mob.data.role_name ?? "").trim(),
+    referee: parsed.data.fullName,
     brand: String(tenant.data?.name ?? "").trim() || "Reference",
+    answers: parsed.data,
   });
   const path = `${current.tenant_id}/references/${current.id}.pdf`;
   const bucket = await admin.storage.getBucket("documents");
@@ -121,7 +158,7 @@ export async function submitReference(token: string, form: FormData) {
     tenantId: current.tenant_id,
     mobilisationId: current.mobilisation_id,
     kind: "reference",
-    detail: `${referee.data.first_name} ${referee.data.surname} returned the reference.`,
+    detail: `${parsed.data.fullName} returned the reference.`,
   });
   if (mob.data.run_state === "running") await advanceMobilisation(admin, current.mobilisation_id, { force: true });
   return { ok: true as const, message: "Thank you. The reference is in." };

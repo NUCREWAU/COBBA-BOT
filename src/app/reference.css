@@ -1,0 +1,193 @@
+.ref-page {
+  min-height: 100dvh;
+  background: #0f1215;
+  color: #fff;
+  color-scheme: dark;
+  padding: 0 0 72px;
+}
+
+.ref-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0f1215;
+}
+
+.ref-bar img {
+  display: block;
+  max-height: 40px;
+  max-width: 160px;
+  object-fit: contain;
+}
+
+.ref-bar span {
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.ref-main {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 28px 20px 0;
+}
+
+.ref-main h1 {
+  margin: 0 0 14px;
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-size: clamp(28px, 5vw, 40px);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.ref-card {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ref-intro,
+.ref-note,
+.ref-thanks p {
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.5;
+}
+
+.ref-form {
+  display: grid;
+  gap: 28px;
+  margin-top: 28px;
+}
+
+.ref-section {
+  display: grid;
+  gap: 16px;
+}
+
+.ref-section h2 {
+  margin: 0;
+  color: var(--ref-accent, #f26b1d);
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.ref-field {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ref-field label,
+.ref-field legend {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ref-field input[type="text"],
+.ref-field input[type="tel"],
+.ref-field input[type="email"],
+.ref-field select,
+.ref-field textarea {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: #171b20;
+  color: #fff;
+  padding: 12px 12px;
+  font: inherit;
+}
+
+.ref-field textarea {
+  min-height: 108px;
+  resize: vertical;
+}
+
+.ref-pills,
+.ref-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ref-pills label,
+.ref-scale label {
+  position: relative;
+}
+
+.ref-pills input,
+.ref-scale input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+
+.ref-pills span,
+.ref-scale span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: #171b20;
+  cursor: pointer;
+}
+
+.ref-pills input:checked + span,
+.ref-scale input:checked + span,
+.ref-pills input:focus-visible + span,
+.ref-scale input:focus-visible + span {
+  border-color: var(--ref-accent, #f26b1d);
+  background: color-mix(in srgb, var(--ref-accent, #f26b1d) 22%, #171b20);
+}
+
+.ref-scale em {
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 13px;
+}
+
+.ref-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.ref-check input {
+  margin-top: 3px;
+  accent-color: var(--ref-accent, #f26b1d);
+}
+
+.ref-privacy {
+  color: var(--ref-accent, #f26b1d);
+}
+
+.ref-submit {
+  justify-self: start;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ref-accent, #f26b1d);
+  color: #0f1215;
+  font: inherit;
+  font-weight: 700;
+  padding: 12px 22px;
+  cursor: pointer;
+}
+
+.ref-error {
+  color: #ffb4a8;
+}
