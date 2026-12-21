@@ -109,6 +109,8 @@ export async function factsForModel(session: Session) {
 export async function answerAssistant(session: Session, raw: string): Promise<AssistantReply> {
   const text = raw.trim();
   const lower = text.toLowerCase();
+  const smallTalk = deskSmallTalk(text);
+  if (smallTalk) return { body: smallTalk, cards: [] };
   const rows = await loadMobs(session);
 
   if (/log |contact log|add a note|follow[- ]?up/.test(lower) && !/chase/.test(lower)) {
@@ -255,22 +257,51 @@ export async function answerAssistant(session: Session, raw: string): Promise<As
   }
 
   const needs = rows.filter((row) => (row.mobilisation_items ?? []).some((item) => item.status === "needs_you") || openItems(row).length > 0);
-  if (/who needs|not ready|missing|overdue|needs me|who/.test(lower)) {
+  if (/who needs|not ready|missing|overdue|needs me|\bwho\b/.test(lower) && !/who are you|what can you do/.test(lower)) {
     const lines = needs.slice(0, 8).map((row) => ({
       label: person(row).full_name,
       state: openItems(row).map((item) => item.title).slice(0, 2).join(", ") || "Ready",
     }));
     return {
-      body: needs.length ? `${needs.length} ${needs.length === 1 ? "person needs" : "people need"} a look.` : "Nobody is waiting on you.",
+      body: needs.length ? `${needs.length} ${needs.length === 1 ? "person needs" : "people need"} a look. I've listed them below.` : "Nobody is waiting on you. You're all clear.",
       cards: lines.length ? [{ kind: "result", title: "NEEDS YOU", lines }] : [],
     };
   }
 
   const ready = rows.filter((row) => openItems(row).length === 0).length;
   return {
-    body: `I can see ${rows.length} open mobilisations. ${ready} are ready. Ask who needs you, who starts when, or to chase an overdue item.`,
+    body: `I've got ${rows.length} open ${rows.length === 1 ? "mobilisation" : "mobilisations"}, and ${ready} ${ready === 1 ? "is" : "are"} ready. Ask who needs you, who starts when, or to chase an overdue item by SMS or email.`,
     cards: [],
   };
+}
+
+function deskSmallTalk(question: string) {
+  const q = question.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ").trim();
+  const pick = (options: string[]) => {
+    let total = 0;
+    for (const char of q) total = (total + char.charCodeAt(0)) % options.length;
+    return options[total] ?? options[0];
+  };
+  if (/\b(who are you|what are you|what can you do|what do you do|how can you help)\b/.test(q)) {
+    return pick([
+      "I'm COBBA BOT on the Onboard desk. I can tell you who needs you, who starts when, chase an overdue item by SMS or email, or build a Mobe Pack.",
+      "G'day, I'm COBBA BOT. Ask who needs you, who starts when, or what's still outstanding, and I'll pull the live list.",
+    ]);
+  }
+  const workish = /\b(who needs|needs me|mobe|pack|chase|start|overdue|missing)\b/.test(q);
+  if (!workish && q.split(" ").length <= 8 && (/^(thanks|thank you|cheers|legend|appreciate it|ta)\b/.test(q) || /\b(thanks|cheers|thank you)\b/.test(q))) {
+    return pick([
+      "No worries. Sing out whenever you want the live list.",
+      "Anytime. Ask who needs you, or who starts when, and I'll check.",
+    ]);
+  }
+  const greeting = /^(hey|hi|hello|g'day|gday|howdy|yo|morning|good morning|afternoon|good afternoon|evening|good evening)\b/.test(q)
+    || /\b(how are you|how's it going|hows it going|how are ya|how's things|how are things)\b/.test(q);
+  if (!greeting || workish) return null;
+  return pick([
+    "G'day, I'm well thanks. How's your day going? Ask who needs you, who starts when, or what's still outstanding.",
+    "Yeah, going well thanks. What would you like to check on the Onboard desk?",
+  ]);
 }
 
 async function packInbox(session: Session, target: MobRow) {

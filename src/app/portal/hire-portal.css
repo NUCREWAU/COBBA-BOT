@@ -403,11 +403,14 @@
 .hire-app .section-assist-msg.assistant p { background: rgba(255, 255, 255, 0.06); }
 .hire-app .section-assist-compose { padding: 10px 12px 12px; border-top: 1px solid #1f1f1f; }
 .hire-app .section-assist-actions,
-.hire-app .section-assist-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+.hire-app .section-assist-chips { display: flex; flex-wrap: wrap; gap: 6px; overflow: hidden; margin-bottom: 8px; scrollbar-width: none; -ms-overflow-style: none; }
+.hire-app .section-assist-actions::-webkit-scrollbar,
+.hire-app .section-assist-chips::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .hire-app .section-assist-actions a,
 .hire-app .section-assist-actions button,
 .hire-app .section-assist-chips button {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 100%;
   border: 1px solid #2a2a2a;
   border-radius: 999px;
   background: transparent;
@@ -416,6 +419,7 @@
   font-size: 12px;
   text-decoration: none;
   cursor: pointer;
+  white-space: normal;
 }
 .hire-app .section-assist-compose form { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 6px; }
 .hire-app .section-assist-compose input {

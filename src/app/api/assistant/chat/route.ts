@@ -21,6 +21,7 @@ export async function POST(request: Request) {
     section,
     question: text,
     accountFacts: resolved.actor.accountFacts,
+    customerId: resolved.actor.customerId,
     history,
   });
   if (!shouldEscalateQuestion(text, body)) {

@@ -26,7 +26,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Customer Set-up",
     pill: "Ask Cobba Set-up",
     greeting:
-      "I can walk you through the 6-step Customer Set-up checklist and whether hello@cobbabot.com.au has approved the account. Ask about company details, contacts, sites, Stripe plans, terms, brand, or the credit and insurance step.",
+      "G'day. I can walk you through the 6-step Customer Set-up checklist and whether hello@cobbabot.com.au has approved the account. Say hello, or ask about any step.",
     chips: [
       "What are the 6 set-up steps?",
       "Which monthly plans are available?",
@@ -47,7 +47,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Cobba Hire",
     pill: "Ask Cobba Hire",
     greeting:
-      "I can help you lodge a vacancy, read a shortlist, book an interview, and follow SMS and email outreach. Ask about work types, categories, locations, must-haves, or FIFO and DIDO details.",
+      "G'day. I can help you lodge a vacancy, read a shortlist, book an interview, and follow SMS and email outreach. Say hello, or ask what you need.",
     chips: [
       "How do I lodge a vacancy?",
       "How does shortlist scoring work?",
@@ -67,7 +67,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Cobba Onboard",
     pill: "Ask Cobba Onboard",
     greeting:
-      "I can help with templates, adding a hire, the Mobilising checklist, and when a Mobe Pack is sent by email with CC to hello@cobbabot.com.au.",
+      "G'day. I can help with templates, a new hire, the Mobilising checklist, and when a Mobe Pack goes out with CC to hello@cobbabot.com.au. Say hello, or ask who needs you.",
     chips: [
       "Who needs me today?",
       "How do I deploy a hire?",
@@ -87,7 +87,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Cobba Pay",
     pill: "Ask Cobba Pay",
     greeting:
-      "I can explain offers, Timesheet Approver and Accounts details, the payroll checklist, and Astute Payroll timesheets. Direct hires stay out of Cobba Pay.",
+      "G'day. I can explain offers, payroll readiness, and Astute Payroll timesheets. Direct hires stay out of Cobba Pay. Say hello, or ask who's Ready to start.",
     chips: [
       "Who enters Cobba Pay?",
       "What do I capture when I approve an offer?",
@@ -107,7 +107,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Settings",
     pill: "Ask Cobba Account",
     greeting:
-      "I can help with account details, Stripe receipts, the billing portal, team access, and Leave COBBA BOT cancellation rules.",
+      "G'day. I can help with account details, Stripe receipts, the billing portal, team access, and Leave COBBA BOT. Say hello, or ask about any of those.",
     chips: [
       "How do I update account details?",
       "Where are Stripe receipts and the billing portal?",

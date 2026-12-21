@@ -1,110 +1,158 @@
 import "server-only";
 
+import { completeAssistantChat, priorChatTurns, type ChatTurn } from "./model";
 import { maskSensitive } from "./mask";
+import { livePortalFacts, type LivePortalFacts } from "./portal-facts";
 import { sectionFacts, sectionSystemPrompt } from "./section-prompt";
 import { ASSISTANT_PERSONAS, wantsEscalation, type AssistantSection } from "./sections";
 
-const MODEL_URL = "https://api.x.ai/v1/chat/completions";
+export type { ChatTurn };
 
-export type ChatTurn = { role: "user" | "assistant"; body: string };
-
-function cleanReply(value: string) {
-  return value
-    .replace(/\b(grok|xai|x\.ai)\b/gi, "Cobba Bot")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 1200);
+function perthHour() {
+  return Number(new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", hour: "numeric", hour12: false }).format(new Date()));
 }
 
-function fallbackReply(section: AssistantSection, question: string) {
+function dayGreeting() {
+  const hour = perthHour();
+  if (hour < 12) return "Morning";
+  if (hour < 17) return "Afternoon";
+  return "Evening";
+}
+
+function pick(seed: string, options: string[]) {
+  let total = 0;
+  for (const char of seed) total = (total + char.charCodeAt(0)) % options.length;
+  return options[total] ?? options[0];
+}
+
+function normalise(question: string) {
+  return question.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function smallTalk(section: AssistantSection, question: string) {
+  const q = normalise(question);
+  const badge = ASSISTANT_PERSONAS[section].badge;
+  const help: Record<AssistantSection, string> = {
+    setup: "I can walk you through the 6 set-up steps, the monthly plans, or why the portal is still locked.",
+    hire: "I can help you lodge a vacancy, read the shortlist, or book an interview.",
+    onboard: "I can tell you who needs you, what's still NO, or when a Mobe Pack is ready.",
+    pay: "I can check who's Ready to start, what's still open on payroll, or when timesheets are due.",
+    settings: "I can help with account details, receipts, team access, or leaving COBBA BOT.",
+  };
+  if (/\b(who are you|what are you|what can you do|what do you do|how can you help)\b/.test(q)) {
+    return pick(q, [
+      `I'm COBBA BOT, your teammate on ${badge}. ${help[section]} Ask me in plain words and I'll keep it straight.`,
+      `G'day, I'm COBBA BOT on ${badge}. ${help[section]}`,
+      `I'm the ${badge} assistant. Happy to help. ${help[section]}`,
+    ]);
+  }
+  const short = q.split(" ").length <= 8;
+  const workish = /\b(who needs|needs me|mobe|pack|medical|payroll|timesheet|vacancy|shortlist|interview|template|deploy|checklist|plan|locked|receipt)\b/.test(q);
+  if (short && !workish && (/^(thanks|thank you|cheers|legend|appreciate it|ta)\b/.test(q) || /\b(thanks|cheers|thank you)\b/.test(q))) {
+    return pick(q, [
+      `No worries. Sing out whenever you need a hand with ${badge}.`,
+      `Anytime. Happy to help on ${badge}.`,
+      `Glad to. ${help[section]}`,
+    ]);
+  }
+  const greeting = /^(hey|hi|hello|g'day|gday|howdy|yo|morning|good morning|afternoon|good afternoon|evening|good evening)\b/.test(q)
+    || /\b(how are you|how's it going|hows it going|how are ya|how's things|how are things)\b/.test(q);
+  if (!greeting || workish) return null;
+  const opener = /\bmorning\b/.test(q) ? "Morning" : /\bafternoon\b/.test(q) ? "Afternoon" : /\bevening\b/.test(q) ? "Evening" : dayGreeting();
+  return pick(q, [
+    `${opener}. Yeah, going well thanks. How's your day going? Ask me anything on ${badge} when you're ready.`,
+    `G'day. All good here, thanks for asking. What can I help with on ${badge}?`,
+    `${opener}. Pretty good, thanks. ${help[section]}`,
+  ]);
+}
+
+function fallbackReply(section: AssistantSection, question: string, live: LivePortalFacts) {
+  const chat = smallTalk(section, question);
+  if (chat) return chat;
   const q = question.toLowerCase();
   if (section === "setup") {
     if (q.includes("plan") || q.includes("bronze") || q.includes("silver") || q.includes("gold") || q.includes("price")) {
-      return "Monthly plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $4,500, plus GST. Choose a plan in Customer Set-up. Stripe bills from the active sign-up date.";
+      return "Monthly plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $4,500, plus GST. You can choose one in Customer Set-up, and Stripe bills from the active sign-up date.";
     }
     if (q.includes("approv") || q.includes("hello@") || q.includes("lock")) {
-      return "The rest of the portal stays locked until all 6 set-up steps are filled and an authorised person at hello@cobbabot.com.au approves the account. You will get an email when it is live.";
+      return "The rest of the portal stays locked until all 6 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
     }
-    return "Customer Set-up has 6 steps: company details and Hiring and Mobilisation contacts, sites, a Stripe monthly plan, terms of business, brand, then the credit application, credit check and insurance. After that, hello@cobbabot.com.au approves the account.";
+    return "Happy to help with Customer Set-up. There are 6 steps: company details and contacts, sites, a Stripe monthly plan, terms, brand, then credit and insurance. After that, hello@ approves the account.";
   }
   if (section === "hire") {
     if (q.includes("shortlist") || q.includes("star") || q.includes("scor")) {
-      return "The shortlist shows people who meet the must-haves. Star scoring ranks how closely each candidate matches the vacancy. Open a candidate to see the reasons, then book an interview.";
+      return "The shortlist is the people who meet the must-haves. Star scoring shows how closely each candidate matches the vacancy. Open someone to see why, then book an interview.";
     }
     if (q.includes("interview") || q.includes("book")) {
-      return "Open Interviews, choose a candidate, and book an available time. Cobba Bot confirms by SMS and email. It does not make phone calls.";
+      return "Open Interviews, pick a candidate, and book a free time. I'll confirm by SMS and email. No phone calls.";
     }
     if (q.includes("sms") || q.includes("email") || q.includes("outreach")) {
-      return "Candidate outreach is by SMS and email only. Cobba Bot contacts people in your company name and keeps a record of each message.";
+      return "Candidate outreach is SMS and email only, in your company name, and each message is kept on the record.";
     }
-    return "Lodge a Vacancy with the JobAdder work type, category and sub-category, saved site, location, pay, roster, and must-haves. Add FIFO or DIDO travel, fly days, airport and accommodation when the roster is remote.";
+    return "Happy to help on Cobba Hire. Lodge a vacancy with the work type, category, saved site, location, pay, roster, and must-haves. If the roster is remote, add the FIFO or DIDO travel details too.";
   }
   if (section === "onboard") {
+    if (q.includes("who needs") || q.includes("needs me") || /\bno\b/.test(q) || q.includes("outstanding")) {
+      return live.needs ? `Here's who needs you right now. ${live.needs}` : "Open Mobilising to see who still has a NO item. I couldn't read the live list just then.";
+    }
+    if (q.includes("medical") || q.includes("booking")) {
+      return live.medical ? `${live.medical} You can book from Mobilising with Knight Health, Sonic HealthPlus, Safe Work Laboratories, or Jobfit.` : "Book a medical from Mobilising. Choose Knight Health, Sonic HealthPlus, Safe Work Laboratories, or Jobfit.";
+    }
     if (q.includes("mobe") || q.includes("pack")) {
-      return "A Mobe Pack goes out when every checklist item is YES or N/A. It is emailed to the Customer Set-up email with CC: hello@cobbabot.com.au. Then you choose Cobba Pay or hire directly.";
+      return live.mobe
+        ? `${live.mobe} The pack is emailed to the Customer Set-up address with CC: hello@cobbabot.com.au, then you choose Cobba Pay or hire directly.`
+        : "A Mobe Pack goes out when every checklist item is YES or N/A. It's emailed to the Customer Set-up address with CC: hello@cobbabot.com.au.";
     }
-    if (q.includes("template") || q.includes("deploy") || q.includes("checklist") || q.includes("medical") || q.includes("ticket")) {
-      return "Pick a template on Add a new hire and deploy. Mobilising then shows the seven numbered sections, and each item is YES, NO or N/A. Cobba Bot follows up by SMS and email.";
+    if (q.includes("template") || q.includes("deploy") || q.includes("checklist") || q.includes("ticket")) {
+      return "Pick a template on Add a new hire and hit Deploy. Mobilising then shows the seven numbered sections, and each item is YES, NO or N/A. Follow-ups go by SMS and email.";
     }
-    return "Cobba Onboard starts on Add a new hire, then Mobilising. Ask who needs you, what is still NO, or when a Mobe Pack is ready.";
+    return live.summary
+      ? `Here's where Cobba Onboard is at. ${live.summary} Ask who needs you, what's still NO, or when a Mobe Pack is ready.`
+      : "Happy to help on Cobba Onboard. Start on Add a new hire, then Mobilising, or ask who needs you, what's still NO, or when a Mobe Pack is ready.";
   }
   if (section === "pay") {
     if (q.includes("receipt") || q.includes("gst") || q.includes("stripe") || q.includes("billing") || q.includes("plan")) {
-      return "Monthly plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $4,500, plus GST. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or review invoices.";
+      return "Monthly plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $4,500, plus GST. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
     }
     if (q.includes("timesheet") || q.includes("astute") || q.includes("approv")) {
-      return "Timesheets are submitted online in Astute Payroll every Monday morning by 10:00am AWST and approved by the designated Timesheet Approver. Direct hires do not enter Cobba Pay.";
+      return "Timesheets go in online in Astute Payroll every Monday morning by 10:00am AWST, and the Timesheet Approver approves them online. Direct hires stay out of Cobba Pay.";
     }
-    return "A JobAdder placement sends the Astute Payroll link for bank, tax and super. Ready to start needs Payroll ready and 12% Super activated. Approve an offer with the Timesheet Approver and Accounts contacts.";
+    if (q.includes("ready") || q.includes("payroll") || q.includes("super") || q.includes("who")) {
+      return live.pay
+        ? `Here's the payroll picture. ${live.pay} Ready to start needs both Payroll ready and 12% Super conditions activated.`
+        : "Ready to start needs Payroll ready and 12% Super conditions activated. A JobAdder placement sends the Astute Payroll link for bank, tax, and super.";
+    }
+    return live.summary
+      ? `Here's where Cobba Pay is at. ${live.summary} Approve an offer with the Timesheet Approver and Accounts contacts, then check payroll readiness.`
+      : "Happy to help on Cobba Pay. A JobAdder placement sends the Astute Payroll link for bank, tax, and super. Ready to start needs Payroll ready and 12% Super activated.";
   }
   if (q.includes("leave") || q.includes("cancel")) {
-    return "Leave COBBA BOT cancels at the end of the billing period you have already paid for. You keep access until that end date, and there are no further monthly charges after it.";
+    return "Leave COBBA BOT cancels at the end of the billing period you've already paid for. You keep access until that end date, and there are no further monthly charges after it.";
   }
   if (q.includes("team") || q.includes("access") || q.includes("user")) {
-    return "Team access is managed in Settings. Admins and managers can update the account. Viewers can see the portal without changing billing or set-up.";
+    return "Team access lives in Settings. Admins and managers can update the account. Viewers can look around without changing billing or set-up.";
   }
-  return "Settings covers account details, Stripe receipts, the billing portal, team access, and Leave COBBA BOT. Ask about any of those and I will point you to the right step.";
+  return "Happy to help in Settings. I can point you to account details, Stripe receipts, the billing portal, team access, or Leave COBBA BOT.";
 }
 
 export async function answerSectionQuestion(input: {
   section: AssistantSection;
   question: string;
   accountFacts?: string;
+  customerId?: string;
   history?: ChatTurn[];
 }) {
-  const fallback = fallbackReply(input.section, input.question);
-  const key = process.env.XAI_API_KEY?.trim();
-  if (!key) return fallback;
-  const history = (input.history ?? [])
-    .slice(-8)
-    .map((turn) => `${turn.role === "user" ? "Customer" : "Assistant"}: ${maskSensitive(turn.body).slice(0, 400)}`)
+  const live = await livePortalFacts(input.section, input.customerId);
+  const fallback = fallbackReply(input.section, input.question, live);
+  const facts = [sectionFacts(input.section, input.accountFacts), live.summary, live.needs, live.mobe, live.medical, live.pay]
+    .filter(Boolean)
     .join("\n");
-  try {
-    const response = await fetch(MODEL_URL, {
-      method: "POST",
-      signal: AbortSignal.timeout(12000),
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.XAI_MODEL?.trim() || "grok-4.7",
-        temperature: 0.2,
-        messages: [
-          { role: "system", content: sectionSystemPrompt(input.section) },
-          {
-            role: "user",
-            content: `Section: ${ASSISTANT_PERSONAS[input.section].badge}\nFacts:\n${maskSensitive(sectionFacts(input.section, input.accountFacts)).slice(0, 2500)}\nRecent chat:\n${history || "None"}\nQuestion: ${maskSensitive(input.question).slice(0, 800)}\nDraft reply already prepared: ${fallback}`,
-          },
-        ],
-      }),
-    });
-    if (!response.ok) return fallback;
-    const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-    return cleanReply(payload.choices?.[0]?.message?.content ?? "") || fallback;
-  } catch {
-    return fallback;
-  }
+  const reply = await completeAssistantChat({
+    system: sectionSystemPrompt(input.section),
+    history: priorChatTurns(input.history, input.question),
+    user: `Section: ${ASSISTANT_PERSONAS[input.section].badge}\nFacts:\n${maskSensitive(facts).slice(0, 2500)}\nQuestion: ${maskSensitive(input.question).slice(0, 800)}\nDraft reply already prepared: ${fallback}`,
+  });
+  return reply || fallback;
 }
 
 export function shouldEscalateQuestion(question: string, reply: string) {

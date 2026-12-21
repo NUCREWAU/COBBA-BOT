@@ -61,11 +61,13 @@ export async function POST(request: Request) {
   await saveAssistantTurn(session.supabase, session.profile, { role: "user", body: text });
   const structured = await answerAssistant(session, text);
   const readOnly = structured.cards.every((card) => card.kind === "result") || structured.cards.length === 0;
+  const history = (await loadAssistantHistory(session.supabase, session.profile)).map((turn) => ({ role: turn.role, body: turn.body }));
   const body = readOnly
     ? await phraseAssistantReply({
         question: text,
         facts: await factsForModel(session),
         fallback: structured.body,
+        history,
       })
     : structured.body;
   let replyBody = body;

@@ -2,50 +2,153 @@ import "server-only";
 
 import { maskSensitive } from "./mask";
 
-const MODEL_URL = "https://api.x.ai/v1/chat/completions";
+export type ChatTurn = { role: "user" | "assistant"; body: string };
 
-function cleanReply(value: string) {
+const XAI_URL = "https://api.x.ai/v1/chat/completions";
+const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const XAI_DEFAULT_MODEL = "grok-4.7";
+const XAI_FALLBACK_MODEL = "grok-4.20-0309-non-reasoning";
+
+export function cleanAssistantReply(value: string) {
   return value
-    .replace(/\b(grok|xai|x\.ai)\b/gi, "Cobba Bot")
-    .replace(/\s+/g, " ")
+    .replace(/\b(grok|xai|x\.ai|openai|chatgpt|gpt-4o(?:-mini)?|gpt-4|anthropic|claude(?:-[\w.]+)?)\b/gi, "Cobba Bot")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, 1200);
 }
 
-export async function phraseAssistantReply(input: { question: string; facts: string; fallback: string }) {
-  const key = process.env.XAI_API_KEY?.trim();
-  if (!key) return input.fallback;
+export function priorChatTurns(history: ChatTurn[] | undefined, question: string) {
+  const turns = (history ?? [])
+    .filter((turn) => (turn.role === "user" || turn.role === "assistant") && turn.body.trim())
+    .slice(-8)
+    .map((turn) => ({ role: turn.role, body: maskSensitive(turn.body).slice(0, 400) }));
+  const last = turns.at(-1);
+  if (last?.role === "user" && last.body.trim() === maskSensitive(question).trim()) return turns.slice(0, -1);
+  return turns;
+}
+
+function assistantModel() {
+  const xai = process.env.XAI_API_KEY?.trim();
+  if (xai) {
+    return {
+      provider: "xai" as const,
+      key: xai,
+      model: process.env.XAI_MODEL?.trim() || XAI_DEFAULT_MODEL,
+    };
+  }
+  const openai = process.env.OPENAI_API_KEY?.trim();
+  if (openai) {
+    return {
+      provider: "openai" as const,
+      key: openai,
+      model: process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
+    };
+  }
+  const anthropic = process.env.ANTHROPIC_API_KEY?.trim();
+  if (anthropic) {
+    return {
+      provider: "anthropic" as const,
+      key: anthropic,
+      model: process.env.ANTHROPIC_MODEL?.trim() || "claude-3-5-haiku-latest",
+    };
+  }
+  return null;
+}
+
+async function readChatText(response: Response) {
+  if (!response.ok) return "";
+  const payload = (await response.json()) as {
+    choices?: { message?: { content?: string } }[];
+    content?: { text?: string }[];
+  };
+  return cleanAssistantReply(payload.choices?.[0]?.message?.content ?? payload.content?.[0]?.text ?? "");
+}
+
+export async function completeAssistantChat(input: { system: string; history?: ChatTurn[]; user: string }) {
+  const chosen = assistantModel();
+  if (!chosen) return null;
+  const history = (input.history ?? []).slice(-8);
+  const messages = [
+    ...history.map((turn) => ({ role: turn.role, content: turn.body })),
+    { role: "user" as const, content: input.user },
+  ];
+  try {
+    if (chosen.provider === "anthropic") {
+      const anthropicMessages = messages[0]?.role === "assistant" ? messages.slice(1) : messages;
+      const response = await fetch(ANTHROPIC_URL, {
+        method: "POST",
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          "x-api-key": chosen.key,
+          "anthropic-version": "2023-06-01",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: chosen.model,
+          max_tokens: 400,
+          temperature: 0.6,
+          system: input.system,
+          messages: anthropicMessages,
+        }),
+      });
+      return (await readChatText(response)) || null;
+    }
+    const models = chosen.provider === "xai" && chosen.model === XAI_DEFAULT_MODEL
+      ? [XAI_DEFAULT_MODEL, XAI_FALLBACK_MODEL]
+      : [chosen.model];
+    for (const model of models) {
+      try {
+        const response = await fetch(chosen.provider === "openai" ? OPENAI_URL : XAI_URL, {
+          method: "POST",
+          signal: AbortSignal.timeout(12000),
+          headers: {
+            Authorization: `Bearer ${chosen.key}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.6,
+            messages: [{ role: "system", content: input.system }, ...messages],
+          }),
+        });
+        const text = await readChatText(response);
+        if (text) return text;
+      } catch {
+        // Try the next xAI model when grok-4.7 does not answer.
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function phraseAssistantReply(input: {
+  question: string;
+  facts: string;
+  fallback: string;
+  history?: ChatTurn[];
+}) {
   const question = maskSensitive(input.question).slice(0, 800);
   const facts = maskSensitive(input.facts).slice(0, 2500);
-  try {
-    const response = await fetch(MODEL_URL, {
-      method: "POST",
-      signal: AbortSignal.timeout(12000),
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.XAI_MODEL?.trim() || "grok-4.7",
-        temperature: 0.2,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are the Cobba Onboard Assistant. Reply in Australian English. Use AWST and AUD $. Contact people by SMS and email only, never by phone call. Do not describe the service as labour hire. Use only the facts given. Never mention model or provider names. Never invent people, dates, or sends. Keep the reply under 80 words. Dates are DD/MM/YYYY.",
-          },
-          {
-            role: "user",
-            content: `Question: ${question}\nFacts:\n${facts}\nDraft reply already prepared: ${maskSensitive(input.fallback)}`,
-          },
-        ],
-      }),
-    });
-    if (!response.ok) return input.fallback;
-    const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-    const text = cleanReply(payload.choices?.[0]?.message?.content ?? "");
-    return text || input.fallback;
-  } catch {
-    return input.fallback;
-  }
+  const reply = await completeAssistantChat({
+    system: [
+      "You are COBBA BOT, a warm, sharp Australian teammate on the Onboard desk.",
+      "Reply in Australian English with natural contractions.",
+      "On a greeting or small talk, answer like a friendly person first, then offer help.",
+      "On a work question, stay crisp and use only the facts given.",
+      "Use AWST and AUD $. Dates are DD/MM/YYYY.",
+      "Contact people by SMS and email only, never by phone call.",
+      "Do not describe the service as labour hire.",
+      "Never mention model or provider names.",
+      "Never invent people, dates, or sends.",
+      "The portal is for admins and clients only.",
+      "Keep the reply under 80 words.",
+    ].join(" "),
+    history: priorChatTurns(input.history, input.question),
+    user: `Question: ${question}\nFacts:\n${facts}\nDraft reply already prepared: ${maskSensitive(input.fallback)}`,
+  });
+  return reply || input.fallback;
 }
