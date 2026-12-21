@@ -8,13 +8,12 @@ import { ONBOARD_ACTIONS } from '@/lib/hire/onboard-view';
 import { loadOnboard, startCountdown } from '@/lib/hire/portal-state';
 import { MEDICAL_PROVIDERS } from '@/lib/hire/medical-providers';
 import { BookMedicalButton } from '@/components/hire/BookMedicalButton';
+import { CandidateHeadshot } from '@/components/hire/CandidateHeadshot';
+import { OverridePdfButton } from '@/components/hire/OverridePdfButton';
 import { appointmentLabel } from '@/lib/hire/medical-booking';
+import { ensureRegisterRecord } from '@/lib/hire/registration-store';
 
 export const metadata = { title: 'Mobilising' };
-
-function initials(first: string, last: string) {
-  return `${first.slice(0, 1)}${last.slice(0, 1)}`.toUpperCase();
-}
 
 export default async function Mobilising({ searchParams }: { searchParams: Promise<{ c?: string; client?: string; site?: string; consultant?: string; book?: string }> }) {
   const me = await requireMember();
@@ -29,6 +28,14 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
     && (!query.consultant || person.consultant === query.consultant));
   const current = people.find((person) => person.id === query.c) ?? people[0];
   const template = loaded.templates.find((row) => row.id === current?.templateId) ?? loaded.templates[0];
+  const registration = current && template ? await ensureRegisterRecord({
+    customerId: me.customerId,
+    personId: current.id,
+    firstName: current.candidate.first_name || 'there',
+    mobile: current.candidate.mobile,
+    email: current.candidate.email,
+    template,
+  }) : null;
 
   return (
     <>
@@ -59,16 +66,19 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
         <section className="card" style={{ overflow: 'hidden' }}>
           <div className="card-h">New starters<small>{people.length}</small></div>
           {people.map((person) => (
-            <Link key={person.id} href={`/portal/onboard/mobilising?c=${person.id}`} className="sel onboard starter-pick" aria-current={person.id === current?.id}>
-              <span className="av">{initials(person.candidate.first_name, person.candidate.last_initial)}</span>
-              <span className="grow">
-                <b>{candidateName(person.candidate)}</b>
-                <small>{person.role} · {person.site}</small>
-                <small>{person.start_date ? fmtDate(person.start_date, me.timezone) : 'Start to be confirmed'} · {startCountdown(person.start_date, me.timezone)}</small>
-                <span className={person.source === 'hire' ? 'pill blue' : 'pill grey'}>{person.source === 'hire' ? 'From Cobba Hire' : 'Added by you'}</span>
-                <span className={`pill ${person.ready ? 'green' : 'red'}`}>{person.ready ? 'READY TO START' : `NOT READY - ${person.red} red`}</span>
-              </span>
-            </Link>
+            <div key={person.id} className="starter-row">
+              <Link href={`/portal/onboard/mobilising?c=${person.id}`} className="sel onboard starter-pick" aria-current={person.id === current?.id}>
+                <CandidateHeadshot first={person.candidate.first_name} last={person.candidate.last_initial} />
+                <span className="grow">
+                  <b>{candidateName(person.candidate)}</b>
+                  <small>{person.role} · {person.site}</small>
+                  <small>{person.start_date ? fmtDate(person.start_date, me.timezone) : 'Start to be confirmed'} · {startCountdown(person.start_date, me.timezone)}</small>
+                  <span className={person.source === 'hire' ? 'pill blue' : 'pill grey'}>{person.source === 'hire' ? 'From Cobba Hire' : 'Added by you'}</span>
+                  <span className={`pill ${person.ready ? 'green' : 'red'}`}>{person.ready ? 'READY TO START' : `NOT READY - ${person.red} red`}</span>
+                </span>
+              </Link>
+              {person.ready && <a className="btn ghost starter-pack" href={`/api/portal/onboard/mobe-pack?personId=${person.id}`}>Download Mobe Pack</a>}
+            </div>
           ))}
           {people.length === 0 && <div className="pad" style={{ color: 'var(--muted)' }}>No new starters match these filters.</div>}
         </section>
@@ -76,8 +86,11 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
           <section className="card checklist">
             <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-                <div>
+                <div className="detail-who">
+                  <CandidateHeadshot first={current.candidate.first_name} last={current.candidate.last_initial} size="lg" />
+                  <div>
                   <div style={{ fontFamily: 'var(--font-sg)', fontSize: 24, fontWeight: 700 }}>{candidateName(current.candidate)}</div>
+                  {current.ready && <a className="btn ghost" href={`/api/portal/onboard/mobe-pack?personId=${current.id}`}>Download Mobe Pack</a>}
                   <div className="meta-tags">
                     <span>{current.role}</span>
                     <span>{current.site}</span>
@@ -85,9 +98,12 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
                     <span>{current.source === 'hire' ? 'From Cobba Hire' : 'Added by you'}</span>
                     <span>{current.templateName ?? template.name}</span>
                   </div>
+                  </div>
                 </div>
                 <span className={`pill ${current.ready ? 'green' : 'red'}`}>{current.ready ? 'COMPLIANT · READY TO START' : 'NOT READY'}</span>
               </div>
+              {registration && <p className="setup-copy">Candidate registration link: <a href={`/onboard/register/${registration.token}`}>/onboard/register/{registration.token}</a></p>}
+              {registration?.lastChaseText && <p className="setup-copy">Last document chase sent by SMS and email.</p>}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--muted)' }}><span>Compliance</span><span>{current.compliant}%</span></div>
                 <div className={current.ready ? 'progress done' : 'progress'}><div style={{ width: `${current.compliant}%` }} /></div>
@@ -96,7 +112,7 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
             {template.sections.map((section) => (
               <div key={section.n}>
                 <h2 className="sec-h">{sectionLabel(section)}</h2>
-                {section.items.map((item) => {
+                {section.items.filter((item) => !item.hidden).map((item) => {
                   const answer = current.answers[item.id] ?? 'no';
                   const note = current.notes[item.id] || (answer === 'yes' ? 'Complete' : answer === 'na' ? 'Not required' : 'Still outstanding');
                   const booking = item.title === 'Medical Booking' ? current.medicalBooking : null;
@@ -117,6 +133,7 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
                           <small>{[booking.preferredDate ? `Preferred ${booking.preferredDate}` : '', booking.locationNotes, booking.testType].filter(Boolean).join(' · ')}</small>
                         )}
                         {item.title === 'Medical Booking' && <div style={{ marginTop: 8 }}><BookMedicalButton personId={current.id} defaultOpen={query.book === '1'} /></div>}
+                        {(me.role === 'admin' || me.role === 'manager') && <div style={{ marginTop: 8 }}><OverridePdfButton personId={current.id} itemId={item.id} /></div>}
                       </div>
                       <div className="yna">
                         {(['yes', 'no', 'na'] as const).map((value) => (
@@ -150,7 +167,6 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
                         </div>
                       );
                     })}
-                    <Link href="/portal/setup#medical-providers" className="btn ghost">Manage medical providers</Link>
                   </div>
                 )}
               </div>

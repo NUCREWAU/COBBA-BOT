@@ -11,6 +11,8 @@ import { sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { msg } from './messages';
 import { fmtSlot, zonedToUtc, candidateName } from './format';
+import { getCustomer, getVacancies } from './data';
+import { isPlanTier, planCapMessage, PLAN_TIERS } from './plans';
 
 // ---------------------------------------------------------------- Module 1: lodge a vacancy
 
@@ -58,6 +60,14 @@ function isoDate(value?: string) {
 export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<LodgeState> {
   const me = await requireMember();
   if (me.role === 'viewer') return { error: 'You need manager access to lodge a vacancy.' };
+  const customer = await getCustomer(me.customerId);
+  const tier = isPlanTier(customer?.plan_tier) ? customer.plan_tier : null;
+  const vacancyCap = tier ? PLAN_TIERS[tier].vacancyCap : null;
+  if (tier && vacancyCap != null) {
+    const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit' }).format(new Date());
+    const lodged = (await getVacancies(me.customerId)).filter((vacancy) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit' }).format(new Date(vacancy.created_at)) === month).length;
+    if (lodged >= vacancyCap) return { error: planCapMessage('vacancy', tier) };
+  }
   if (hireDemoEnabled()) {
     const parsed = LodgeSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form' };

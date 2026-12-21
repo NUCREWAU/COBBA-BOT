@@ -5,13 +5,61 @@ export const PLAN_TIERS: Record<PlanTier, {
   monthlyExGst: number;
   monthlyIncGst: number;
   priceEnv: 'STRIPE_PRICE_BRONZE' | 'STRIPE_PRICE_SILVER' | 'STRIPE_PRICE_GOLD';
+  vacancyCap: number | null;
+  mobilisationCap: number | null;
+  features: string[];
 }> = {
-  bronze: { label: 'Bronze', monthlyExGst: 1500, monthlyIncGst: 1650, priceEnv: 'STRIPE_PRICE_BRONZE' },
-  silver: { label: 'Silver', monthlyExGst: 3000, monthlyIncGst: 3300, priceEnv: 'STRIPE_PRICE_SILVER' },
-  gold: { label: 'Gold', monthlyExGst: 4500, monthlyIncGst: 4950, priceEnv: 'STRIPE_PRICE_GOLD' },
+  bronze: {
+    label: 'Bronze',
+    monthlyExGst: 1500,
+    monthlyIncGst: 1650,
+    priceEnv: 'STRIPE_PRICE_BRONZE',
+    vacancyCap: 5,
+    mobilisationCap: 10,
+    features: [
+      '1–5 vacancies / month, capped at 5 in Cobba Hire',
+      '1–10 mobilisations / month, capped at 10 in Cobba Onboard',
+      'Dedicated branded mobile number for your business',
+      'Full Cobba Hire and Cobba Onboard portal access',
+    ],
+  },
+  silver: {
+    label: 'Silver',
+    monthlyExGst: 3000,
+    monthlyIncGst: 3300,
+    priceEnv: 'STRIPE_PRICE_SILVER',
+    vacancyCap: 15,
+    mobilisationCap: 30,
+    features: [
+      '6–15 vacancies / month, capped at 15 in Cobba Hire',
+      '11–30 mobilisations / month, capped at 30 in Cobba Onboard',
+      'Dedicated branded mobile number for your business',
+      'Priority support and custom compliance templates',
+    ],
+  },
+  gold: {
+    label: 'Gold',
+    monthlyExGst: 5500,
+    monthlyIncGst: 6050,
+    priceEnv: 'STRIPE_PRICE_GOLD',
+    vacancyCap: null,
+    mobilisationCap: null,
+    features: [
+      '16+ / unlimited vacancies / month in Cobba Hire',
+      '31+ / unlimited mobilisations / month in Cobba Onboard',
+      'Dedicated branded mobile number and multi-site brand workspaces',
+      'Dedicated rollout and enterprise support',
+    ],
+  },
 };
 
 export const PLAN_ORDER: PlanTier[] = ['bronze', 'silver', 'gold'];
+
+export const SMS_PACKS = [
+  { size: '200 SMS pack', price: 'AUD $18.00 + GST', unit: 'AUD $0.09/SMS' },
+  { size: '500 SMS pack', price: 'AUD $42.50 + GST', unit: 'AUD $0.085/SMS' },
+  { size: '1,000 SMS pack', price: 'AUD $80.00 + GST', unit: 'AUD $0.08/SMS' },
+] as const;
 
 export function isPlanTier(value: string | null | undefined): value is PlanTier {
   return value === 'bronze' || value === 'silver' || value === 'gold';
@@ -23,4 +71,12 @@ export function aud(amount: number) {
 
 export function audCents(cents: number) {
   return aud(cents / 100);
+}
+
+export function planCapMessage(kind: 'vacancy' | 'mobilisation', tier: PlanTier) {
+  const plan = PLAN_TIERS[tier];
+  const cap = kind === 'vacancy' ? plan.vacancyCap : plan.mobilisationCap;
+  if (cap == null) return '';
+  const noun = kind === 'vacancy' ? 'vacancies' : 'mobilisations';
+  return `${plan.label} includes up to ${cap} ${noun} a month. Move to a higher plan in Customer Set-up to add more.`;
 }

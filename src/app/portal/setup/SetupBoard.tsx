@@ -1,11 +1,14 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { addSite, saveBrand, saveCompany, saveCredit, signTerms, type SetupState } from '@/lib/hire/setup-actions';
-import { PLAN_ORDER, PLAN_TIERS, aud, audCents, type PlanTier } from '@/lib/hire/plans';
+import { addSite, saveBrand, saveCompany, saveCredit, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
+import { PLAN_ORDER, PLAN_TIERS, SMS_PACKS, aud, audCents, type PlanTier } from '@/lib/hire/plans';
+import { TERMS_OF_BUSINESS } from '@/lib/hire/terms';
 import type { BillingReceipt, HireCustomer } from '@/lib/hire/customer';
 import { fmtDate } from '@/lib/hire/format';
 import type { SetupStep } from '@/lib/hire/setup';
+import type { SetupRecord } from '@/lib/hire/setup-docs-types';
+import { SignaturePad } from '@/components/hire/SignaturePad';
 
 function Notice({ state }: { state: SetupState }) {
   if (state.error) return <div className="banner err" role="alert">{state.error}</div>;
@@ -13,24 +16,40 @@ function Notice({ state }: { state: SetupState }) {
   return null;
 }
 
+function signedLine(signedOn: string, signedTime: string) {
+  return `Signed ${signedOn} at ${signedTime} AWST`;
+}
+
+function awstToday() {
+  return new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Perth', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+}
+
 export function SetupBoard(props: {
   customer: HireCustomer;
   sites: { id: string; name: string; address?: string | null }[];
   receipts: BillingReceipt[];
   steps: SetupStep[];
+  record: SetupRecord;
   canEdit: boolean;
+  canUploadCredit: boolean;
 }) {
   const c = props.customer;
   const [plan, setPlan] = useState<PlanTier>((c.plan_tier as PlanTier) || 'silver');
   const [billingNote, setBillingNote] = useState('');
   const [billingError, setBillingError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [creditOpen, setCreditOpen] = useState(false);
   const [company, companyAction, companyPending] = useActionState(saveCompany, {});
   const [site, siteAction, sitePending] = useActionState(addSite, {});
   const [terms, termsAction, termsPending] = useActionState(signTerms, {});
   const [brand, brandAction, brandPending] = useActionState(saveBrand, {});
   const [credit, creditAction, creditPending] = useActionState(saveCredit, {});
+  const [upload, uploadAction, uploadPending] = useActionState(uploadCreditPdf, {});
   const done = props.steps.filter((step) => step.done).length;
+  const termsSigned = !!c.terms_signed_on || !!props.record.terms;
+  const creditSigned = c.setup_credit_application_done || !!props.record.credit;
+  const signatureDate = awstToday();
 
   async function startBilling(kind: 'checkout' | 'portal') {
     setBusy(true);
@@ -48,8 +67,7 @@ export function SetupBoard(props: {
         return;
       }
       if (data.message) setBillingNote(data.message);
-      if (data.url && !data.url.startsWith('/portal/setup')) window.location.href = data.url;
-      else if (data.url) window.location.href = data.url;
+      if (data.url) window.location.href = data.url;
     } catch {
       setBillingError('Could not open Stripe.');
     } finally {
@@ -114,20 +132,50 @@ export function SetupBoard(props: {
       </section>
 
       <section className="card pad form-card" id="billing">
-        <div className="lab" style={{ color: 'var(--orange)' }}>03 · Stripe monthly subscription & billing</div>
-        <p className="setup-copy">Cancel anytime. Billed monthly in AUD + GST from the active sign-up date{c.active_since ? ` (${fmtDate(c.active_since)})` : ''}. The payment method on file is also used for SEEK ad charges + GST.</p>
-        <div className="grid g3e" role="radiogroup" aria-label="Monthly subscription">
+        <div className="lab" style={{ color: 'var(--orange)' }}>03 · Subscription and billing</div>
+        <div className="plan-terms">
+          <p><b>No lock-in contracts.</b> Rolling monthly subscription.</p>
+          <p><b>Billed every 4 weeks</b> from the sign-up date{c.active_since ? ` (${fmtDate(c.active_since)})` : ''}.</p>
+          <p><b>4 weeks’ notice</b> to cancel from the notice date.</p>
+        </div>
+        <div className="plan-grid" role="radiogroup" aria-label="Subscription plan">
           {PLAN_ORDER.map((tier) => {
             const item = PLAN_TIERS[tier];
             return (
-              <button key={tier} type="button" role="radio" aria-checked={plan === tier} className="opt" onClick={() => setPlan(tier)}>
+              <button key={tier} type="button" role="radio" aria-checked={plan === tier} className="plan-card" onClick={() => setPlan(tier)}>
                 <span className="radio" aria-hidden="true" />
                 <b>{item.label}</b>
-                <span>{aud(item.monthlyExGst)}/month + GST</span>
+                <strong>AUD ${item.monthlyExGst.toLocaleString('en-AU')} / month (+ GST)</strong>
                 <em>{aud(item.monthlyIncGst)} incl. GST</em>
+                <ul>
+                  {item.features.map((feature) => <li key={feature}>{feature}</li>)}
+                </ul>
               </button>
             );
           })}
+        </div>
+        <div className="cost-breakdown">
+          <h3 className="cost-title">Billed at Cost on Top (Zero Markup)</h3>
+          <p className="setup-copy">These items are direct debited on top of the subscription, at cost, with zero markup.</p>
+          <div className="cost-row">
+            <b>Dedicated branded mobile number and SMS packs</b>
+            <p>Each client gets their own dedicated branded mobile number. SMS packs are billed at cost with a clear per-SMS breakdown. Pass-through cost pricing.</p>
+            <ul>
+              {SMS_PACKS.map((pack) => <li key={pack.size}>{pack.size} — {pack.price}, {pack.unit}</li>)}
+            </ul>
+          </div>
+          <div className="cost-row">
+            <b>SEEK job ads</b>
+            <p>Invoiced and direct debited at exact cost price, with zero markup.</p>
+          </div>
+          <div className="cost-row">
+            <b>Pre-employment medicals</b>
+            <p>Invoiced and direct debited at exact cost price, with zero markup, using negotiated supplier rates and early access to sharp supplier pricing.</p>
+          </div>
+          <div className="cost-row">
+            <b>Cobba Pay (optional payroll-managed service)</b>
+            <p>Always an optional add-on with zero markup. Clients only pay statutory applicable on-costs required by Australian state legislation, including Superannuation, Payroll Tax and Workers’ Compensation.</p>
+          </div>
         </div>
         <div className="banner ok">Instant COBBA BOT-branded receipts go to {c.billing_email || 'the billing email on file'}.</div>
         {billingError && <div className="banner err" role="alert">{billingError}</div>}
@@ -149,14 +197,22 @@ export function SetupBoard(props: {
         ))}
       </section>
 
-      <section className="card pad form-card" id="terms">
-        <div className="lab" style={{ color: 'var(--orange)' }}>04 · Terms of business</div>
-        <p className="setup-copy">Read the COBBA BOT terms of business, then sign the acknowledgement. {c.terms_signed_on ? `Signed ${fmtDate(c.terms_signed_on)}.` : ''}</p>
-        <form action={termsAction} className="setup-stack">
-          <Notice state={terms} />
-          <label className="check"><input type="checkbox" name="agree" defaultChecked={!!c.terms_signed_on} disabled={!props.canEdit} /> I have read and agree to the terms of business.</label>
-          {props.canEdit && <button className="btn orange" disabled={termsPending}>{termsPending ? 'Saving…' : 'Sign terms'}</button>}
-        </form>
+      <section className="card pad form-card doc-card" id="terms">
+        <div className="doc-head">
+          <div>
+            <div className="lab" style={{ color: 'var(--orange)' }}>04 · Terms of Business</div>
+            <h2>Terms of Business</h2>
+            <p className="setup-copy">Rolling monthly subscription, billed every 4 weeks, with 4 weeks’ notice and no lock-in.</p>
+          </div>
+          <span className={termsSigned ? 'pill green' : 'pill orange'}>{termsSigned ? 'Signed' : 'Awaiting signature'}</span>
+        </div>
+        {props.record.terms ? (
+          <p className="setup-copy">{props.record.terms.signatoryName} · {props.record.terms.position} · {signedLine(props.record.terms.signature.signedOn, props.record.terms.signature.signedTime)}</p>
+        ) : c.terms_signed_on ? (
+          <p className="setup-copy">Signed {fmtDate(c.terms_signed_on)}.</p>
+        ) : null}
+        <Notice state={terms} />
+        <button type="button" className="btn orange" onClick={() => setTermsOpen(true)}>{termsSigned ? 'Review Terms of Business' : 'Open & Sign Terms of Business'}</button>
       </section>
 
       <section className="card pad form-card" id="brand">
@@ -171,16 +227,108 @@ export function SetupBoard(props: {
         </form>
       </section>
 
-      <section className="card pad form-card" id="credit">
-        <div className="lab" style={{ color: 'var(--orange)' }}>06 · Credit application, credit check & insurance</div>
-        <p className="setup-copy">This is completed upfront from day one. It is not deferred to Cobba Pay.</p>
-        <form action={creditAction} className="setup-stack">
-          <Notice state={credit} />
-          <label className="fld"><span>Credit check reference</span><input name="creditRef" defaultValue={c.setup_credit_check_ref ?? ''} disabled={!props.canEdit} /></label>
-          <label className="check"><input type="checkbox" name="creditDone" defaultChecked={c.setup_credit_application_done} disabled={!props.canEdit} /> Credit application, credit check and insurance are complete.</label>
-          {props.canEdit && <button className="btn orange" disabled={creditPending}>{creditPending ? 'Saving…' : 'Save credit application'}</button>}
-        </form>
+      <section className="card pad form-card doc-card" id="credit">
+        <div className="doc-head">
+          <div>
+            <div className="lab" style={{ color: 'var(--orange)' }}>06 · Credit application, credit check & insurance</div>
+            <h2>Credit Application</h2>
+            <p className="setup-copy">Completed upfront from day one. It is not deferred to Cobba Pay.</p>
+          </div>
+          <span className={creditSigned ? 'pill green' : 'pill orange'}>{creditSigned ? 'Signed' : 'Awaiting signature'}</span>
+        </div>
+        {props.record.credit ? (
+          <p className="setup-copy">{props.record.credit.legalName} · {props.record.credit.signatoryName} · {signedLine(props.record.credit.signature.signedOn, props.record.credit.signature.signedTime)}</p>
+        ) : creditSigned ? (
+          <p className="setup-copy">Credit application, credit check and insurance are on file.</p>
+        ) : null}
+        <div className="credit-upload">
+          <b>Credit Application PDF</b>
+          {props.record.creditPdfStored ? (
+            <>
+              <p className="setup-copy">Uploaded: <a href="/api/portal/setup/credit-pdf" target="_blank" rel="noreferrer">{props.record.creditPdfName || 'credit-application.pdf'}</a></p>
+              <iframe className="credit-preview" title="Credit Application PDF preview" src="/api/portal/setup/credit-pdf" />
+            </>
+          ) : (
+            <p className="setup-copy">No Credit Application PDF uploaded yet.</p>
+          )}
+          {props.canUploadCredit && (
+            <form action={uploadAction} className="setup-stack">
+              <Notice state={upload} />
+              <label className="fld"><span>Upload Credit Application PDF</span><input name="creditPdf" type="file" accept="application/pdf,.pdf" /></label>
+              <button className="btn ghost" disabled={uploadPending}>{uploadPending ? 'Uploading…' : 'Upload Credit Application PDF'}</button>
+            </form>
+          )}
+        </div>
+        <Notice state={credit} />
+        {props.canEdit && <button type="button" className="btn orange" onClick={() => setCreditOpen(true)}>{creditSigned ? 'Review credit application' : 'Open & Complete Credit Application'}</button>}
       </section>
+
+      {termsOpen && (
+        <div className="modal-back" role="presentation" onClick={() => setTermsOpen(false)}>
+          <div className="modal setup-modal" role="dialog" aria-modal="true" aria-labelledby="terms-title" onClick={(event) => event.stopPropagation()}>
+            <div className="doc-head">
+              <h2 id="terms-title">Terms of Business</h2>
+              <button type="button" className="btn ghost" onClick={() => setTermsOpen(false)}>Close</button>
+            </div>
+            <div className="terms-doc">
+              {TERMS_OF_BUSINESS.map((clause) => (
+                <article key={clause.title}>
+                  <b>{clause.title}</b>
+                  <p>{clause.body}</p>
+                </article>
+              ))}
+            </div>
+            <form action={termsAction} className="setup-stack">
+              <Notice state={terms} />
+              <label className="check"><input type="checkbox" name="agree" disabled={!props.canEdit} /> I have read and agree to the Terms of Business.</label>
+              <div className="grid g2">
+                <label className="fld"><span>Signatory name</span><input name="signatoryName" required disabled={!props.canEdit} /></label>
+                <label className="fld"><span>Position</span><input name="position" required disabled={!props.canEdit} /></label>
+              </div>
+              <SignaturePad disabled={!props.canEdit} />
+              <p className="setup-copy">Date {signatureDate} AWST. The acceptance is timestamped when you sign.</p>
+              {props.canEdit && <button className="btn orange" disabled={termsPending}>{termsPending ? 'Signing…' : 'Sign Terms of Business'}</button>}
+            </form>
+          </div>
+        </div>
+      )}
+
+      {creditOpen && (
+        <div className="modal-back" role="presentation" onClick={() => setCreditOpen(false)}>
+          <div className="modal setup-modal" role="dialog" aria-modal="true" aria-labelledby="credit-title" onClick={(event) => event.stopPropagation()}>
+            <div className="doc-head">
+              <h2 id="credit-title">Credit Application</h2>
+              <button type="button" className="btn ghost" onClick={() => setCreditOpen(false)}>Close</button>
+            </div>
+            <form action={creditAction} className="setup-stack">
+              <Notice state={credit} />
+              {props.record.creditPdfStored && (
+                <p className="setup-copy">Company Credit Application PDF: <a href="/api/portal/setup/credit-pdf" target="_blank" rel="noreferrer">{props.record.creditPdfName || 'credit-application.pdf'}</a></p>
+              )}
+              <div className="grid g2">
+                <label className="fld"><span>Company legal name</span><input name="legalName" required defaultValue={props.record.credit?.legalName || c.name} disabled={!props.canEdit} /></label>
+                <label className="fld"><span>ABN / ACN</span><input name="abnAcn" required defaultValue={props.record.credit?.abnAcn || c.abn || ''} disabled={!props.canEdit} /></label>
+              </div>
+              <label className="fld"><span>Trading name</span><input name="tradingName" required defaultValue={props.record.credit?.tradingName || c.name} disabled={!props.canEdit} /></label>
+              <label className="fld"><span>Business address</span><textarea name="businessAddress" required rows={2} defaultValue={props.record.credit?.businessAddress || c.business_address || ''} disabled={!props.canEdit} /></label>
+              <div className="grid g3e">
+                <label className="fld"><span>Accounts contact name</span><input name="accountsName" required defaultValue={props.record.credit?.accountsName || ''} disabled={!props.canEdit} /></label>
+                <label className="fld"><span>Accounts email</span><input name="accountsEmail" type="email" required defaultValue={props.record.credit?.accountsEmail || c.billing_email || ''} disabled={!props.canEdit} /></label>
+                <label className="fld"><span>Accounts phone</span><input name="accountsPhone" required defaultValue={props.record.credit?.accountsPhone || ''} disabled={!props.canEdit} /></label>
+              </div>
+              <div className="grid g2">
+                <label className="fld"><span>Director / authorised signatory</span><input name="signatoryName" required defaultValue={props.record.credit?.signatoryName || ''} disabled={!props.canEdit} /></label>
+                <label className="fld"><span>Position / title</span><input name="signatoryTitle" required defaultValue={props.record.credit?.signatoryTitle || ''} disabled={!props.canEdit} /></label>
+              </div>
+              <label className="fld"><span>Trade references (optional)</span><textarea name="tradeReferences" rows={2} defaultValue={props.record.credit?.tradeReferences || ''} disabled={!props.canEdit} /></label>
+              <label className="fld"><span>Requested credit limit</span><input name="creditLimit" required placeholder="AUD $" defaultValue={props.record.credit?.creditLimit || ''} disabled={!props.canEdit} /></label>
+              <SignaturePad disabled={!props.canEdit} />
+              <p className="setup-copy">Date {signatureDate} AWST. The acceptance is timestamped when you sign.</p>
+              {props.canEdit && <button className="btn orange" disabled={creditPending}>{creditPending ? 'Saving…' : 'Sign credit application'}</button>}
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

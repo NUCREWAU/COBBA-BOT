@@ -1,35 +1,50 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { requireMember } from '@/lib/hire/session';
 import { PageHeader } from '@/components/hire/PageHeader';
 import { ApproveOfferForm } from '@/components/hire/ApproveOfferForm';
-import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { fmtDate } from '@/lib/hire/format';
-import { readPortalState } from '@/lib/hire/portal-state';
+import { paySetupComplete, readPortalState } from '@/lib/hire/portal-state';
 
-export const metadata = { title: 'Offers to enter' };
+export const metadata = { title: 'Pending offers' };
 
-export default async function OffersPage({ searchParams }: { searchParams: Promise<{ approved?: string }> }) {
+export default async function OffersPage({ searchParams }: { searchParams: Promise<{ approved?: string; offer?: string }> }) {
   const me = await requireMember();
-  const { approved } = await searchParams;
+  const query = await searchParams;
   const state = await readPortalState();
+  if (!paySetupComplete(state.paySetup)) redirect('/portal/pay/company');
+  const pending = state.offers.filter((offer) => offer.status === 'awaiting');
+  const approved = state.offers.filter((offer) => offer.status === 'approved');
+  const current = pending.find((offer) => offer.id === query.offer) ?? pending[0];
   return (
     <>
-      <PageHeader product="pay" title="Offers to enter" sub="Quotes and arrangements. Approving an offer captures the Timesheet Approver and Accounts contacts." />
-      {approved === '1' && <div className="banner ok" role="status">Offer approved. Timesheet Approver and Accounts details are saved.</div>}
-      {state.offers.length === 0 && <section className="card pad" style={{ color: 'var(--muted)' }}>No offers waiting.</section>}
-      {state.offers.map((offer) => (
-        <section key={offer.id} className="card" style={{ marginBottom: 14 }}>
+      <PageHeader product="pay" title="Pending offers" sub="Step 2. Open a pending candidate, confirm the start date, review the quote, then accept. After approval, the client’s job is done." />
+      {query.approved === '1' && <div className="banner ok" role="status">Quote Approved — Sent to Payroll. Payroll and accounts have been notified.</div>}
+      <section className="card">
+        <div className="card-h">Pending<small>{pending.length}</small></div>
+        {pending.length === 0 && <div className="pad" style={{ color: 'var(--muted)' }}>No pending quotes.</div>}
+        {pending.map((offer) => (
+          <Link key={offer.id} href={`/portal/pay/offers?offer=${offer.id}`} className="list-row" aria-current={offer.id === current?.id ? 'page' : undefined}>
+            <div className="grow"><b>{offer.name}</b><small>{offer.role} · {offer.site} · start {fmtDate(offer.startDate, me.timezone)}</small></div>
+            <span className="pill orange">Pending</span>
+          </Link>
+        ))}
+      </section>
+      {current && (
+        <section className="card" style={{ marginTop: 14 }}>
           <div className="card-h">
-            <div>{offer.name} · {offer.role}<small style={{ display: 'block' }}>{offer.site} · start {fmtDate(offer.startDate, me.timezone)} · {offer.rate} · {offer.roster}</small></div>
-            <span className={offer.status === 'approved' ? 'pill green' : 'pill orange'}>{offer.status === 'approved' ? 'Approved' : 'Awaiting approval'}</span>
+            <div>{current.name} · {current.role}<small style={{ display: 'block' }}>{current.site} · {current.rate} · {current.roster}</small></div>
+            <span className="pill orange">Pending</span>
           </div>
-          {offer.status === 'awaiting' ? (
-            <div className="pad"><ApproveOfferForm offerId={offer.id} demo={hireDemoEnabled()} /></div>
-          ) : (
-            <div className="pad" style={{ display: 'grid', gap: 8, fontSize: 14 }}>
-              <div><b>Timesheet Approver</b><div style={{ color: 'var(--soft)' }}>{offer.timesheetApprover?.name} · {offer.timesheetApprover?.email} · {offer.timesheetApprover?.mobile}</div></div>
-              <div><b>Accounts</b><div style={{ color: 'var(--soft)' }}>{offer.accounts?.name} · {offer.accounts?.email}{offer.accounts?.notes ? ` · ${offer.accounts.notes}` : ''}</div></div>
-            </div>
-          )}
+          <div className="pad"><ApproveOfferForm offerId={current.id} name={current.name} role={current.role} startDate={current.startDate} rate={current.rate} roster={current.roster} site={current.site} /></div>
+        </section>
+      )}
+      {approved.map((offer) => (
+        <section key={offer.id} className="card" style={{ marginTop: 14 }}>
+          <div className="card-h">
+            <div>{offer.name} · {offer.role}<small style={{ display: 'block' }}>{offer.site} · start {fmtDate(offer.startDate, me.timezone)}</small></div>
+            <span className="pill green">Quote Approved — Sent to Payroll</span>
+          </div>
         </section>
       ))}
     </>

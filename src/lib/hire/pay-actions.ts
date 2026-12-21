@@ -3,43 +3,74 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { readPortalState, writePortalState, type PayChecklistKey } from './portal-state';
+import { getCustomer } from './data';
+import { sendEmail } from './integrations/graph';
+import { isNucrewAdmin } from './nucrew';
+import { paySetupComplete, readPortalState, writePortalState, type PayChecklistKey } from './portal-state';
 import { requireMember } from './session';
+
+const SetupSchema = z.object({
+  approver1Name: z.string().trim().min(1, 'Add Timesheet Approver 1 name').max(80),
+  approver1Email: z.string().trim().email('Use the Timesheet Approver 1 email').max(200),
+  approver1Mobile: z.string().trim().min(8, 'Add Timesheet Approver 1 mobile').max(40),
+  approver2Name: z.string().trim().min(1, 'Add Timesheet Approver 2 name').max(80),
+  approver2Email: z.string().trim().email('Use the Timesheet Approver 2 email').max(200),
+  approver2Mobile: z.string().trim().min(8, 'Add Timesheet Approver 2 mobile').max(40),
+  billingEmail: z.string().trim().email('Use the Billing & Accounts email').max(200),
+});
 
 const ApproveSchema = z.object({
   offerId: z.string().min(1),
-  approverName: z.string().trim().min(1, 'Add the Timesheet Approver name').max(80),
-  approverEmail: z.string().trim().email('Use the Timesheet Approver email').max(200),
-  approverMobile: z.string().trim().min(8, 'Add the Timesheet Approver mobile').max(40),
-  accountsName: z.string().trim().min(1, 'Add the Accounts contact name').max(80),
-  accountsEmail: z.string().trim().email('Use the Accounts email').max(200),
-  accountsNotes: z.string().trim().max(400).optional(),
+  startDate: z.string().trim().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use DD/MM/YYYY for the start date'),
 });
 
 function refreshPay() {
   revalidatePath('/portal/pay', 'layout');
 }
 
-export type PayFormState = { error?: string };
+function isoDate(value: string) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  if (!match) return null;
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}
+
+export type PayFormState = { error?: string; ok?: boolean };
+
+export async function savePaySetup(_prev: PayFormState, form: FormData): Promise<PayFormState> {
+  const me = await requireMember();
+  if (me.role === 'viewer') return { error: 'You need manager access to confirm Cobba Pay billing.' };
+  const parsed = SetupSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the company and billing details.' };
+  const state = await readPortalState();
+  state.paySetup = {
+    approver1: { name: parsed.data.approver1Name, email: parsed.data.approver1Email, mobile: parsed.data.approver1Mobile },
+    approver2: { name: parsed.data.approver2Name, email: parsed.data.approver2Email, mobile: parsed.data.approver2Mobile },
+    billingEmail: parsed.data.billingEmail,
+    confirmedAt: new Date().toISOString(),
+  };
+  await writePortalState(state);
+  refreshPay();
+  return { ok: true };
+}
 
 export async function approveOffer(_prev: PayFormState, form: FormData): Promise<PayFormState> {
   const me = await requireMember();
   if (me.role === 'viewer') return { error: 'You need manager access to approve an offer.' };
   const parsed = ApproveSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the approval details.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the start date.' };
+  const start = isoDate(parsed.data.startDate);
+  if (!start) return { error: 'Use DD/MM/YYYY for the start date.' };
   const state = await readPortalState();
+  if (!paySetupComplete(state.paySetup)) return { error: 'Confirm company and billing details before approving a quote.' };
   const offer = state.offers.find((row) => row.id === parsed.data.offerId);
   if (!offer) return { error: 'That offer was not found.' };
   offer.status = 'approved';
-  offer.timesheetApprover = {
-    name: parsed.data.approverName,
-    email: parsed.data.approverEmail,
-    mobile: parsed.data.approverMobile,
-  };
+  offer.startDate = start;
+  offer.timesheetApprover = state.paySetup.approver1 ?? undefined;
   offer.accounts = {
-    name: parsed.data.accountsName,
-    email: parsed.data.accountsEmail,
-    notes: parsed.data.accountsNotes ?? '',
+    name: 'Billing & Accounts',
+    email: state.paySetup.billingEmail,
+    notes: 'Quote approved and sent to payroll',
   };
   if (!state.payWorkers.some((row) => row.name === offer.name)) {
     state.payWorkers.unshift({
@@ -47,20 +78,30 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
       name: offer.name,
       role: offer.role,
       site: offer.site,
-      startDate: offer.startDate,
+      startDate: start,
       checklist: { jobadder: false, letter: false, contract: false, whs: false, atd: false, astute: false },
       payrollReady: false,
       super12Active: false,
     });
   }
   await writePortalState(state);
+  const customer = await getCustomer(me.customerId);
+  const html = `<p>${offer.name} is Quote Approved — Sent to Payroll.</p><p>${offer.role} · ${offer.site} · start ${parsed.data.startDate}</p><p>${offer.rate} · ${offer.roster}</p>`;
+  try {
+    await sendEmail({ name: 'COBBA BOT payroll', email: 'hello@cobbabot.com.au' }, `Quote approved · ${offer.name}`, html);
+    if (state.paySetup.billingEmail) {
+      await sendEmail({ name: customer?.name || 'Accounts', email: state.paySetup.billingEmail }, `Quote approved · ${offer.name}`, html);
+    }
+  } catch {
+    // The quote stays approved if the payroll ping cannot be sent in local review.
+  }
   refreshPay();
   redirect('/portal/pay/offers?approved=1');
 }
 
 export async function togglePayStep(form: FormData) {
   const me = await requireMember();
-  if (me.role === 'viewer') throw new Error('Not allowed');
+  if (!isNucrewAdmin(me, String(form.get('nucrew') ?? '') === '1')) throw new Error('Not allowed');
   const workerId = String(form.get('workerId') ?? '');
   const key = String(form.get('key') ?? '') as PayChecklistKey;
   const state = await readPortalState();
@@ -73,7 +114,7 @@ export async function togglePayStep(form: FormData) {
 
 export async function setAstuteGate(form: FormData) {
   const me = await requireMember();
-  if (me.role === 'viewer') throw new Error('Not allowed');
+  if (!isNucrewAdmin(me, String(form.get('nucrew') ?? '') === '1')) throw new Error('Not allowed');
   const workerId = String(form.get('workerId') ?? '');
   const gate = String(form.get('gate') ?? '');
   const state = await readPortalState();

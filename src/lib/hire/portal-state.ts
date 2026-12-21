@@ -1,12 +1,16 @@
 import 'server-only';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { cookies } from 'next/headers';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getCustomer, getOnboardPeople, type OnboardPerson } from './data';
 import { DEMO_CUSTOMER } from './demo';
 import { hireDemoEnabled } from './demo-flag';
 import { defaultMedicalConnections, type MedicalConnections } from './medical-providers';
-import { defaultTemplates, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
+import { defaultTemplates, normaliseTemplate, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
+import { getMemberOrNull } from './session';
 
 export const PORTAL_STATE_COOKIE = 'cobba_portal_state';
+export const PORTAL_SID_COOKIE = 'cobba_portal_sid';
 
 export type MedicalBooking = {
   status: 'requested' | 'confirmed';
@@ -34,6 +38,15 @@ export type WorkerRecord = {
   consultant: string;
   client: string;
   medicalBooking: MedicalBooking | null;
+};
+
+export type PayApprover = { name: string; email: string; mobile: string };
+
+export type PaySetup = {
+  approver1: PayApprover | null;
+  approver2: PayApprover | null;
+  billingEmail: string;
+  confirmedAt: string | null;
 };
 
 export type PayOffer = {
@@ -69,6 +82,7 @@ export type PortalState = {
   offers: PayOffer[];
   payWorkers: PayWorker[];
   medicalProviders: MedicalConnections;
+  paySetup: PaySetup;
 };
 
 export type Starter = OnboardPerson & WorkerRecord & {
@@ -211,33 +225,101 @@ function demoState(): PortalState {
       },
     ],
     medicalProviders: defaultMedicalConnections(true),
+    paySetup: { approver1: null, approver2: null, billingEmail: '', confirmedAt: null },
   };
 }
 
 function emptyState(): PortalState {
-  return { templates: defaultTemplates(), workers: {}, offers: [], payWorkers: [], medicalProviders: defaultMedicalConnections(false) };
+  return { templates: defaultTemplates(), workers: {}, offers: [], payWorkers: [], medicalProviders: defaultMedicalConnections(false), paySetup: { approver1: null, approver2: null, billingEmail: '', confirmedAt: null } };
+}
+
+export function paySetupComplete(setup: PaySetup | null | undefined) {
+  return Boolean(setup?.confirmedAt && setup.approver1?.name && setup.approver1.email && setup.approver1.mobile && setup.approver2?.name && setup.approver2.email && setup.approver2.mobile && setup.billingEmail);
+}
+
+function safeId(value: string) {
+  return value.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || 'anon';
+}
+
+function diskStatePath(customerId: string, sid: string) {
+  return `/tmp/cobba-portal-state/${safeId(customerId)}/${safeId(sid)}.json`;
+}
+
+function storageStatePath(customerId: string, sid: string) {
+  return `portal-state/${safeId(customerId)}/${safeId(sid)}.json`;
+}
+
+function hydrateState(saved: Partial<PortalState> | null, base: PortalState): PortalState {
+  if (!saved) return { ...base, templates: base.templates.map(normaliseTemplate), payWorkers: base.payWorkers.map(normalisePayWorker), paySetup: base.paySetup };
+  return {
+    templates: (saved.templates?.length ? saved.templates : base.templates).map(normaliseTemplate),
+    workers: { ...base.workers, ...(saved.workers ?? {}) },
+    offers: saved.offers ?? base.offers,
+    payWorkers: (saved.payWorkers ?? base.payWorkers).map(normalisePayWorker),
+    medicalProviders: { ...base.medicalProviders, ...(saved.medicalProviders ?? {}) },
+    paySetup: { ...base.paySetup, ...(saved.paySetup ?? {}) },
+  };
+}
+
+async function readSavedState(customerId: string, sid: string): Promise<Partial<PortalState> | null> {
+  try {
+    return JSON.parse(await readFile(diskStatePath(customerId, sid), 'utf8')) as Partial<PortalState>;
+  } catch {
+    // Fall through to shared storage when this instance has no local copy.
+  }
+  const admin = createAdminClient();
+  if (!admin) return null;
+  const stored = await admin.storage.from('documents').download(storageStatePath(customerId, sid));
+  if (stored.error || !stored.data) return null;
+  const text = await stored.data.text();
+  try {
+    const saved = JSON.parse(text) as Partial<PortalState>;
+    await mkdir(`/tmp/cobba-portal-state/${safeId(customerId)}`, { recursive: true });
+    await writeFile(diskStatePath(customerId, sid), text);
+    return saved;
+  } catch {
+    return null;
+  }
 }
 
 export async function readPortalState(): Promise<PortalState> {
-  const raw = (await cookies()).get(PORTAL_STATE_COOKIE)?.value;
   const base = hireDemoEnabled() ? demoState() : emptyState();
-  if (!raw) return { ...base, payWorkers: base.payWorkers.map(normalisePayWorker) };
+  const me = await getMemberOrNull();
+  const customerId = me?.customerId ?? 'anon';
+  const jar = await cookies();
+  const sid = jar.get(PORTAL_SID_COOKIE)?.value;
+  if (sid) {
+    const saved = await readSavedState(customerId, sid);
+    if (saved) return hydrateState(saved, base);
+  }
+  const raw = jar.get(PORTAL_STATE_COOKIE)?.value;
+  if (!raw) return hydrateState(null, base);
   try {
-    const saved = JSON.parse(raw) as Partial<PortalState>;
-    return {
-      templates: saved.templates?.length ? saved.templates : base.templates,
-      workers: { ...base.workers, ...(saved.workers ?? {}) },
-      offers: saved.offers ?? base.offers,
-      payWorkers: (saved.payWorkers ?? base.payWorkers).map(normalisePayWorker),
-      medicalProviders: { ...base.medicalProviders, ...(saved.medicalProviders ?? {}) },
-    };
+    return hydrateState(JSON.parse(raw) as Partial<PortalState>, base);
   } catch {
-    return base;
+    return hydrateState(null, base);
   }
 }
 
 export async function writePortalState(state: PortalState) {
-  (await cookies()).set(PORTAL_STATE_COOKIE, JSON.stringify(state), { path: '/', sameSite: 'lax', httpOnly: true });
+  const me = await getMemberOrNull();
+  const customerId = me?.customerId ?? 'anon';
+  const jar = await cookies();
+  let sid = jar.get(PORTAL_SID_COOKIE)?.value ?? '';
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(sid)) {
+    sid = crypto.randomUUID();
+    jar.set(PORTAL_SID_COOKIE, sid, { path: '/', sameSite: 'lax', httpOnly: true, maxAge: 60 * 60 * 24 * 30 });
+  }
+  const payload = JSON.stringify(state);
+  await mkdir(`/tmp/cobba-portal-state/${safeId(customerId)}`, { recursive: true });
+  await writeFile(diskStatePath(customerId, sid), payload);
+  const admin = createAdminClient();
+  if (admin) {
+    await admin.storage.from('documents').upload(storageStatePath(customerId, sid), payload, { contentType: 'application/json', upsert: true });
+  }
+  if (jar.get(PORTAL_STATE_COOKIE)) {
+    jar.set(PORTAL_STATE_COOKIE, '', { path: '/', sameSite: 'lax', httpOnly: true, maxAge: 0 });
+  }
 }
 
 export function scoreWorker(person: OnboardPerson, record: WorkerRecord, templates: OnboardTemplate[]): Starter {
@@ -320,6 +402,5 @@ export function normalisePayWorker(worker: PayWorker): PayWorker {
 }
 
 export function payWorkerReady(worker: PayWorker) {
-  const prior = PAY_STEPS.filter((step) => step.key !== 'astute').every((step) => worker.checklist[step.key]);
-  return prior && worker.payrollReady && worker.super12Active;
+  return worker.payrollReady && worker.super12Active;
 }

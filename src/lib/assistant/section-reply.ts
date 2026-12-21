@@ -72,7 +72,7 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
   const q = question.toLowerCase();
   if (section === "setup") {
     if (q.includes("plan") || q.includes("bronze") || q.includes("silver") || q.includes("gold") || q.includes("price")) {
-      return "Monthly plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $4,500, plus GST. You can choose one in Customer Set-up, and Stripe bills from the active sign-up date.";
+      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST. No lock-in. Billed every 4 weeks from the sign-up date, with 4 weeks' notice to cancel. SMS packs, SEEK ads and medicals are billed at cost, with zero markup.";
     }
     if (q.includes("approv") || q.includes("hello@") || q.includes("lock")) {
       return "The rest of the portal stays locked until all 6 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
@@ -112,19 +112,22 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
   }
   if (section === "pay") {
     if (q.includes("receipt") || q.includes("gst") || q.includes("stripe") || q.includes("billing") || q.includes("plan")) {
-      return "Monthly plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $4,500, plus GST. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
+      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST, billed every 4 weeks. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
     }
-    if (q.includes("timesheet") || q.includes("astute") || q.includes("approv")) {
-      return "Timesheets go in online in Astute Payroll every Monday morning by 10:00am AWST, and the Timesheet Approver approves them online. Direct hires stay out of Cobba Pay.";
+    if (q.includes("invoice") || q.includes("wednesday") || q.includes("terms") || q.includes("debit")) {
+      return "Weekly invoices go to the Billing & Accounts email every Wednesday, on 7-day terms, direct debited from the bank account saved in Customer Set-up. There is zero markup, only statutory on-costs.";
     }
-    if (q.includes("ready") || q.includes("payroll") || q.includes("super") || q.includes("who")) {
+    if (q.includes("timesheet") || q.includes("approv") || q.includes("quote") || q.includes("offer")) {
+      return "Confirm company and billing first, including two Timesheet Approvers. Then open a pending candidate, confirm the start date as DD/MM/YYYY, and click Accept Offer & Approve Quote. Once the quote is approved, the client’s job is done.";
+    }
+    if (q.includes("ready") || q.includes("payroll") || q.includes("who") || q.includes("billing") || q.includes("company")) {
       return live.pay
-        ? `Here's the payroll picture. ${live.pay} Ready to start needs both Payroll ready and 12% Super conditions activated.`
-        : "Ready to start needs Payroll ready and 12% Super conditions activated. A JobAdder placement sends the Astute Payroll link for bank, tax, and super.";
+        ? `Here's the payroll picture. ${live.pay} Once a quote is approved, the client’s job is done.`
+        : "Confirm company and billing first, then approve pending quotes. Once a quote is approved, the client’s job is done.";
     }
     return live.summary
-      ? `Here's where Cobba Pay is at. ${live.summary} Approve an offer with the Timesheet Approver and Accounts contacts, then check payroll readiness.`
-      : "Happy to help on Cobba Pay. A JobAdder placement sends the Astute Payroll link for bank, tax, and super. Ready to start needs Payroll ready and 12% Super activated.";
+      ? `Here's where Cobba Pay is at. ${live.summary} Confirm company and billing, then approve pending quotes.`
+      : "Happy to help on Cobba Pay. Confirm company and billing first, then approve pending quotes. Direct hires stay out of Cobba Pay.";
   }
   if (q.includes("leave") || q.includes("cancel")) {
     return "Leave COBBA BOT cancels at the end of the billing period you've already paid for. You keep access until that end date, and there are no further monthly charges after it.";

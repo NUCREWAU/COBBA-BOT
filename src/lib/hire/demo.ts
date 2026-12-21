@@ -52,7 +52,7 @@ export const DEMO_RECEIPTS = [
   {
     id: "00000000-0000-0000-0000-0000000000r1",
     receipt_number: "CB-DEMO-1001",
-    description: "COBBA BOT — Silver Monthly Subscription (Cancel anytime)",
+    description: "COBBA BOT — Silver subscription, billed every 4 weeks",
     subtotal_cents: 300000,
     gst_cents: 30000,
     total_cents: 330000,

@@ -10,8 +10,11 @@ import { DEMO_SITES } from './demo';
 import { hireDemoEnabled } from './demo-flag';
 import type { OnboardPerson } from './data';
 import { getCustomer, getOnboardPeople } from './data';
+import { isPlanTier, planCapMessage } from './plans';
 import { sendMobePackEmail, MOBE_CC } from './mobe-pack';
-import { defaultSections, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
+import { composeTemplateName, defaultSections, normaliseTemplate, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
+import { writeRegisterRecord } from './registration-store';
+import { buildMobeZip } from './mobe-zip';
 import { loadOnboard, readPortalState, writePortalState, type WorkerRecord } from './portal-state';
 import { requireMember } from './session';
 
@@ -68,6 +71,7 @@ async function maybeSendMobe(customerId: string, person: OnboardPerson, record: 
   const ready = items.length > 0 && items.every((item) => record.answers[item.id] === 'yes' || record.answers[item.id] === 'na');
   if (!ready || record.mobeSentAt) return record;
   const contacts = await customerContacts(customerId);
+  await buildMobeZip({ customerId, personId: person.id, candidate: person.candidate, template });
   if (contacts.email) {
     try {
       await sendMobePackEmail({
@@ -146,6 +150,13 @@ export async function addToOnboard(vacancyCandidateId: string) {
 export async function deployHire(form: FormData) {
   const me = await requireMember();
   if (me.role === 'viewer') throw new Error('Not allowed');
+  const customer = await getCustomer(me.customerId);
+  const tier = isPlanTier(customer?.plan_tier) ? customer.plan_tier : null;
+  const mobilisationCap = tier === 'bronze' ? 10 : tier === 'silver' ? 30 : null;
+  if (tier && mobilisationCap != null) {
+    const loadedForCap = await loadOnboard(me.customerId);
+    if (loadedForCap.mobilising.length >= mobilisationCap) throw new Error(planCapMessage('mobilisation', tier));
+  }
   const personId = String(form.get('personId') ?? '');
   const templateId = String(form.get('templateId') ?? '');
   const loaded = await loadOnboard(me.customerId);
@@ -171,12 +182,30 @@ export async function deployHire(form: FormData) {
     medicalBooking: state.workers[person.id]?.medicalBooking ?? null,
   };
   await writePortalState(state);
+  await openRegistration(me.customerId, person, template);
   if (!hireDemoEnabled()) {
     const done = Object.values(answers).filter((value) => value === 'yes').length;
     await createAdmin().from('onboard_handoffs').update({ items_done: done, items_total: templateItems(template).length }).eq('vacancy_candidate_id', person.id);
   }
   refreshOnboard();
   redirect(`/portal/onboard/mobilising?c=${person.id}`);
+}
+
+async function openRegistration(customerId: string, person: OnboardPerson, template: OnboardTemplate) {
+  const token = crypto.randomUUID().replace(/-/g, '');
+  await writeRegisterRecord({
+    token,
+    customerId,
+    personId: person.id,
+    firstName: person.candidate.first_name || 'there',
+    mobile: person.candidate.mobile,
+    email: person.candidate.email,
+    template: normaliseTemplate(template),
+    docs: [],
+    issues: [],
+    lastChaseAt: null,
+    lastChaseText: null,
+  });
 }
 
 export async function addNewHire(_prev: OnboardState, form: FormData): Promise<OnboardState> {
@@ -280,6 +309,17 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
     medicalBooking: null,
   };
   await writePortalState(state);
+  await openRegistration(me.customerId, {
+    id: personId,
+    hired_at: new Date().toISOString(),
+    start_date: start,
+    items_done: 0,
+    items_total: templateItems(template).length,
+    candidate: { first_name: hire.firstName, last_initial: hire.surname.slice(0, 1).toUpperCase(), mobile: hire.mobile, email: hire.email },
+    role: hire.role,
+    site: '',
+    source: 'standalone',
+  }, template);
   refreshOnboard();
   redirect(`/portal/onboard/mobilising?c=${personId}`);
 }
@@ -339,19 +379,55 @@ export async function chooseEmployment(form: FormData) {
   }
   await writePortalState(state);
   refreshOnboard();
-  redirect(choice === 'pay' ? '/portal/pay/workers' : `/portal/onboard/mobilising?c=${personId}`);
+  redirect(choice === 'pay' ? '/portal/pay/offers' : `/portal/onboard/mobilising?c=${personId}`);
+}
+
+export async function saveTemplateBuilder(templateJson: string) {
+  const me = await requireMember();
+  if (me.role === 'viewer') return { error: 'You need manager access to edit templates.' };
+  let parsed: OnboardTemplate;
+  try {
+    parsed = JSON.parse(templateJson) as OnboardTemplate;
+  } catch {
+    return { error: 'The template could not be read.' };
+  }
+  const client = String(parsed.client ?? '').trim();
+  const site = String(parsed.site ?? '').trim();
+  const role = String(parsed.role ?? '').trim();
+  if (client.length < 2 || site.length < 2 || role.length < 2) return { error: 'Add the client, site and role.' };
+  const state = await readPortalState();
+  const index = state.templates.findIndex((row) => row.id === parsed.id);
+  if (index < 0) return { error: 'That template was not found.' };
+  state.templates[index] = normaliseTemplate({
+    ...parsed,
+    client: client.slice(0, 80),
+    site: site.slice(0, 80),
+    role: role.slice(0, 80),
+    name: composeTemplateName(client, site, role),
+    chaseMissingDocs: parsed.chaseMissingDocs !== false,
+    documentNaming: String(parsed.documentNaming || '').trim() || undefined,
+  });
+  await writePortalState(state);
+  refreshOnboard();
+  return { ok: true, name: state.templates[index].name };
 }
 
 export async function saveTemplate(form: FormData) {
   const me = await requireMember();
   if (me.role === 'viewer') throw new Error('Not allowed');
   const id = String(form.get('templateId') ?? '');
-  const name = String(form.get('name') ?? '').trim();
-  if (name.length < 2) throw new Error('Name the template.');
+  const client = String(form.get('client') ?? '').trim();
+  const site = String(form.get('site') ?? '').trim();
+  const role = String(form.get('role') ?? '').trim();
+  const name = composeTemplateName(client, site, role) || String(form.get('name') ?? '').trim();
+  if (name.length < 2) throw new Error('Add the client, site and role.');
   const state = await readPortalState();
   const template = state.templates.find((row) => row.id === id);
   if (!template) throw new Error('That template was not found.');
-  template.name = name.slice(0, 80);
+  template.client = client;
+  template.site = site;
+  template.role = role;
+  template.name = name.slice(0, 160);
   template.sections.forEach((section) => {
     section.items.forEach((item) => {
       const next = String(form.get(`item-${item.id}`) ?? '').trim();
@@ -367,8 +443,17 @@ export async function createTemplate() {
   const me = await requireMember();
   if (me.role === 'viewer') throw new Error('Not allowed');
   const state = await readPortalState();
+  const customer = await getCustomer(me.customerId);
   const id = crypto.randomUUID();
-  state.templates.push({ id, name: 'New template', sections: defaultSections() });
+  const client = customer?.name || 'Client';
+  state.templates.push(normaliseTemplate({
+    id,
+    name: composeTemplateName(client, 'Site', 'New role'),
+    client,
+    site: 'Site',
+    role: 'New role',
+    sections: defaultSections(),
+  }));
   await writePortalState(state);
   refreshOnboard();
   redirect(`/portal/onboard/templates?t=${id}`);
@@ -382,14 +467,16 @@ export async function duplicateTemplate(form: FormData) {
   const source = state.templates.find((row) => row.id === id);
   if (!source) throw new Error('That template was not found.');
   const copyId = crypto.randomUUID();
-  state.templates.push({
+  state.templates.push(normaliseTemplate({
+    ...source,
     id: copyId,
-    name: `${source.name} copy`.slice(0, 80),
+    role: `${source.role || source.name} copy`.slice(0, 80),
+    name: composeTemplateName(source.client || '', source.site || '', `${source.role || source.name} copy`),
     sections: source.sections.map((section) => ({
       ...section,
       items: section.items.map((item) => ({ ...item, id: `${item.id}-${copyId.slice(0, 4)}` })),
     })),
-  });
+  }));
   await writePortalState(state);
   refreshOnboard();
   redirect(`/portal/onboard/templates?t=${copyId}`);

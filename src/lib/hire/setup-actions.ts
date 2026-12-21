@@ -12,6 +12,8 @@ import { approvalRequestEmailHtml } from './approval-email';
 import { sendEmail } from './integrations/graph';
 import { safeOrigin } from '@/lib/http/origin';
 import { PLAN_TIERS, type PlanTier } from './plans';
+import { perthStamp, readSetupRecord, writeCreditPdf, writeSetupRecord } from './setup-docs';
+import type { SignatureRecord } from './setup-docs-types';
 
 export type SetupState = { ok?: boolean; error?: string; message?: string };
 
@@ -38,6 +40,16 @@ function canEdit(role: string) {
 function refresh() {
   revalidatePath('/portal/setup');
   revalidatePath('/portal', 'layout');
+}
+
+function readSignature(form: FormData): SignatureRecord | { error: string } {
+  const kind = form.get('signatureKind') === 'drawn' ? 'drawn' : 'typed';
+  const text = String(form.get('signatureText') ?? '').trim();
+  const png = String(form.get('signaturePng') ?? '').trim();
+  if (kind === 'typed' && text.length < 2) return { error: 'Type your signature.' };
+  if (kind === 'drawn' && (!png.startsWith('data:image/png;base64,') || png.length > 180_000)) return { error: 'Draw your signature.' };
+  const stamp = perthStamp();
+  return { kind, text: kind === 'typed' ? text : '', png: kind === 'drawn' ? png : '', ...stamp };
 }
 
 export async function saveCompany(_prev: SetupState, form: FormData): Promise<SetupState> {
@@ -80,13 +92,22 @@ export async function addSite(_prev: SetupState, form: FormData): Promise<SetupS
 export async function signTerms(_prev: SetupState, form: FormData): Promise<SetupState> {
   const me = await requireMember();
   if (!canEdit(me.role)) return { error: 'You need manager access to update Customer Set-up.' };
-  if (form.get('agree') !== 'on') return { error: 'Tick to confirm you have read and signed the terms of business.' };
-  if (hireDemoEnabled()) return { ok: true, message: 'Terms of business signed.' };
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: me.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const { error } = await createAdmin().from('customers').update({ terms_signed_on: today }).eq('id', me.customerId);
-  if (error) return { error: 'Could not save the terms acknowledgement.' };
+  if (form.get('agree') !== 'on') return { error: 'Tick to confirm you have read and agree to the Terms of Business.' };
+  const signatoryName = String(form.get('signatoryName') ?? '').trim();
+  const position = String(form.get('position') ?? '').trim();
+  if (signatoryName.length < 2) return { error: 'Add the signatory name.' };
+  if (position.length < 2) return { error: 'Add the signatory position.' };
+  const signature = readSignature(form);
+  if ('error' in signature) return signature;
+  const record = await readSetupRecord(me.customerId);
+  await writeSetupRecord(me.customerId, { ...record, terms: { signatoryName, position, signature } });
+  if (!hireDemoEnabled()) {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const { error } = await createAdmin().from('customers').update({ terms_signed_on: today }).eq('id', me.customerId);
+    if (error) return { error: 'Could not save the terms acknowledgement.' };
+  }
   refresh();
-  return { ok: true, message: 'Terms of business signed.' };
+  return { ok: true, message: `Terms of Business signed on ${signature.signedOn} at ${signature.signedTime} AWST.` };
 }
 
 export async function saveBrand(_prev: SetupState, form: FormData): Promise<SetupState> {
@@ -103,19 +124,62 @@ export async function saveBrand(_prev: SetupState, form: FormData): Promise<Setu
   return { ok: true, message: 'Brand saved.' };
 }
 
+export async function uploadCreditPdf(_prev: SetupState, form: FormData): Promise<SetupState> {
+  const me = await requireMember();
+  if (me.role !== 'admin') return { error: 'Only an admin can upload the Credit Application PDF.' };
+  const file = form.get('creditPdf');
+  if (!(file instanceof File) || file.size < 1) return { error: 'Choose the Credit Application PDF.' };
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return { error: 'Upload a PDF.' };
+  if (file.size > 8_000_000) return { error: 'The Credit Application PDF must be under 8 MB.' };
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (bytes.subarray(0, 4).toString() !== '%PDF') return { error: 'Upload a PDF.' };
+  await writeCreditPdf(me.customerId, bytes);
+  const record = await readSetupRecord(me.customerId);
+  await writeSetupRecord(me.customerId, { ...record, creditPdfName: file.name.slice(0, 120), creditPdfStored: true });
+  refresh();
+  return { ok: true, message: `${file.name} uploaded.` };
+}
+
 export async function saveCredit(_prev: SetupState, form: FormData): Promise<SetupState> {
   const me = await requireMember();
   if (!canEdit(me.role)) return { error: 'You need manager access to update Customer Set-up.' };
-  if (form.get('creditDone') !== 'on') return { error: 'Confirm the credit application, credit check and insurance are complete.' };
-  const ref = String(form.get('creditRef') ?? '').trim();
-  if (hireDemoEnabled()) return { ok: true, message: 'Credit application, credit check and insurance marked complete.' };
-  const { error } = await createAdmin().from('customers').update({
-    setup_credit_application_done: true,
-    setup_credit_check_ref: ref || null,
-  }).eq('id', me.customerId);
-  if (error) return { error: 'Could not save the credit application.' };
+  const legalName = String(form.get('legalName') ?? '').trim();
+  const abnAcn = String(form.get('abnAcn') ?? '').trim();
+  const tradingName = String(form.get('tradingName') ?? '').trim();
+  const businessAddress = String(form.get('businessAddress') ?? '').trim();
+  const accountsName = String(form.get('accountsName') ?? '').trim();
+  const accountsEmail = String(form.get('accountsEmail') ?? '').trim();
+  const accountsPhone = String(form.get('accountsPhone') ?? '').trim();
+  const signatoryName = String(form.get('signatoryName') ?? '').trim();
+  const signatoryTitle = String(form.get('signatoryTitle') ?? '').trim();
+  const tradeReferences = String(form.get('tradeReferences') ?? '').trim();
+  const creditLimit = String(form.get('creditLimit') ?? '').trim();
+  if (legalName.length < 2) return { error: 'Add the company legal name.' };
+  if (abnAcn.length < 9) return { error: 'Add the ABN or ACN.' };
+  if (tradingName.length < 2) return { error: 'Add the trading name.' };
+  if (businessAddress.length < 4) return { error: 'Add the business address.' };
+  if (accountsName.length < 2 || !accountsEmail.includes('@') || accountsPhone.length < 8) return { error: 'Add the accounts contact name, email and phone.' };
+  if (signatoryName.length < 2 || signatoryTitle.length < 2) return { error: 'Add the director or authorised signatory name and position.' };
+  if (!creditLimit) return { error: 'Add the requested credit limit.' };
+  const signature = readSignature(form);
+  if ('error' in signature) return signature;
+  const record = await readSetupRecord(me.customerId);
+  await writeSetupRecord(me.customerId, {
+    ...record,
+    credit: {
+      legalName, abnAcn, tradingName, businessAddress, accountsName, accountsEmail, accountsPhone,
+      signatoryName, signatoryTitle, tradeReferences, creditLimit, signature,
+    },
+  });
+  if (!hireDemoEnabled()) {
+    const { error } = await createAdmin().from('customers').update({
+      setup_credit_application_done: true,
+      setup_credit_check_ref: record.creditPdfName || 'Signed credit application',
+    }).eq('id', me.customerId);
+    if (error) return { error: 'Could not save the credit application.' };
+  }
   refresh();
-  return { ok: true, message: 'Credit application, credit check and insurance marked complete.' };
+  return { ok: true, message: `Credit application signed on ${signature.signedOn} at ${signature.signedTime} AWST.` };
 }
 
 export async function submitSetupForApproval(_prev: SetupState, _form: FormData): Promise<SetupState> {

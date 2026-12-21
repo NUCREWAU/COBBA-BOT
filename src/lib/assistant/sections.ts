@@ -87,17 +87,17 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Cobba Pay",
     pill: "Ask Cobba Pay",
     greeting:
-      "G'day. I can explain offers, payroll readiness, and Astute Payroll timesheets. Direct hires stay out of Cobba Pay. Say hello, or ask who's Ready to start.",
+      "G'day. Confirm company and billing first, then approve pending quotes. Once a quote is approved, the client’s job is done. Direct hires stay out of Cobba Pay.",
     chips: [
       "Who enters Cobba Pay?",
-      "What do I capture when I approve an offer?",
-      "Where are timesheets approved?",
-      "What is on the payroll checklist?",
+      "What do I confirm before pending offers?",
+      "What happens after I approve a quote?",
+      "When are weekly invoices sent?",
     ],
     actions: [
       { label: "Open billing portal", kind: "billing" },
       { label: "GST receipts", href: "/portal/setup#billing", kind: "link" },
-      { label: "Timesheets", href: "/portal/pay/timesheets", kind: "link" },
+      { label: "Pending offers", href: "/portal/pay/offers", kind: "link" },
     ],
     subjectTag: "[Cobba Pay]",
   },

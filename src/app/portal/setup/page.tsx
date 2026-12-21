@@ -7,8 +7,7 @@ import { isAccountApproved, isSetupFilled, setupDoneCount, setupSteps, type Setu
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { SetupBoard } from './SetupBoard';
 import { SubmitApproval } from './SubmitApproval';
-import { MedicalProviders } from '@/components/hire/MedicalProviders';
-import { readPortalState } from '@/lib/hire/portal-state';
+import { readSetupRecord } from '@/lib/hire/setup-docs';
 
 export const metadata = { title: 'Customer set-up' };
 
@@ -19,11 +18,11 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const query = await searchParams;
   const demo = hireDemoEnabled();
   const previewPending = demo && (query.preview === 'pending' || query.previewLocked === '1');
-  const [customer, sites, receipts, portal] = await Promise.all([
+  const [customer, sites, receipts, record] = await Promise.all([
     getCustomer(me.customerId),
     getSites(me.customerId),
     getReceipts(me.customerId),
-    readPortalState(),
+    readSetupRecord(me.customerId),
   ]);
   if (!customer) return null;
   const steps = setupSteps(customer, sites.length);
@@ -61,9 +60,10 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         sites={sites}
         receipts={receipts}
         steps={steps}
+        record={record}
         canEdit={me.role !== 'viewer'}
+        canUploadCredit={me.role === 'admin'}
       />
-      <MedicalProviders connections={portal.medicalProviders} canEdit={me.role !== 'viewer'} />
       {filled && !pending && !approved && me.role !== 'viewer' && <SubmitApproval />}
     </>
   );

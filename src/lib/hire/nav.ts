@@ -36,10 +36,9 @@ export const PRODUCTS: Product[] = [
     key: 'pay', name: 'Pay', colour: BRAND.pay, logo: '/brand/cobba-pay.png',
     items: [
       { href: '/portal/pay', label: 'Overview' },
-      { href: '/portal/pay/offers', label: 'Offers to enter' },
+      { href: '/portal/pay/company', label: 'Company & billing' },
+      { href: '/portal/pay/offers', label: 'Pending offers' },
       { href: '/portal/pay/workers', label: 'Workers on payroll' },
-      { href: '/portal/pay/timesheets', label: 'Timesheets' },
-      { href: '/portal/pay/invoices', label: 'Invoices' },
     ],
   },
 ];
@@ -69,10 +68,9 @@ export const FLOWS: Record<ProductKey, { steps: FlowStep[]; next?: { label: stri
   },
   pay: {
     steps: [
-      { label: 'Enter offer', href: '/portal/pay/offers' },
-      { label: 'Payroll ready', href: '/portal/pay/workers' },
-      { label: 'Timesheets', href: '/portal/pay/timesheets' },
-      { label: 'Invoices', href: '/portal/pay/invoices' },
+      { label: 'Company & billing', href: '/portal/pay/company' },
+      { label: 'Pending offers', href: '/portal/pay/offers' },
+      { label: 'Workers on payroll', href: '/portal/pay/workers' },
     ],
   },
 };

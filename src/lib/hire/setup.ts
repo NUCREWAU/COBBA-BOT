@@ -49,13 +49,13 @@ export function setupSteps(customer: SetupCustomer, siteCount: number): SetupSte
     {
       key: 'billing',
       title: 'Stripe monthly subscription & billing',
-      detail: billingDone ? `${customer.plan_tier} · ${customer.billing_on_file} · cancel anytime` : 'Bronze, Silver or Gold, billed monthly from the active sign-up date',
+      detail: billingDone ? `${customer.plan_tier} · ${customer.billing_on_file} · billed every 4 weeks` : 'Bronze, Silver or Gold, billed every 4 weeks from the sign-up date',
       done: billingDone,
     },
     {
       key: 'terms',
       title: 'Terms of business',
-      detail: customer.terms_signed_on ? 'Signed' : 'Read and sign',
+      detail: customer.terms_signed_on ? `Signed ${new Intl.DateTimeFormat('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Australia/Perth' }).format(new Date(customer.terms_signed_on))}` : 'Read and e-sign the Terms of Business',
       done: !!customer.terms_signed_on,
     },
     {
@@ -67,7 +67,7 @@ export function setupSteps(customer: SetupCustomer, siteCount: number): SetupSte
     {
       key: 'credit',
       title: 'Credit application, credit check & insurance',
-      detail: customer.setup_credit_application_done ? 'Completed from day one' : 'Required before the portal unlocks',
+      detail: customer.setup_credit_application_done ? 'Credit application signed' : 'Complete and e-sign the credit application',
       done: customer.setup_credit_application_done,
     },
   ];
