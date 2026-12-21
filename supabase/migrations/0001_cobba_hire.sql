@@ -28,6 +28,23 @@ create table customers (
   terms_signed_on date,
   ms_tenant_id text,                    -- optional: lets Cobba cross out busy times in the client's Outlook
   setup_credit_application_done boolean not null default false,
+  business_address text,
+  billing_email text,                   -- accounts email for instant COBBA BOT receipts and invoices
+  hiring_manager_name text,
+  hiring_manager_email text,
+  hiring_manager_mobile text,
+  mobilisation_contact_name text,
+  mobilisation_contact_email text,
+  mobilisation_contact_mobile text,
+  stripe_customer_id text unique,
+  stripe_subscription_id text unique,
+  plan_tier text check (plan_tier in ('bronze', 'silver', 'gold')),
+  subscription_status text check (subscription_status in ('active', 'trialing', 'past_due', 'canceled', 'incomplete')),
+  active_since timestamptz,             -- anniversary date for monthly billing
+  current_period_end timestamptz,
+  cancel_at_period_end boolean not null default false,
+  canceled_at timestamptz,
+  setup_credit_check_ref text,
   created_at timestamptz not null default now()
 );
 
@@ -182,6 +199,38 @@ create table onboard_handoffs (
   items_total int not null default 27
 );
 
+-- ---------- Billing receipts ----------
+create table billing_receipts (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references customers(id) on delete cascade,
+  stripe_invoice_id text unique,
+  receipt_number text not null,
+  description text not null,
+  subtotal_cents int not null,
+  gst_cents int not null,
+  total_cents int not null,
+  currency text not null default 'AUD',
+  paid_at timestamptz not null,
+  emailed_to text not null,
+  emailed_at timestamptz,
+  stripe_hosted_invoice_url text,
+  stripe_invoice_pdf text,
+  created_at timestamptz not null default now()
+);
+create index on billing_receipts (customer_id, paid_at desc);
+
+-- ---------- Cancellation feedback ----------
+create table cancellation_feedback (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references customers(id) on delete cascade,
+  user_id uuid references auth.users(id),
+  reason text not null,
+  feedback text,
+  period_end timestamptz,
+  created_at timestamptz not null default now()
+);
+create index on cancellation_feedback (customer_id, created_at desc);
+
 -- ---------- Messages log ----------
 create table messages (
   id bigint generated always as identity primary key,
@@ -230,6 +279,8 @@ alter table activity enable row level security;
 alter table interviews enable row level security;
 alter table onboard_handoffs enable row level security;
 alter table messages enable row level security;
+alter table billing_receipts enable row level security;
+alter table cancellation_feedback enable row level security;
 -- *_internal and messages: no client policies at all. Only the service role (server code) can read them.
 
 create policy "members read customer" on customers for select using (is_member(id));
@@ -259,6 +310,7 @@ create policy "members read references" on candidate_references for select using
 create policy "members read activity" on activity for select using (visible_to_client and is_member(customer_id));
 create policy "members read interviews" on interviews for select using (is_member(customer_id));
 create policy "members read handoffs" on onboard_handoffs for select using (is_member(customer_id));
+create policy "members read receipts" on billing_receipts for select using (is_member(customer_id));
 
 -- Writes go through server actions using the service role after checking membership.
 

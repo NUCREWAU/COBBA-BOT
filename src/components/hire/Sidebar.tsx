@@ -21,7 +21,7 @@ export function Sidebar(props: { customerName: string; userName: string; role: s
 
       <Link href="/portal/setup" className="nb" aria-current={path === '/portal/setup' ? 'page' : undefined}>
         <span className="ico">◎</span>Customer set-up
-        {props.setupDone < props.setupTotal && <span className="badge">{props.setupDone}/{props.setupTotal}</span>}
+        <span className={props.setupDone === props.setupTotal ? 'badge green' : 'badge'}>Set-up {props.setupDone}/{props.setupTotal}</span>
       </Link>
 
       <div className="group-label">PRODUCTS</div>

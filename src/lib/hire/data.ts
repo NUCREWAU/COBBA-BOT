@@ -1,7 +1,8 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { hireDemoEnabled } from './demo-flag';
-import { DEMO_ACTIVITY, DEMO_CUSTOMER, DEMO_FUNNELS, DEMO_HIRED, DEMO_INTERVIEWS, DEMO_OVERVIEW_ACTIVITY, DEMO_SHORTLIST, DEMO_SITES, DEMO_VACANCIES } from './demo';
+import { DEMO_ACTIVITY, DEMO_CUSTOMER, DEMO_FUNNELS, DEMO_HIRED, DEMO_INTERVIEWS, DEMO_OVERVIEW_ACTIVITY, DEMO_RECEIPTS, DEMO_SHORTLIST, DEMO_SITES, DEMO_VACANCIES } from './demo';
+import type { BillingReceipt, HireCustomer } from './customer';
 
 export const VACANCY_STEPS = ['Lodged', 'Team check', 'Searching', 'Shortlist', 'Interview', 'Hired'] as const;
 const STATUS_INDEX: Record<string, number> = { lodged: 0, team_check: 1, searching: 2, shortlist: 3, interview: 4, hired: 5, closed: 5 };
@@ -125,16 +126,26 @@ export async function getHired(customerId: string) {
 export async function getSites(customerId: string) {
   if (hireDemoEnabled()) return DEMO_SITES;
   const sb = await createClient();
-  const { data } = await sb.from('sites').select('id, name').eq('customer_id', customerId).order('name');
+  const { data } = await sb.from('sites').select('id, name, address').eq('customer_id', customerId).order('name');
   return data ?? [];
 }
 
+export type { BillingReceipt, HireCustomer };
+
 export async function getCustomer(customerId: string) {
-  if (hireDemoEnabled()) return DEMO_CUSTOMER;
+  if (hireDemoEnabled()) return DEMO_CUSTOMER as HireCustomer;
   const sb = await createClient();
   const { data } = await sb.from('customers').select('*').eq('id', customerId).single();
-  return data as null | {
-    id: string; name: string; abn: string | null; billing_on_file: string | null; terms_signed_on: string | null;
-    brand_logo_url: string | null; ms_tenant_id: string | null; setup_credit_application_done: boolean; timezone: string;
-  };
+  return data as HireCustomer | null;
+}
+
+export async function getReceipts(customerId: string): Promise<BillingReceipt[]> {
+  if (hireDemoEnabled()) return DEMO_RECEIPTS;
+  const sb = await createClient();
+  const { data } = await sb.from('billing_receipts')
+    .select('id, receipt_number, description, subtotal_cents, gst_cents, total_cents, currency, paid_at, emailed_to, emailed_at, stripe_hosted_invoice_url, stripe_invoice_pdf')
+    .eq('customer_id', customerId)
+    .order('paid_at', { ascending: false })
+    .limit(8);
+  return (data ?? []) as BillingReceipt[];
 }

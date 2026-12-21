@@ -45,7 +45,8 @@
 .hire-app .nb:hover { background: #151515; }
 .hire-app .nb[aria-current='page'] { background: #1a1a1a; color: var(--text); font-weight: 600; }
 .hire-app .nb .ico { width: 22px; text-align: center; font-size: 15px; }
-.hire-app .nb .badge { margin-left: auto; font-size: 11px; background: #f26b1d22; color: var(--orange); border-radius: 999px; padding: 2px 8px; font-weight: 600; }
+.hire-app .nb .badge { margin-left: auto; font-size: 11px; background: #f26b1d22; color: var(--orange); border-radius: 999px; padding: 2px 8px; font-weight: 600; white-space: nowrap; }
+.hire-app .nb .badge.green { background: #43d9a322; color: var(--green); }
 .hire-app .group-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; color: #6b6b6b; padding: 16px 12px 6px; }
 .hire-app .prod { color: var(--text); font-weight: 600; }
 .hire-app .prod .chev { margin-left: auto; color: var(--dim); font-size: 12px; transition: transform .2s; }
@@ -137,6 +138,7 @@
 .hire-app .fld select optgroup { color: #8f8f8f; background: #111; }
 .hire-app .fld select option { color: #f5f5f5; background: #111; }
 .hire-app .fld textarea { min-height: 72px; resize: vertical; }
+.hire-app .setup-stack .fld textarea { min-height: 64px; }
 .hire-app .opt { position: relative; text-align: left; cursor: pointer; background: #0a0a0a; border: 1.5px solid #262626; border-radius: 12px; padding: 14px 36px 14px 14px; color: var(--text); display: flex; flex-direction: column; gap: 6px; }
 .hire-app .opt[aria-checked='true'] { border-color: var(--hire); background: #7cc4ff14; }
 .hire-app .opt .radio { position: absolute; top: 14px; right: 14px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #3a3a3a; background: transparent; }
@@ -145,6 +147,13 @@
 .hire-app .opt span { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 .hire-app .opt em { font-style: normal; font-size: 12.5px; color: var(--hire); font-weight: 600; }
 .hire-app .check { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #bdbdbd; }
+.hire-app .setup-stack { display: flex; flex-direction: column; gap: 14px; }
+.hire-app .setup-copy { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.hire-app .setup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hire-app .tick { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #333; color: var(--dim); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: none; }
+.hire-app .tick.on { background: #43d9a322; border-color: var(--green); color: var(--green); }
+.hire-app .leave-reasons { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hire-app .leave-reasons legend { font-size: 13px; color: var(--soft); margin-bottom: 4px; padding: 0; }
 
 /* Selectable list (vacancies, shortlist) */
 .hire-app .sel { display: flex; gap: 12px; width: 100%; border: 0; border-left: 3px solid transparent; text-align: left; color: var(--text); padding: 13px 16px; border-bottom: 1px solid var(--line-soft); text-decoration: none; background: transparent; }
