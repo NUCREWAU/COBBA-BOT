@@ -6,7 +6,7 @@
 create extension if not exists pgcrypto;
 
 -- ---------- Enums ----------
-create type work_type as enum ('permanent', 'casual');
+create type work_type as enum ('permanent', 'contract', 'temp', 'casual');
 create type ad_option as enum ('brand', 'behalf', 'none');
 create type vacancy_status as enum ('lodged', 'team_check', 'searching', 'shortlist', 'interview', 'hired', 'closed');
 create type candidate_stage as enum ('found', 'screened', 'contacted', 'interested', 'shortlisted', 'interview', 'hired', 'not_this_time');
@@ -58,6 +58,8 @@ create table vacancies (
   work_type work_type not null,
   industry text not null,
   specialty text,
+  location_id int,                      -- JobAdder Location.LocationID, e.g. 65404 Perth
+  salary_type text,                     -- JobAdder Salary.Type: PerHour, PerDay, PerWeek, PerMonth, PerYear
   start_date date,
   duration text,
   pay_text text not null,

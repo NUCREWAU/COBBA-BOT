@@ -1,9 +1,23 @@
 import 'server-only';
 
+import {
+  JOBADDER_DEFAULT_LOCATION_ID,
+  JOBADDER_IDS,
+  JOBADDER_OPEN_STATUS_ID,
+  defaultRecruiterId,
+  findCategory,
+  findSubCategory,
+  isLocationId,
+  jobAdderSource,
+  type JobAdderSalaryType,
+  type JobAdderWorkTypeKey,
+} from '../jobadder-fields';
+
+export { JOBADDER_IDS };
+
 /**
  * JobAdder (NUCREW's account). Cobba creates the job when the client lodges, and keeps the job ID for every later step.
- * FIELD IDS: the category, sub-category, work type and custom field IDs below must be filled in from
- * Cobba's export of NUCREW's JobAdder field values. Confirm the request shape against JobAdder's API v2 docs.
+ * Field IDs come from src/lib/hire/jobadder-fields.ts, inspected on au6.jobadder.com on 21/12/2026.
  */
 let cached: { token: string; exp: number } | null = null;
 
@@ -26,21 +40,15 @@ async function token() {
   return j.access_token;
 }
 
-/** Fill from NUCREW's JobAdder field export. */
-export const JOBADDER_IDS = {
-  workType: { permanent: 0, casual: 0 } as Record<'permanent' | 'casual', number>,
-  category: {} as Record<string, number>,          // 'Accounting' -> id
-  subCategory: {} as Record<string, number>,       // 'Accounts payable' -> id
-  jobSource: 'Cobba Hire',
-};
-
 export type LodgedVacancy = {
   title: string;
   positions: number;
-  workType: 'permanent' | 'casual';
+  workType: JobAdderWorkTypeKey;
   industry: string;
   specialty?: string | null;
   workplace: string;
+  locationId?: number | null;
+  salaryType: JobAdderSalaryType;
   startDate?: string | null;
   duration?: string | null;
   payText: string;
@@ -59,32 +67,58 @@ function description(v: LodgedVacancy) {
     v.duties ? `DUTIES\n${v.duties}` : '',
     v.mustHaves.length ? `MUST-HAVES\n- ${v.mustHaves.join('\n- ')}` : '',
     `PAY AND HOURS\n${v.payText}${v.hoursText ? `, ${v.hoursText}` : ''}${v.roster ? `, roster ${v.roster}` : ''}`,
+    v.workplace ? `WORKPLACE\n${v.workplace}` : '',
     v.remote ? `REMOTE WORK\n${Object.entries(v.remote).map(([k, x]) => `${k}: ${x}`).join('\n')}` : '',
     `ADVERTISING\n${{ brand: 'SEEK ad, client brand', behalf: 'SEEK ad, on behalf', none: 'None, talent search only' }[v.adOption]}`,
   ];
   return lines.filter(Boolean).join('\n\n');
 }
 
+/** Pull the first one or two money amounts out of the free-text pay field. */
+function salaryFromPay(payText: string, ratePer: JobAdderSalaryType) {
+  const amounts = [...payText.matchAll(/\$?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/g)]
+    .map((m) => Number(m[1].replace(/,/g, '')))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .slice(0, 2);
+  const salary: { ratePer: JobAdderSalaryType; rateLow?: number; rateHigh?: number; currency: 'AUD' } = { ratePer, currency: 'AUD' };
+  if (amounts.length === 1) {
+    salary.rateLow = amounts[0];
+    salary.rateHigh = amounts[0];
+  } else if (amounts.length === 2) {
+    salary.rateLow = Math.min(amounts[0], amounts[1]);
+    salary.rateHigh = Math.max(amounts[0], amounts[1]);
+  }
+  return salary;
+}
+
 export async function createJob(v: LodgedVacancy): Promise<string> {
   const base = process.env.JOBADDER_API_BASE!;
+  const category = findCategory(v.industry);
+  const subCategory = findSubCategory(v.industry, v.specialty);
+  const locationId = v.locationId && isLocationId(v.locationId) ? v.locationId : JOBADDER_DEFAULT_LOCATION_ID;
+  const recruiterId = defaultRecruiterId();
   const res = await fetch(`${base}/jobs`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      jobTitle: v.title,
+      jobTitle: v.title.trim().slice(0, 100),
       companyId: v.companyId ?? undefined,
       contactId: v.contactId ?? undefined,
       jobDescription: description(v),
-      numberOfJobs: v.positions,
-      workTypeId: JOBADDER_IDS.workType[v.workType] || undefined,
-      category: JOBADDER_IDS.category[v.industry]
-        ? { categoryId: JOBADDER_IDS.category[v.industry], subCategoryId: v.specialty ? JOBADDER_IDS.subCategory[v.specialty] : undefined }
+      numberOfJobs: Math.min(200, Math.max(1, v.positions)),
+      workTypeId: JOBADDER_IDS.workType[v.workType],
+      category: category
+        ? { categoryId: category.id, subCategoryId: subCategory?.id }
         : undefined,
-      location: { name: v.workplace },
+      location: { locationId },
+      salary: salaryFromPay(v.payText, v.salaryType),
+      statusId: JOBADDER_OPEN_STATUS_ID,
       startDate: v.startDate ?? undefined,
       duration: v.duration ?? undefined,
-      source: JOBADDER_IDS.jobSource,
-      skillTags: v.mustHaves,
+      source: jobAdderSource(),
+      skillTags: v.mustHaves.slice(0, 10),
+      ownerUserId: recruiterId,
+      recruiterUserIds: [recruiterId],
     }),
     cache: 'no-store',
   });

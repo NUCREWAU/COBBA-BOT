@@ -126,6 +126,7 @@
 /* Forms */
 .hire-app .form-card { display: flex; flex-direction: column; gap: 14px; }
 .hire-app .grid { display: grid; gap: 12px; }
+.hire-app .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hire-app .g3 { grid-template-columns: 2fr 1fr 1fr; }
 .hire-app .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .hire-app .g3e { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -133,6 +134,8 @@
 .hire-app .fld > span { font-size: 12px; color: var(--dim); }
 .hire-app .fld input, .hire-app .fld select, .hire-app .fld textarea { background: var(--field); border: 1px solid #262626; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text); font-family: inherit; width: 100%; }
 .hire-app .fld select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #8f8f8f 50%), linear-gradient(135deg, #8f8f8f 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
+.hire-app .fld select optgroup { color: #8f8f8f; background: #111; }
+.hire-app .fld select option { color: #f5f5f5; background: #111; }
 .hire-app .fld textarea { min-height: 72px; resize: vertical; }
 .hire-app .opt { position: relative; text-align: left; cursor: pointer; background: #0a0a0a; border: 1.5px solid #262626; border-radius: 12px; padding: 14px 36px 14px 14px; color: var(--text); display: flex; flex-direction: column; gap: 6px; }
 .hire-app .opt[aria-checked='true'] { border-color: var(--hire); background: #7cc4ff14; }
@@ -199,7 +202,7 @@
   .hire-app .side { width: 100%; height: auto; position: static; }
   .hire-app .main { padding: 18px 16px; }
   .hire-app .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hire-app .g3, .hire-app .g4, .hire-app .g3e, .hire-app .kv { grid-template-columns: 1fr; }
+  .hire-app .g2, .hire-app .g3, .hire-app .g4, .hire-app .g3e, .hire-app .kv { grid-template-columns: 1fr; }
   .hire-app .days, .hire-app .times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hire-app .pipe .who { width: 100%; }
 }

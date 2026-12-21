@@ -3,21 +3,17 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { lodgeVacancy, type LodgeState } from '@/lib/hire/actions';
+import {
+  JOBADDER_CATEGORIES,
+  JOBADDER_DEFAULT_LOCATION_ID,
+  JOBADDER_LOCATIONS,
+  JOBADDER_SALARY_TYPES,
+  JOBADDER_WORK_TYPES,
+  findCategory,
+  type JobAdderSalaryType,
+  type JobAdderWorkTypeKey,
+} from '@/lib/hire/jobadder-fields';
 
-/** Industries for any business, with specialties like SEEK. Values must match NUCREW's JobAdder categories. */
-const INDUSTRIES: Record<string, string[]> = {
-  Accounting: ['Accounts payable', 'Accounts receivable', 'Bookkeeping', 'Payroll', 'Management accounting'],
-  'Administration and office support': ['Administration', 'Reception', 'Data entry', 'Office management'],
-  Construction: ['Site supervision', 'Project management', 'Trades', 'Labouring', 'Plant operation'],
-  'Engineering': ['Civil', 'Mechanical', 'Electrical', 'Project engineering'],
-  'Healthcare and medical': ['Nursing', 'Allied health', 'Aged care', 'Medical administration'],
-  Hospitality: ['Chefs and cooks', 'Front of house', 'Housekeeping', 'Management'],
-  'Manufacturing and logistics': ['Warehousing', 'Drivers', 'Production', 'Forklift'],
-  'Mining, resources and energy': ['Mining operations', 'Maintenance', 'Drilling', 'Processing', 'Oil and gas'],
-  'Retail and sales': ['Retail', 'Sales representatives', 'Account management'],
-  'Trades and services': ['Electricians', 'Fitters', 'Mechanics', 'Plumbers', 'Welders'],
-  Utilities: ['Water', 'Power', 'Gas', 'Telecommunications'],
-};
 const ROTATING = /fifo|dido|rotat|\d+\s*[:/]\s*\d+|swing/i;
 
 const ADS = [
@@ -26,55 +22,90 @@ const ADS = [
   { v: 'none', t: 'No ad, talent search only', d: 'Our talent network and your database.', p: 'No extra cost' },
 ] as const;
 
+const WORK_TYPE_KEYS = Object.keys(JOBADDER_WORK_TYPES) as JobAdderWorkTypeKey[];
+const SALARY_TYPE_KEYS = Object.keys(JOBADDER_SALARY_TYPES) as JobAdderSalaryType[];
+
 export function LodgeForm({ sites, billing, demo = false }: { sites: { id: string; name: string }[]; billing: string | null; demo?: boolean }) {
   const [state, action, pending] = useActionState<LodgeState, FormData>(lodgeVacancy, {});
   const [industry, setIndustry] = useState(demo ? 'Accounting' : '');
+  const [specialty, setSpecialty] = useState(demo ? 'Accounts Payable' : '');
+  const [workType, setWorkType] = useState<JobAdderWorkTypeKey>('permanent');
+  const [salaryType, setSalaryType] = useState<JobAdderSalaryType>(JOBADDER_WORK_TYPES.permanent.defaultSalaryType);
   const [roster, setRoster] = useState(demo ? 'Standard (no remote work)' : '');
   const [ad, setAd] = useState<'brand' | 'behalf' | 'none'>('brand');
   const remote = ROTATING.test(roster);
+  const subCategories = findCategory(industry)?.subCategories ?? [];
 
   if (state.ok) {
     return (
       <div className="card pad banner ok" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div><b style={{ color: 'var(--green)' }}>Vacancy lodged{state.jobId ? ` · JobAdder job ${state.jobId}` : ''}</b>
-          <div style={{ color: '#bdbdbd', marginTop: 3 }}>Our team is checking the ad now. You'll get an alert when Cobba starts searching.</div></div>
+          <div style={{ color: '#bdbdbd', marginTop: 3 }}>Our team is checking the ad now. You&apos;ll get an alert when Cobba starts searching.</div></div>
         <Link href="/portal/hire/vacancies" className="btn" style={{ background: 'var(--hire)', color: '#050505' }}>See live vacancies →</Link>
       </div>
     );
   }
 
   return (
-    <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <form action={action} onReset={(e) => e.preventDefault()} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {state.error && <div className="banner err" role="alert">{state.error}</div>}
 
       <section className="card pad form-card">
         <div className="lab" style={{ color: 'var(--hire)' }}>01 · The role</div>
         <div className="grid g3">
-          <label className="fld"><span>Position title</span><input name="title" required placeholder="e.g. Site Supervisor" defaultValue={demo ? 'Accounts Officer' : undefined} /></label>
-          <label className="fld"><span>Positions</span><input name="positions" type="number" min={1} defaultValue={1} required /></label>
-          <label className="fld"><span>Work type</span><select name="workType" defaultValue="permanent"><option value="permanent">Permanent</option><option value="casual">Casual</option></select></label>
+          <label className="fld"><span>Position title</span><input name="title" required maxLength={100} placeholder="e.g. Site Supervisor" defaultValue={demo ? 'Accounts Officer' : undefined} /></label>
+          <label className="fld"><span>Positions</span><input name="positions" type="number" min={1} max={200} defaultValue={1} required /></label>
+          <label className="fld"><span>Work type</span>
+            <select name="workType" required value={workType} onChange={(e) => {
+              const next = e.target.value as JobAdderWorkTypeKey;
+              setWorkType(next);
+              setSalaryType(JOBADDER_WORK_TYPES[next].defaultSalaryType);
+            }}>
+              {WORK_TYPE_KEYS.map((key) => <option key={key} value={key}>{JOBADDER_WORK_TYPES[key].label}</option>)}
+            </select></label>
         </div>
-        <div className="grid g4">
+        <div className="grid g2">
           <label className="fld"><span>Industry</span>
-            <select name="industry" required value={industry} onChange={(e) => setIndustry(e.target.value)}>
-              <option value="" disabled>Choose</option>{Object.keys(INDUSTRIES).map((i) => <option key={i}>{i}</option>)}
+            <select name="industry" required value={industry} onChange={(e) => { setIndustry(e.target.value); setSpecialty(''); }}>
+              <option value="" disabled>Choose</option>
+              {JOBADDER_CATEGORIES.map((c) => <option key={c.id} value={c.label}>{c.label}</option>)}
             </select></label>
           <label className="fld"><span>Specialty</span>
-            <select name="specialty" defaultValue={demo ? 'Accounts payable' : ''} disabled={!industry}>
-              <option value="">Choose</option>{(INDUSTRIES[industry] ?? []).map((s) => <option key={s}>{s}</option>)}
+            <select name="specialty" value={specialty} onChange={(e) => setSpecialty(e.target.value)} disabled={!industry}>
+              <option value="">{subCategories.length ? 'Choose' : 'No sub-category'}</option>
+              {subCategories.map((s) => <option key={s.id} value={s.label}>{s.label}</option>)}
             </select></label>
+        </div>
+        <div className="grid g2">
           <label className="fld"><span>Workplace</span>
             <select name="siteId" required defaultValue={demo ? (sites.find((s) => s.name.startsWith('Head office'))?.id ?? '') : ''}>
               <option value="" disabled>Choose a saved site</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></label>
+          <label className="fld"><span>Location</span>
+            <select name="locationId" required defaultValue={demo ? String(JOBADDER_DEFAULT_LOCATION_ID) : ''}>
+              <option value="" disabled>Choose</option>
+              {JOBADDER_LOCATIONS.map((group) => (
+                <optgroup key={group.group} label={group.group}>
+                  {group.locations.map((loc) => <option key={loc.id} value={loc.id}>{loc.label}</option>)}
+                </optgroup>
+              ))}
+            </select></label>
+        </div>
+        <div className="grid g2">
           <label className="fld"><span>Start date</span><input name="startDate" inputMode="numeric" placeholder="DD/MM/YYYY" defaultValue={demo ? '11/01/2027' : undefined} /></label>
         </div>
       </section>
 
       <section className="card pad form-card">
         <div className="lab" style={{ color: 'var(--hire)' }}>02 · Pay, hours and must-haves</div>
-        <div className="grid g3e">
+        <div className="grid g2">
           <label className="fld"><span>Pay rate or salary</span><input name="payText" required placeholder="e.g. $75 to $100/hr + super" defaultValue={demo ? '$75,000 to $85,000 + super' : undefined} /></label>
+          <label className="fld"><span>Pay type</span>
+            <select name="salaryType" required value={salaryType} onChange={(e) => setSalaryType(e.target.value as JobAdderSalaryType)}>
+              {SALARY_TYPE_KEYS.map((key) => <option key={key} value={key}>{JOBADDER_SALARY_TYPES[key]}</option>)}
+            </select></label>
+        </div>
+        <div className="grid g2">
           <label className="fld"><span>Hours</span><input name="hoursText" placeholder="e.g. 12 hrs paid per day" defaultValue={demo ? 'Mon to Fri, 38 hrs' : undefined} /></label>
           <label className="fld"><span>Roster</span><input name="roster" value={roster} onChange={(e) => setRoster(e.target.value)} placeholder="e.g. Mon to Fri, or 2:1 FIFO" /></label>
         </div>

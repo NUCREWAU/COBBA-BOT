@@ -6,6 +6,7 @@ import { requireMember } from './session';
 import { createAdmin } from './admin';
 import { hireDemoEnabled } from './demo-flag';
 import { createJob } from './integrations/jobadder';
+import { findCategory, findSubCategory, isLocationId } from './jobadder-fields';
 import { sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { msg } from './messages';
@@ -14,12 +15,15 @@ import { fmtSlot, zonedToUtc, candidateName } from './format';
 // ---------------------------------------------------------------- Module 1: lodge a vacancy
 
 const LodgeSchema = z.object({
-  title: z.string().trim().min(2, 'Add a position title'),
-  positions: z.coerce.number().int().min(1).max(500),
-  workType: z.enum(['permanent', 'casual']),
+  title: z.string().trim().min(2, 'Add a position title').max(100, 'Position title can be up to 100 characters'),
+  positions: z.coerce.number().int().min(1, 'Positions must be at least 1').max(200, 'Positions can be up to 200'),
+  workType: z.enum(['permanent', 'contract', 'temp', 'casual']),
   industry: z.string().trim().min(2, 'Pick an industry'),
   specialty: z.string().trim().optional(),
-  siteId: z.string().uuid('Pick a workplace'),
+  // Demo site ids are UUID-shaped but not RFC versioned, so accept the 8-4-4-4-12 form.
+  siteId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Pick a workplace'),
+  locationId: z.coerce.number().int().refine(isLocationId, 'Pick a location'),
+  salaryType: z.enum(['PerHour', 'PerDay', 'PerWeek', 'PerMonth', 'PerYear']),
   startDate: z.string().optional(),
   duration: z.string().trim().optional(),
   payText: z.string().trim().min(2, 'Add the pay rate or salary'),
@@ -34,6 +38,11 @@ const LodgeSchema = z.object({
   remoteFlyDays: z.string().optional(),
   remoteAirport: z.string().optional(),
   remoteAccommodation: z.string().optional(),
+}).superRefine((value, ctx) => {
+  if (!findCategory(value.industry)) ctx.addIssue({ code: 'custom', path: ['industry'], message: 'Pick an industry' });
+  if (value.specialty && !findSubCategory(value.industry, value.specialty)) {
+    ctx.addIssue({ code: 'custom', path: ['specialty'], message: 'Pick a specialty for that industry' });
+  }
 });
 
 export type LodgeState = { ok?: boolean; jobId?: string; error?: string };
@@ -71,7 +80,8 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
 
   const { data: vac, error } = await db.from('vacancies').insert({
     customer_id: me.customerId, site_id: site.id, title: f.title, positions: f.positions, work_type: f.workType,
-    industry: f.industry, specialty: f.specialty || null, start_date: isoDate(f.startDate), duration: f.duration || null,
+    industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, salary_type: f.salaryType,
+    start_date: isoDate(f.startDate), duration: f.duration || null,
     pay_text: f.payText, hours_text: f.hoursText || null, roster: f.roster || null, remote_details: remote,
     duties: f.duties || null, must_haves: mustHaves, ad_option: f.adOption, status: 'team_check', lodged_by: me.userId,
   }).select('id').single();
@@ -82,7 +92,8 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
   try {
     jobId = await createJob({
       title: f.title, positions: f.positions, workType: f.workType, industry: f.industry, specialty: f.specialty,
-      workplace: site.name, startDate: isoDate(f.startDate) ?? undefined, duration: f.duration, payText: f.payText, hoursText: f.hoursText,
+      workplace: site.name, locationId: f.locationId, salaryType: f.salaryType,
+      startDate: isoDate(f.startDate) ?? undefined, duration: f.duration, payText: f.payText, hoursText: f.hoursText,
       roster: f.roster, remote, duties: f.duties, mustHaves, adOption: f.adOption,
     });
     await db.from('vacancies').update({ jobadder_job_id: jobId }).eq('id', vac.id);
