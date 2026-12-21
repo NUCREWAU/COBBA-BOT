@@ -26,7 +26,7 @@ async function handle(req: NextRequest) {
 
   const db = createAdmin();
   // Mobiles are stored in international format (61412345678). See toE164.
-  const { data: cand } = await db.from('candidates').select('id, first_name, last_initial').eq('mobile', toE164(mobile)).limit(1).maybeSingle();
+  const { data: cand } = await db.from('hire_candidates').select('id, first_name, last_initial').eq('mobile', toE164(mobile)).limit(1).maybeSingle();
   if (!cand) return NextResponse.json({ ok: true, unknown: true });
 
   const reply = readReply(text);
@@ -39,7 +39,7 @@ async function handle(req: NextRequest) {
   await db.from('messages').insert({ candidate_id: cand.id, interview_id: iv?.id ?? null, channel: 'sms', direction: 'in', body: text });
 
   if (reply === 'STOP') {
-    await db.from('candidates').update({ opted_out: true }).eq('id', cand.id);
+    await db.from('hire_candidates').update({ opted_out: true }).eq('id', cand.id);
     return NextResponse.json({ ok: true });
   }
   if (!iv) return NextResponse.json({ ok: true, noInterview: true });

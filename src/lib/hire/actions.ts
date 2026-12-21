@@ -70,7 +70,7 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
   if (f.adOption !== 'none' && f.chargeOnFile !== 'on') return { error: 'Tick to charge the ad to the payment method on file, or choose talent search only.' };
 
   const db = createAdmin();
-  const { data: site } = await db.from('sites').select('id, name').eq('id', f.siteId).eq('customer_id', me.customerId).single();
+  const { data: site } = await db.from('hire_sites').select('id, name').eq('id', f.siteId).eq('customer_id', me.customerId).single();
   if (!site) return { error: 'Pick a workplace' };
 
   const remote = f.remoteTravel || f.remoteFlyDays || f.remoteAirport || f.remoteAccommodation
@@ -136,10 +136,10 @@ export async function proposeInterview(_prev: ProposeState, form: FormData): Pro
   }
   const db = createAdmin();
   const { data: vc } = await db.from('vacancy_candidates')
-    .select('id, stage, candidates(id, first_name, last_initial, mobile, email, opted_out), vacancies!inner(id, title, customer_id)')
+    .select('id, stage, hire_candidates(id, first_name, last_initial, mobile, email, opted_out), vacancies!inner(id, title, customer_id)')
     .eq('id', p.data.vacancyCandidateId).eq('vacancies.customer_id', me.customerId).single();
   if (!vc) return { error: 'Candidate not found.' };
-  const cand = (Array.isArray(vc.candidates) ? vc.candidates[0] : vc.candidates) as { id: string; first_name: string; last_initial: string; mobile: string | null; email: string | null; opted_out: boolean };
+  const cand = (Array.isArray(vc.hire_candidates) ? vc.hire_candidates[0] : vc.hire_candidates) as { id: string; first_name: string; last_initial: string; mobile: string | null; email: string | null; opted_out: boolean };
   const vac = (Array.isArray(vc.vacancies) ? vc.vacancies[0] : vc.vacancies) as { id: string; title: string };
   if (cand.opted_out) return { error: `${candidateName(cand)} has opted out of messages.` };
   if (!cand.mobile && !cand.email) return { error: 'No mobile or email on file for this candidate.' };
@@ -187,11 +187,11 @@ export async function decide(interviewId: string, decision: 'hire' | 'second' | 
   }
   const db = createAdmin();
   const { data: iv } = await db.from('interviews')
-    .select('id, customer_id, vacancy_candidate_id, vacancy_candidates(id, candidates(id, first_name, last_initial, mobile, opted_out), vacancies(id, title, start_date))')
+    .select('id, customer_id, vacancy_candidate_id, vacancy_candidates(id, hire_candidates(id, first_name, last_initial, mobile, opted_out), vacancies(id, title, start_date))')
     .eq('id', interviewId).eq('customer_id', me.customerId).single();
   if (!iv) throw new Error('Interview not found');
-  const vc = (Array.isArray(iv.vacancy_candidates) ? iv.vacancy_candidates[0] : iv.vacancy_candidates) as { id: string; candidates: unknown; vacancies: unknown };
-  const cand = (Array.isArray(vc.candidates) ? vc.candidates[0] : vc.candidates) as { id: string; first_name: string; last_initial: string; mobile: string | null; opted_out: boolean };
+  const vc = (Array.isArray(iv.vacancy_candidates) ? iv.vacancy_candidates[0] : iv.vacancy_candidates) as { id: string; hire_candidates: unknown; vacancies: unknown };
+  const cand = (Array.isArray(vc.hire_candidates) ? vc.hire_candidates[0] : vc.hire_candidates) as { id: string; first_name: string; last_initial: string; mobile: string | null; opted_out: boolean };
   const vac = (Array.isArray(vc.vacancies) ? vc.vacancies[0] : vc.vacancies) as { id: string; title: string; start_date: string | null };
   const now = new Date().toISOString();
 
@@ -220,10 +220,10 @@ export async function notThisTime(vacancyCandidateId: string) {
   if (hireDemoEnabled()) return;
   const db = createAdmin();
   const { data: vc } = await db.from('vacancy_candidates')
-    .select('id, candidates(first_name, last_initial, mobile, opted_out), vacancies!inner(id, title, customer_id)')
+    .select('id, hire_candidates(first_name, last_initial, mobile, opted_out), vacancies!inner(id, title, customer_id)')
     .eq('id', vacancyCandidateId).eq('vacancies.customer_id', me.customerId).single();
   if (!vc) throw new Error('Not found');
-  const cand = (Array.isArray(vc.candidates) ? vc.candidates[0] : vc.candidates) as { first_name: string; last_initial: string; mobile: string | null; opted_out: boolean };
+  const cand = (Array.isArray(vc.hire_candidates) ? vc.hire_candidates[0] : vc.hire_candidates) as { first_name: string; last_initial: string; mobile: string | null; opted_out: boolean };
   const vac = (Array.isArray(vc.vacancies) ? vc.vacancies[0] : vc.vacancies) as { id: string; title: string };
   await db.from('vacancy_candidates').update({ stage: 'not_this_time', updated_at: new Date().toISOString() }).eq('id', vc.id);
   if (cand.mobile && !cand.opted_out) await sendSms(cand.mobile, msg.notThisTime(cand.first_name, vac.title)).catch(console.error);

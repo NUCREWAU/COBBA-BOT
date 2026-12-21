@@ -32,12 +32,12 @@ export default async function Reschedule({ params }: { params: Promise<{ token: 
   }
   const db = createAdmin();
   const { data: iv } = await db.from('interviews')
-    .select('id, status, mode, customers(timezone), vacancy_candidates(candidates(first_name), vacancies(title))')
+    .select('id, status, mode, customers(timezone), vacancy_candidates(hire_candidates(first_name), vacancies(title))')
     .eq('reschedule_token', token).single();
   if (!iv) notFound();
   const tz = (Array.isArray(iv.customers) ? iv.customers[0] : iv.customers)?.timezone ?? 'Australia/Perth';
-  const vc = (Array.isArray(iv.vacancy_candidates) ? iv.vacancy_candidates[0] : iv.vacancy_candidates) as { candidates: { first_name: string } | { first_name: string }[]; vacancies: { title: string } | { title: string }[] };
-  const first = (Array.isArray(vc.candidates) ? vc.candidates[0] : vc.candidates).first_name;
+  const vc = (Array.isArray(iv.vacancy_candidates) ? iv.vacancy_candidates[0] : iv.vacancy_candidates) as { hire_candidates: { first_name: string } | { first_name: string }[]; vacancies: { title: string } | { title: string }[] };
+  const first = (Array.isArray(vc.hire_candidates) ? vc.hire_candidates[0] : vc.hire_candidates).first_name;
   const role = (Array.isArray(vc.vacancies) ? vc.vacancies[0] : vc.vacancies).title;
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());

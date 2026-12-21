@@ -134,7 +134,7 @@ export async function proxy(request: NextRequest) {
     if (member?.customer_id) {
       const [{ data: customer }, sites] = await Promise.all([
         supabase.from("customers").select("name, abn, business_address, billing_email, hiring_manager_name, hiring_manager_email, hiring_manager_mobile, mobilisation_contact_name, mobilisation_contact_email, mobilisation_contact_mobile, billing_on_file, subscription_status, plan_tier, terms_signed_on, brand_logo_url, brand_colour, setup_credit_application_done, approval_status, account_approved_at").eq("id", member.customer_id).maybeSingle(),
-        supabase.from("sites").select("id").eq("customer_id", member.customer_id),
+        supabase.from("hire_sites").select("id").eq("customer_id", member.customer_id),
       ]);
       if (customer && !isPortalUnlocked(customer as SetupCustomer, sites.data ?? [])) {
         const url = request.nextUrl.clone();

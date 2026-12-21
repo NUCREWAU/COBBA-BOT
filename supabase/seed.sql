@@ -17,7 +17,7 @@ begin
   insert into customers (id, name, abn, timezone, billing_on_file, terms_signed_on, brand_logo_url, setup_credit_application_done)
   values (c, 'Client A', '12 345 678 901', 'Australia/Perth', 'Visa ending 4242', current_date - 7, '/brand/cobba-hire.png', false);
 
-  insert into sites (id, customer_id, name, address) values
+  insert into hire_sites (id, customer_id, name, address) values
     (s_a, c, 'Site A', 'Kalgoorlie WA'), (s_b, c, 'Site B', 'Perth WA'), (s_h, c, 'Head office', 'Perth WA');
 
   insert into vacancies (id, customer_id, site_id, title, positions, work_type, industry, specialty, start_date, pay_text, hours_text, roster, must_haves, ad_option, status, jobadder_job_id, created_at) values
@@ -28,13 +28,13 @@ begin
 
   -- Bulk candidates below the shortlist (clients only ever see the counts)
   for i in 1..552 loop
-    insert into candidates (first_name, last_initial) values ('Candidate', 'S') returning id into cid;
+    insert into hire_candidates (first_name, last_initial) values ('Candidate', 'S') returning id into cid;
     insert into vacancy_candidates (vacancy_id, candidate_id, stage, grade) values (v_sup, cid,
       case when i <= 8 then 'interested' when i <= 60 then 'contacted' when i <= 319 then 'screened' else 'found' end::candidate_stage,
       case when i <= 14 then 'PASS' when i <= 66 then 'HOLD' when i <= 319 then 'FAIL' else null end::screen_grade);
   end loop;
   for i in 1..210 loop
-    insert into candidates (first_name, last_initial) values ('Candidate', 'E') returning id into cid;
+    insert into hire_candidates (first_name, last_initial) values ('Candidate', 'E') returning id into cid;
     insert into vacancy_candidates (vacancy_id, candidate_id, stage, grade) values (v_ele, cid,
       case when i <= 4 then 'interested' when i <= 29 then 'contacted' when i <= 138 then 'screened' else 'found' end::candidate_stage,
       case when i <= 138 then 'PASS' else null end::screen_grade);
@@ -46,7 +46,7 @@ create or replace function pg_temp.add_person(v uuid, first text, li text, mob t
 returns uuid language plpgsql as $$
 declare cid uuid; vc uuid;
 begin
-  insert into candidates (first_name, last_initial, mobile, email, location) values (first, li, mob, mail, 'WA') returning id into cid;
+  insert into hire_candidates (first_name, last_initial, mobile, email, location) values (first, li, mob, mail, 'WA') returning id into cid;
   insert into vacancy_candidates (vacancy_id, candidate_id, stage, grade, stars, headline, why, flag, shortlisted_at)
   values (v, cid, st, 'PASS', nstars, head, whys, flg, now() - (random() * interval '2 days')) returning id into vc;
   insert into form_answers (vacancy_candidate_id, answers) values (vc, answers);

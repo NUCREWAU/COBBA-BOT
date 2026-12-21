@@ -25,13 +25,13 @@ export async function getVacancies(customerId: string, opts: { live?: boolean } 
   }
   const sb = await createClient();
   let q = sb.from('vacancies')
-    .select('id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, sites(name)')
+    .select('id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, hire_sites(name)')
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false });
   if (opts.live) q = q.in('status', ['searching', 'shortlist', 'interview']);
   const { data, error } = await q;
   if (error) throw error;
-  return (data ?? []).map((v) => ({ ...v, sites: one(v.sites) })) as Vacancy[];
+  return (data ?? []).map((v) => ({ ...v, sites: one(v.hire_sites) })) as Vacancy[];
 }
 
 export async function getFunnel(vacancyId: string): Promise<Funnel> {
@@ -66,14 +66,14 @@ export async function getShortlist(customerId: string, stages = ['shortlisted', 
   if (hireDemoEnabled()) return DEMO_SHORTLIST.filter((row) => stages.includes(row.stage));
   const sb = await createClient();
   const { data, error } = await sb.from('vacancy_candidates')
-    .select('id, stage, stars, headline, why, flag, shortlisted_at, candidates(id, first_name, last_initial, mobile, email), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary)')
+    .select('id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary)')
     .in('stage', stages)
     .eq('vacancies.customer_id', customerId)
     .order('shortlisted_at', { ascending: false });
   if (error) throw error;
   return (data ?? []).map((r) => ({
     id: r.id, stage: r.stage, stars: r.stars, headline: r.headline, why: r.why ?? [], flag: r.flag,
-    candidate: one(r.candidates)!, vacancy: one(r.vacancies)!,
+    candidate: one(r.hire_candidates)!, vacancy: one(r.vacancies)!,
     form: ((one(r.form_answers) as { answers?: { label: string; value: string }[] } | null)?.answers) ?? [],
     refs: (r.candidate_references ?? []) as ShortlistRow['refs'],
   }));
@@ -88,17 +88,17 @@ export async function getInterviews(customerId: string): Promise<InterviewRow[]>
   if (hireDemoEnabled()) return DEMO_INTERVIEWS;
   const sb = await createClient();
   const { data, error } = await sb.from('interviews')
-    .select('id, starts_at, ends_at, mode, status, decision, vacancy_candidate_id, vacancy_candidates(candidates(first_name, last_initial), vacancies(title))')
+    .select('id, starts_at, ends_at, mode, status, decision, vacancy_candidate_id, vacancy_candidates(hire_candidates(first_name, last_initial), vacancies(title))')
     .eq('customer_id', customerId)
     .neq('status', 'cancelled')
     .order('starts_at');
   if (error) throw error;
   return (data ?? []).map((i) => {
-    const vc = one(i.vacancy_candidates) as { candidates: unknown; vacancies: unknown } | null;
+    const vc = one(i.vacancy_candidates) as { hire_candidates: unknown; vacancies: unknown } | null;
     return {
       id: i.id, starts_at: i.starts_at, ends_at: i.ends_at, mode: i.mode, status: i.status, decision: i.decision,
       vacancy_candidate_id: i.vacancy_candidate_id,
-      candidate: one(vc?.candidates as { first_name: string; last_initial: string }) ?? { first_name: '', last_initial: '' },
+      candidate: one(vc?.hire_candidates as { first_name: string; last_initial: string }) ?? { first_name: '', last_initial: '' },
       role: (one(vc?.vacancies as { title: string }) ?? { title: '' }).title,
     };
   });
@@ -108,17 +108,17 @@ export async function getHired(customerId: string) {
   if (hireDemoEnabled()) return DEMO_HIRED;
   const sb = await createClient();
   const { data, error } = await sb.from('onboard_handoffs')
-    .select('vacancy_candidate_id, hired_at, start_date, items_done, items_total, vacancy_candidates(candidates(first_name, last_initial), vacancies(title, sites(name)))')
+    .select('vacancy_candidate_id, hired_at, start_date, items_done, items_total, vacancy_candidates(hire_candidates(first_name, last_initial), vacancies(title, hire_sites(name)))')
     .eq('customer_id', customerId)
     .order('hired_at', { ascending: false });
   if (error) throw error;
   return (data ?? []).map((h) => {
-    const vc = one(h.vacancy_candidates) as { candidates: unknown; vacancies: unknown } | null;
-    const vac = one(vc?.vacancies as { title: string; sites: unknown }) ?? { title: '', sites: null };
+    const vc = one(h.vacancy_candidates) as { hire_candidates: unknown; vacancies: unknown } | null;
+    const vac = one(vc?.vacancies as { title: string; hire_sites: unknown }) ?? { title: '', hire_sites: null };
     return {
       id: h.vacancy_candidate_id, hired_at: h.hired_at, start_date: h.start_date, items_done: h.items_done, items_total: h.items_total,
-      candidate: one(vc?.candidates as { first_name: string; last_initial: string }) ?? { first_name: '', last_initial: '' },
-      role: vac.title, site: (one(vac.sites as { name: string }) ?? { name: '' }).name,
+      candidate: one(vc?.hire_candidates as { first_name: string; last_initial: string }) ?? { first_name: '', last_initial: '' },
+      role: vac.title, site: (one(vac.hire_sites as { name: string }) ?? { name: '' }).name,
     };
   });
 }
@@ -126,7 +126,7 @@ export async function getHired(customerId: string) {
 export async function getSites(customerId: string) {
   if (hireDemoEnabled()) return DEMO_SITES;
   const sb = await createClient();
-  const { data } = await sb.from('sites').select('id, name, address').eq('customer_id', customerId).order('name');
+  const { data } = await sb.from('hire_sites').select('id, name, address').eq('customer_id', customerId).order('name');
   return data ?? [];
 }
 

@@ -11,11 +11,11 @@ const SITE = () => process.env.NEXT_PUBLIC_SITE_URL!;
 export async function loadInterview(id: string) {
   const db = createAdmin();
   const { data, error } = await db.from('interviews')
-    .select('*, customers(name, timezone), vacancy_candidates(id, candidate_id, candidates(id, first_name, last_initial, mobile, email, opted_out), vacancies(id, title, sites(name)))')
+    .select('*, customers(name, timezone), vacancy_candidates(id, candidate_id, hire_candidates(id, first_name, last_initial, mobile, email, opted_out), vacancies(id, title, hire_sites(name)))')
     .eq('id', id).single();
   if (error || !data) throw new Error('Interview not found');
   const vc = data.vacancy_candidates;
-  const cand = vc.candidates;
+  const cand = vc.hire_candidates;
   const vac = vc.vacancies;
   const { data: booker } = await db.from('customer_members')
     .select('full_name, email, mobile').eq('customer_id', data.customer_id)
@@ -25,7 +25,7 @@ export async function loadInterview(id: string) {
     tz: data.customers.timezone as string,
     customerName: data.customers.name as string,
     candidate: cand as { id: string; first_name: string; last_initial: string; mobile: string | null; email: string | null; opted_out: boolean },
-    vacancy: { id: vac.id as string, title: vac.title as string, site: (vac.sites?.name ?? '') as string },
+    vacancy: { id: vac.id as string, title: vac.title as string, site: (vac.hire_sites?.name ?? '') as string },
     client: (booker ?? { full_name: 'Hiring manager', email: '', mobile: null }) as { full_name: string; email: string; mobile: string | null },
   };
 }

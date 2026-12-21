@@ -71,7 +71,7 @@ export async function addSite(_prev: SetupState, form: FormData): Promise<SetupS
   const address = String(form.get('siteAddress') ?? '').trim();
   if (name.length < 2) return { error: 'Add a site name.' };
   if (hireDemoEnabled()) return { ok: true, message: `${name} saved.` };
-  const { error } = await createAdmin().from('sites').insert({ customer_id: me.customerId, name, address: address || null });
+  const { error } = await createAdmin().from('hire_sites').insert({ customer_id: me.customerId, name, address: address || null });
   if (error) return { error: 'Could not save that site.' };
   refresh();
   return { ok: true, message: `${name} saved.` };
