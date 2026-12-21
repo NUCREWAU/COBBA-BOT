@@ -84,21 +84,33 @@ export type ShortlistRow = {
   candidate: { id: string; first_name: string; last_initial: string; mobile: string | null; email: string | null };
   vacancy: { id: string; title: string; customer_id: string };
   form: { label: string; value: string }[];
-  refs: { id: string; referee_label: string; status: string; summary: string | null }[];
+  refs: { id: string; referee_label: string; status: string; summary: string | null; file_url?: string | null; file_name?: string | null; completed_at?: string | null }[];
 };
+
+const SHORTLIST_SELECT = 'id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary, completed_at)';
+const SHORTLIST_SELECT_FILES = 'id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary, completed_at, file_url, file_name)';
 
 export async function getShortlist(customerId: string, stages = ['shortlisted', 'interview']): Promise<ShortlistRow[]> {
   if (hireDemoEnabled()) return DEMO_SHORTLIST.filter((row) => stages.includes(row.stage));
   const sb = await createClient();
-  const { data, error } = await sb.from('vacancy_candidates')
-    .select('id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary)')
+  const query = (columns: string) => sb.from('vacancy_candidates')
+    .select(columns)
     .in('stage', stages)
     .eq('vacancies.customer_id', customerId)
     .order('shortlisted_at', { ascending: false });
+  let { data, error } = await query(SHORTLIST_SELECT_FILES);
+  if (error && /file_url|file_name/i.test(error.message)) {
+    ({ data, error } = await query(SHORTLIST_SELECT));
+  }
   if (error) throw error;
-  return (data ?? []).map((r) => ({
+  const rows = (data ?? []) as unknown as Array<{
+    id: string; stage: string; stars: number | null; headline: string | null; why: string[] | null; flag: string | null;
+    hire_candidates: unknown; vacancies: unknown; form_answers: unknown; candidate_references: ShortlistRow['refs'] | null;
+  }>;
+  return rows.map((r) => ({
     id: r.id, stage: r.stage, stars: r.stars, headline: r.headline, why: r.why ?? [], flag: r.flag,
-    candidate: one(r.hire_candidates)!, vacancy: one(r.vacancies)!,
+    candidate: one(r.hire_candidates as ShortlistRow['candidate'] | ShortlistRow['candidate'][] | null)!,
+    vacancy: one(r.vacancies as ShortlistRow['vacancy'] | ShortlistRow['vacancy'][] | null)!,
     form: ((one(r.form_answers) as { answers?: { label: string; value: string }[] } | null)?.answers) ?? [],
     refs: (r.candidate_references ?? []) as ShortlistRow['refs'],
   }));

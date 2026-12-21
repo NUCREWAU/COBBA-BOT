@@ -221,6 +221,43 @@
 .hire-app .kv div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
 .hire-app .kv div span:first-child { color: var(--dim); }
 .hire-app .ref { display: flex; justify-content: space-between; gap: 10px; background: var(--field); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; flex-wrap: wrap; }
+.hire-app .ref-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.hire-app .ref-attach { width: 100%; border: 1px solid #2a2a2a; color: inherit; cursor: pointer; text-align: left; align-items: center; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
+.hire-app .ref-attach:hover { border-color: var(--hire); background: #121820; }
+.hire-app .ref-attach:focus-visible { outline: 2px solid var(--hire); outline-offset: 2px; border-color: var(--hire); }
+.hire-app .ref-attach-main, .hire-app .ref-attach-side { display: flex; align-items: center; gap: 10px; }
+.hire-app .ref-attach-main b { display: block; font-size: 13.5px; }
+.hire-app .ref-attach-main small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+.hire-app .ref-view-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: #7cc4ff18; color: var(--hire); flex: none; }
+.hire-app .ref-view-label { color: var(--hire); font-weight: 700; font-size: 12.5px; }
+.hire-app .ref-viewer-back { z-index: 60; }
+.hire-app .modal.ref-viewer { width: min(760px, 100%); max-height: calc(100dvh - 32px); }
+.hire-app .ref-viewer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hire-app .ref-file-preview { display: flex; flex-direction: column; gap: 12px; }
+.hire-app .ref-file-preview iframe { width: 100%; height: min(62dvh, 640px); border: 1px solid #2a2a2a; border-radius: 12px; background: #fff; }
+.hire-app .ref-doc { background: #fff; color: #161616; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.hire-app .ref-doc-kicker { margin: 0; color: #c45312; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.hire-app .ref-doc h3 { margin: 4px 0 0; font-family: var(--font-sg); font-size: 26px; }
+.hire-app .ref-doc h4 { margin: 4px 0 0; font-size: 14px; }
+.hire-app .ref-doc dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.hire-app .ref-doc dt { color: #666; font-size: 12px; }
+.hire-app .ref-doc dd { margin: 2px 0 0; font-weight: 650; }
+.hire-app .ref-doc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hire-app .ref-doc li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #ececec; }
+.hire-app .ref-doc p { margin: 0; color: #333; line-height: 1.5; }
+@media (max-width: 640px) {
+  .hire-app .modal-back.ref-viewer-back { padding: 0; align-items: stretch; }
+  .hire-app .modal.ref-viewer { width: 100%; max-height: 100dvh; border-radius: 0; }
+  .hire-app .ref-doc { padding: 16px; }
+  .hire-app .ref-doc dl, .hire-app .ref-doc li { grid-template-columns: 1fr; }
+  .hire-app .ref-attach { align-items: flex-start; }
+  .hire-app .ref-attach-side { width: 100%; justify-content: space-between; }
+}
+@media print {
+  body * { visibility: hidden; }
+  #reference-check-print, #reference-check-print * { visibility: visible; }
+  #reference-check-print { position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #161616; }
+}
 
 /* Booking */
 .hire-app .days, .hire-app .times { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }

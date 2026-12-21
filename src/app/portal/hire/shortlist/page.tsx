@@ -4,6 +4,9 @@ import { getShortlist } from '@/lib/hire/data';
 import { PageHeader } from '@/components/hire/PageHeader';
 import { candidateName, stars } from '@/lib/hire/format';
 import { NotThisTimeButton } from './NotThisTimeButton';
+import { ShortlistReferences } from '@/components/hire/ReferenceCheckViewer';
+import { referenceAttachment } from '@/lib/hire/reference-checks';
+import { fmtDate } from '@/lib/hire/format';
 
 export const instant = false;
 export const metadata = { title: 'Shortlist' };
@@ -58,14 +61,19 @@ export default async function Shortlist({ searchParams }: { searchParams: Promis
               <div className="kv">{cur.form.map((q) => <div key={q.label}><span>{q.label}</span><span>{q.value}</span></div>)}</div>
               {cur.form.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13.5, marginTop: 8 }}>Form not back yet.</div>}
             </div>
-            <div><div className="lab">References</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-                {cur.refs.map((r) => (
-                  <div key={r.id} className="ref"><span>{r.referee_label}</span>
-                    <span style={{ color: r.status === 'done' ? 'var(--green)' : 'var(--orange)', fontWeight: 600 }}>{r.status === 'done' ? `Done${r.summary ? ` · ${r.summary}` : ''}` : r.status === 'sent' ? 'Sent · reminder going out' : 'Not yet given'}</span></div>
-                ))}
-              </div>
-            </div>
+            <ShortlistReferences
+              attachments={cur.refs.map((ref) => referenceAttachment({
+                id: ref.id,
+                refereeLabel: ref.referee_label,
+                status: ref.status,
+                summary: ref.summary,
+                fileUrl: ref.file_url,
+                fileName: ref.file_name,
+                candidateName: candidateName(cur.candidate),
+                role: cur.vacancy.title,
+                verifiedOn: ref.completed_at ? fmtDate(ref.completed_at, me.timezone) : undefined,
+              }))}
+            />
           </section>
         )}
       </div>
