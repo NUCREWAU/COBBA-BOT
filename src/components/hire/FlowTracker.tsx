@@ -11,7 +11,7 @@ export function FlowTracker() {
   const p = productFor(path);
   if (!p) return null;
   const flow = FLOWS[p.key];
-  const at = path === '/portal/hire' ? 4 : flow.steps.findIndex((s) => s.href === path);
+  const at = path === '/portal/hire' ? 4 : path === '/portal/onboard' ? 0 : flow.steps.findIndex((s) => s.href === path);
   return (
     <div className="flow" aria-label={`Cobba ${p.name} steps`}>
       {flow.steps.map((s, i) => {

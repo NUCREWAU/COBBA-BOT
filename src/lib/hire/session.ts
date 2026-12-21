@@ -58,6 +58,11 @@ export async function requireMember(): Promise<Member> {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) redirect(`/sign-in?next=${encodeURIComponent(path)}`);
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (profile?.role === "candidate") {
+      await supabase.auth.signOut();
+      redirect("/sign-in?error=candidate");
+    }
     redirect("/sign-in?error=no-customer");
   }
   return member;

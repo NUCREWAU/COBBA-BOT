@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { hireDemoEnabled, safePortalNext } from '@/lib/hire/demo-flag';
+import { CANDIDATE_PORTAL_BLOCK } from '@/lib/auth/landing';
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get('code');
@@ -13,7 +14,10 @@ export async function GET(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-      if (profile?.role === 'candidate') return NextResponse.redirect(new URL('/app', req.url));
+      if (profile?.role === 'candidate') {
+        await supabase.auth.signOut();
+        return NextResponse.redirect(new URL(CANDIDATE_PORTAL_BLOCK, req.url));
+      }
     }
   }
   return NextResponse.redirect(new URL(next, req.url));

@@ -104,21 +104,53 @@ export async function getInterviews(customerId: string): Promise<InterviewRow[]>
   });
 }
 
+export type OnboardPerson = {
+  id: string;
+  hired_at: string;
+  start_date: string | null;
+  items_done: number;
+  items_total: number;
+  candidate: { first_name: string; last_initial: string; mobile: string | null; email: string | null };
+  role: string;
+  site: string;
+  source: 'hire' | 'standalone';
+};
+
 export async function getHired(customerId: string) {
-  if (hireDemoEnabled()) return DEMO_HIRED;
+  const people = await getOnboardPeople(customerId);
+  return people.filter((person) => person.source === 'hire');
+}
+
+export async function getOnboardPeople(customerId: string): Promise<OnboardPerson[]> {
+  if (hireDemoEnabled()) {
+    const { cookies } = await import('next/headers');
+    const raw = (await cookies()).get('cobba_onboard_demo')?.value;
+    let extra: OnboardPerson[] = [];
+    if (raw) {
+      try { extra = JSON.parse(raw) as OnboardPerson[]; } catch { extra = []; }
+    }
+    return [...extra, ...DEMO_HIRED];
+  }
   const sb = await createClient();
   const { data, error } = await sb.from('onboard_handoffs')
-    .select('vacancy_candidate_id, hired_at, start_date, items_done, items_total, vacancy_candidates(hire_candidates(first_name, last_initial), vacancies(title, hire_sites(name)))')
+    .select('vacancy_candidate_id, hired_at, start_date, items_done, items_total, vacancy_candidates(hire_candidates(first_name, last_initial, mobile, email), vacancies(title, specialty, hire_sites(name)))')
     .eq('customer_id', customerId)
     .order('hired_at', { ascending: false });
   if (error) throw error;
   return (data ?? []).map((h) => {
     const vc = one(h.vacancy_candidates) as { hire_candidates: unknown; vacancies: unknown } | null;
-    const vac = one(vc?.vacancies as { title: string; hire_sites: unknown }) ?? { title: '', hire_sites: null };
+    const vac = one(vc?.vacancies as { title: string; specialty: string | null; hire_sites: unknown }) ?? { title: '', specialty: null, hire_sites: null };
+    const candidate = one(vc?.hire_candidates as { first_name: string; last_initial: string; mobile: string | null; email: string | null }) ?? { first_name: '', last_initial: '', mobile: null, email: null };
     return {
-      id: h.vacancy_candidate_id, hired_at: h.hired_at, start_date: h.start_date, items_done: h.items_done, items_total: h.items_total,
-      candidate: one(vc?.hire_candidates as { first_name: string; last_initial: string }) ?? { first_name: '', last_initial: '' },
-      role: vac.title, site: (one(vac.hire_sites as { name: string }) ?? { name: '' }).name,
+      id: h.vacancy_candidate_id,
+      hired_at: h.hired_at,
+      start_date: h.start_date,
+      items_done: h.items_done,
+      items_total: h.items_total,
+      candidate,
+      role: vac.title || 'New hire',
+      site: (one(vac.hire_sites as { name: string }) ?? { name: '' }).name,
+      source: vac.specialty === 'standalone-onboard' ? 'standalone' as const : 'hire' as const,
     };
   });
 }

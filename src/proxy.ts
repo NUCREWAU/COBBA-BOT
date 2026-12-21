@@ -110,6 +110,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  if (portal || path.startsWith("/app")) {
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+    if (profile?.role === "candidate") {
+      await supabase.auth.signOut();
+      const url = request.nextUrl.clone();
+      url.pathname = "/sign-in";
+      url.search = "";
+      url.searchParams.set("error", "candidate");
+      const blocked = NextResponse.redirect(url);
+      pending.forEach(({ name, value, options }) => blocked.cookies.set(name, value, options));
+      return blocked;
+    }
+  }
+
   const now = Date.now();
   const seen = Number(request.cookies.get("cb_seen")?.value ?? "0");
   const start = Number(request.cookies.get("cb_start")?.value ?? "0");

@@ -216,9 +216,10 @@ export const DEMO_HIRED = [
     start_date: "2027-01-11",
     items_done: 10,
     items_total: 27,
-    candidate: { first_name: "Riley", last_initial: "B" },
+    candidate: { first_name: "Riley", last_initial: "B", mobile: "0400 111 222", email: "riley.b@example.com" },
     role: "Site Supervisor",
     site: "Site A",
+    source: "hire" as const,
   },
   {
     id: "00000000-0000-0000-0000-0000000000eb",
@@ -226,9 +227,10 @@ export const DEMO_HIRED = [
     start_date: "2027-01-05",
     items_done: 19,
     items_total: 27,
-    candidate: { first_name: "Taylor", last_initial: "R" },
+    candidate: { first_name: "Taylor", last_initial: "R", mobile: "0400 333 444", email: "taylor.r@example.com" },
     role: "Fitter",
     site: "Site A",
+    source: "hire" as const,
   },
 ];
 

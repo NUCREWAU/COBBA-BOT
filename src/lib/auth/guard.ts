@@ -41,6 +41,10 @@ export async function getSession() {
 export async function requireUser() {
   const session = await getSession();
   if (!session?.profile) redirect("/sign-in");
+  if (session.profile.role === "candidate") {
+    await session.supabase.auth.signOut();
+    redirect("/sign-in?error=candidate");
+  }
   return { ...session, profile: session.profile };
 }
 
@@ -60,6 +64,9 @@ export async function requireApiUser(): Promise<
   const session = await getSession();
   if (!session?.profile) {
     return { session: null, response: Response.json({ ok: false, message: "Sign in first." }, { status: 401 }) };
+  }
+  if (session.profile.role === "candidate") {
+    return { session: null, response: Response.json({ ok: false, message: "Candidates use the link they were sent." }, { status: 403 }) };
   }
   return { session: { ...session, profile: session.profile }, response: null };
 }

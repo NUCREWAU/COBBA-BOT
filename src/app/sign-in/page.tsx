@@ -21,7 +21,13 @@ export default async function SignInPage({
 }) {
   await connection();
   const params = await searchParams;
-  const notice = params.notice === "ended" ? "Your session ended. Sign in again." : params.error === "no-customer" ? "This login is not linked to a customer yet." : "";
+  const notice = params.notice === "ended"
+    ? "Your session ended. Sign in again."
+    : params.error === "candidate"
+      ? "This sign-in is for COBBA BOT and clients only. Candidates use the link they were sent."
+      : params.error === "no-customer"
+        ? "This login is not linked to a customer yet."
+        : "";
   const next = params.next === "/portal" || params.next?.startsWith("/portal/") ? params.next : "";
   return <SignInStage notice={notice} start={params.reset === "1" ? "inbox" : "login"} next={next} />;
 }

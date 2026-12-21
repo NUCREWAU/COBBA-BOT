@@ -135,8 +135,8 @@
 .hire-app .pipe .who { width: 230px; flex: none; }
 .hire-app .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .hire-app .chip { font-size: 12px; padding: 5px 10px; border-radius: 8px; background: #111; color: #6b6b6b; border: 1px solid #232323; text-transform: none; letter-spacing: 0; }
-.hire-app .chip.done { background: #7cc4ff22; color: var(--hire); border-color: var(--hire); }
-.hire-app .chip.here { background: var(--hire); color: #050505; border-color: var(--hire); font-weight: 700; }
+.hire-app .chip.done { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); border-color: var(--accent); }
+.hire-app .chip.here { background: var(--accent); color: #050505; border-color: var(--accent); font-weight: 700; }
 
 /* Forms */
 .hire-app .form-card { display: flex; flex-direction: column; gap: 14px; }
