@@ -6,7 +6,7 @@ import type { SetupRecord } from './setup-docs-types';
 
 export type { CreditApplication, SetupRecord, SignatureRecord, TermsSignature } from './setup-docs-types';
 
-const EMPTY: SetupRecord = { creditPdfName: null, creditPdfStored: false, credit: null, terms: null };
+const EMPTY: SetupRecord = { creditPdfName: null, creditPdfStored: false, credit: null, terms: null, supervisors: null };
 
 function diskRecord(customerId: string) {
   return `/tmp/cobba-customer-setup/${customerId}.json`;

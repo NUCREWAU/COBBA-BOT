@@ -9,6 +9,7 @@ import { SetupBoard } from './SetupBoard';
 import { SubmitApproval } from './SubmitApproval';
 import { readSetupRecord } from '@/lib/hire/setup-docs';
 import { formatAwstDay, readBillingOverlay, retentionQuote } from '@/lib/hire/retention';
+import { resolvedSupervisors } from '@/lib/hire/supervisors';
 
 export const metadata = { title: 'Customer set-up' };
 
@@ -72,6 +73,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         canEdit={me.role !== 'viewer'}
         canUploadCredit={me.role === 'admin'}
         billingSummary={billingSummary}
+        supervisors={resolvedSupervisors(record.supervisors, demo)}
       />
       {filled && !pending && !approved && me.role !== 'viewer' && <SubmitApproval />}
     </>

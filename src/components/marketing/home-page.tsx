@@ -28,9 +28,9 @@ const SECURITY = [
 ] as const;
 
 const TIERS = [
-  ["Bronze", "$1,490", "1–15 active mobilisations", ["Live tracker and portal", "Chasing by SMS and email", "E-sign and expiry alerts"], false],
-  ["Silver", "$2,990", "16–49 active mobilisations", ["Everything in Bronze", "24/7, 365 days of the year", "Full Mobe Pack builds"], true],
-  ["Gold", "$4,990", "50+ active mobilisations", ["Everything in Silver", "Client portal", "Priority support"], false],
+  ["Bronze", "$1,490", "1–15 active mobilisations", ["Live tracker and portal", "Chasing by SMS and email", "E-sign and expiry alerts", "Dedicated branded mobile number", "Dedicated AI agent for your business", "Native e-signing & full forms access (including AI-scanned site forms)", "Zero markup on labour hire and payroll-managed services", "No sign-over period"], false],
+  ["Silver", "$2,990", "16–49 active mobilisations", ["Everything in Bronze", "24/7, 365 days of the year", "Full Mobe Pack builds", "Dedicated branded mobile number", "Dedicated AI agent for your business", "Native e-signing & full forms access (including AI-scanned site forms)", "Zero markup on labour hire and payroll-managed services", "No sign-over period"], true],
+  ["Gold", "$4,990", "50+ active mobilisations", ["Everything in Silver", "Client portal", "Priority support", "Dedicated branded mobile number", "Dedicated AI agent for your business", "Native e-signing & full forms access (including AI-scanned site forms)", "Zero markup on labour hire and payroll-managed services", "No sign-over period"], false],
 ] as const;
 
 function StepIcon({ name }: { name: "plus" | "radar" | "pack" }) {

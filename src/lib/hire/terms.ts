@@ -9,7 +9,7 @@ export const TERMS_OF_BUSINESS = [
   },
   {
     title: '3. Plan limits',
-    body: 'Bronze covers 1–5 vacancies and 1–10 mobilisations a month. Silver covers 6–15 vacancies and 11–30 mobilisations a month. Gold covers unlimited vacancies and mobilisations. Each plan includes a dedicated branded mobile number for the business.',
+    body: 'Bronze covers 1–5 vacancies and 1–10 mobilisations a month. Silver covers 6–15 vacancies and 11–30 mobilisations a month. Gold covers unlimited vacancies and mobilisations. Each plan includes a dedicated branded mobile number and a dedicated AI agent for the business.',
   },
   {
     title: '4. Pass-through costs',
@@ -17,7 +17,7 @@ export const TERMS_OF_BUSINESS = [
   },
   {
     title: '5. Cobba Pay',
-    body: 'Cobba Pay is an optional payroll-managed service. It carries zero markup. Clients pay only the statutory on-costs required by Australian state legislation, including Superannuation, Payroll Tax and Workers’ Compensation.',
+    body: 'Cobba Pay is an optional payroll-managed service. It carries zero markup. Clients pay only the statutory on-costs required by Australian state legislation, including Superannuation, Payroll Tax and Workers’ Compensation. There is no sign-over period and no transfer or conversion fee. Clients can transition workers permanently at any time with a AUD $0 fee. Weekly invoices go out every Wednesday on 7-day terms.',
   },
   {
     title: '6. Contact',

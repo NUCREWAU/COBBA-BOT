@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { addSite, saveBrand, saveCompany, saveCredit, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
+import { addSite, saveBrand, saveCompany, saveCredit, saveSupervisors, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
+import type { SupervisorPair } from '@/lib/hire/supervisors';
 import { PLAN_ORDER, PLAN_TIERS, SMS_PACKS, aud, audCents, type PlanTier } from '@/lib/hire/plans';
 import { TERMS_OF_BUSINESS } from '@/lib/hire/terms';
 import type { BillingReceipt, HireCustomer } from '@/lib/hire/customer';
@@ -33,6 +34,7 @@ export function SetupBoard(props: {
   canEdit: boolean;
   canUploadCredit: boolean;
   billingSummary?: string | null;
+  supervisors: SupervisorPair;
 }) {
   const c = props.customer;
   const [plan, setPlan] = useState<PlanTier>((c.plan_tier as PlanTier) || 'silver');
@@ -47,6 +49,7 @@ export function SetupBoard(props: {
   const [brand, brandAction, brandPending] = useActionState(saveBrand, {});
   const [credit, creditAction, creditPending] = useActionState(saveCredit, {});
   const [upload, uploadAction, uploadPending] = useActionState(uploadCreditPdf, {});
+  const [supervisors, supervisorAction, supervisorPending] = useActionState(saveSupervisors, {});
   const done = props.steps.filter((step) => step.done).length;
   const termsSigned = !!c.terms_signed_on || !!props.record.terms;
   const creditSigned = c.setup_credit_application_done || !!props.record.credit;
@@ -127,6 +130,26 @@ export function SetupBoard(props: {
             <label className="fld"><span>Mobile</span><input name="mobilisationContactMobile" required defaultValue={c.mobilisation_contact_mobile ?? ''} disabled={!props.canEdit} /></label>
           </div>
           {props.canEdit && <button className="btn orange" disabled={companyPending}>{companyPending ? 'Saving…' : 'Save company and contacts'}</button>}
+        </form>
+        <form action={supervisorAction} className="setup-stack">
+          <Notice state={supervisors} />
+          <div className="lab">Default Supervisors / Timesheet Approvers</div>
+          <p className="setup-copy">These two contacts pre-fill every Cobba Pay quote. A site template can override them for that site.</p>
+          <div className="lab">Supervisor 1</div>
+          <div className="grid g4">
+            <label className="fld"><span>Full name</span><input name="supervisor1Name" required defaultValue={props.supervisors.supervisor1.name} disabled={!props.canEdit} /></label>
+            <label className="fld"><span>Position</span><input name="supervisor1Position" required defaultValue={props.supervisors.supervisor1.position} disabled={!props.canEdit} /></label>
+            <label className="fld"><span>Mobile</span><input name="supervisor1Mobile" required defaultValue={props.supervisors.supervisor1.mobile} disabled={!props.canEdit} /></label>
+            <label className="fld"><span>Email</span><input name="supervisor1Email" type="email" required defaultValue={props.supervisors.supervisor1.email} disabled={!props.canEdit} /></label>
+          </div>
+          <div className="lab">Supervisor 2</div>
+          <div className="grid g4">
+            <label className="fld"><span>Full name</span><input name="supervisor2Name" required defaultValue={props.supervisors.supervisor2.name} disabled={!props.canEdit} /></label>
+            <label className="fld"><span>Position</span><input name="supervisor2Position" required defaultValue={props.supervisors.supervisor2.position} disabled={!props.canEdit} /></label>
+            <label className="fld"><span>Mobile</span><input name="supervisor2Mobile" required defaultValue={props.supervisors.supervisor2.mobile} disabled={!props.canEdit} /></label>
+            <label className="fld"><span>Email</span><input name="supervisor2Email" type="email" required defaultValue={props.supervisors.supervisor2.email} disabled={!props.canEdit} /></label>
+          </div>
+          {props.canEdit && <button className="btn orange" disabled={supervisorPending}>{supervisorPending ? 'Saving…' : 'Save default supervisors'}</button>}
         </form>
       </section>
 

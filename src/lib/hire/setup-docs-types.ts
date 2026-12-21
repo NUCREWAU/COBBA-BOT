@@ -1,3 +1,5 @@
+import type { SupervisorPair } from './supervisors';
+
 export type SignatureRecord = {
   kind: 'typed' | 'drawn';
   text: string;
@@ -33,4 +35,5 @@ export type SetupRecord = {
   creditPdfStored: boolean;
   credit: CreditApplication | null;
   terms: TermsSignature | null;
+  supervisors: SupervisorPair | null;
 };

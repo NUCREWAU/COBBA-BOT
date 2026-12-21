@@ -5,8 +5,8 @@ import { savePaySetup, type PayFormState } from '@/lib/hire/pay-actions';
 
 export function PaySetupForm(props: {
   billingEmail: string;
-  approver1?: { name: string; email: string; mobile: string } | null;
-  approver2?: { name: string; email: string; mobile: string } | null;
+  approver1?: { name: string; email: string; mobile: string; position?: string } | null;
+  approver2?: { name: string; email: string; mobile: string; position?: string } | null;
   demo?: boolean;
 }) {
   const [state, action, pending] = useActionState<PayFormState, FormData>(savePaySetup, {});
@@ -15,14 +15,16 @@ export function PaySetupForm(props: {
       {state.error && <div className="banner err" role="alert">{state.error}</div>}
       {state.ok && <div className="banner ok">Company and billing details confirmed. Pending offers are unlocked.</div>}
       <div className="lab" style={{ color: 'var(--pay)' }}>Timesheet Approver 1</div>
-      <div className="grid g3e">
-        <label className="fld"><span>Name</span><input name="approver1Name" required defaultValue={props.approver1?.name || (props.demo ? 'Sam Lee' : '')} /></label>
+      <div className="grid g4">
+        <label className="fld"><span>Full name</span><input name="approver1Name" required defaultValue={props.approver1?.name || (props.demo ? 'Sam Lee' : '')} /></label>
+        <label className="fld"><span>Position</span><input name="approver1Position" required defaultValue={props.approver1?.position || (props.demo ? 'Hiring Manager' : '')} /></label>
         <label className="fld"><span>Email</span><input name="approver1Email" type="email" required defaultValue={props.approver1?.email || (props.demo ? 'sam.lee@example.com' : '')} /></label>
         <label className="fld"><span>Mobile</span><input name="approver1Mobile" required defaultValue={props.approver1?.mobile || (props.demo ? '0400 111 222' : '')} /></label>
       </div>
       <div className="lab" style={{ color: 'var(--pay)' }}>Timesheet Approver 2</div>
-      <div className="grid g3e">
-        <label className="fld"><span>Name</span><input name="approver2Name" required defaultValue={props.approver2?.name || (props.demo ? 'Alex Chen' : '')} /></label>
+      <div className="grid g4">
+        <label className="fld"><span>Full name</span><input name="approver2Name" required defaultValue={props.approver2?.name || (props.demo ? 'Alex Chen' : '')} /></label>
+        <label className="fld"><span>Position</span><input name="approver2Position" required defaultValue={props.approver2?.position || (props.demo ? 'Mobilisation Contact' : '')} /></label>
         <label className="fld"><span>Email</span><input name="approver2Email" type="email" required defaultValue={props.approver2?.email || (props.demo ? 'alex.chen@example.com' : '')} /></label>
         <label className="fld"><span>Mobile</span><input name="approver2Mobile" required defaultValue={props.approver2?.mobile || (props.demo ? '0400 333 444' : '')} /></label>
       </div>

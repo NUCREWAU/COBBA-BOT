@@ -5,10 +5,11 @@ import { PageHeader } from '@/components/hire/PageHeader';
 import { ApproveOfferForm } from '@/components/hire/ApproveOfferForm';
 import { fmtDate } from '@/lib/hire/format';
 import { paySetupComplete, readPortalState } from '@/lib/hire/portal-state';
+import { PayQuoteSummary } from '@/components/hire/PayQuoteSummary';
 
 export const metadata = { title: 'Pending offers' };
 
-export default async function OffersPage({ searchParams }: { searchParams: Promise<{ approved?: string; offer?: string }> }) {
+export default async function OffersPage({ searchParams }: { searchParams: Promise<{ approved?: string; submitted?: string; offer?: string }> }) {
   const me = await requireMember();
   const query = await searchParams;
   const state = await readPortalState();
@@ -19,6 +20,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader product="pay" title="Pending offers" sub="Step 2. Open a pending candidate, confirm the start date, review the quote, then accept. After approval, the client’s job is done." />
+      {query.submitted === '1' && <div className="banner ok" role="status">Quote submitted to Pending. Review the locked terms, then approve the quote.</div>}
       {query.approved === '1' && <div className="banner ok" role="status">Quote Approved — Sent to Payroll. Payroll has been notified at payroll@nucrew.com.au.</div>}
       <section className="card">
         <div className="card-h">Pending<small>{pending.length}</small></div>
@@ -36,7 +38,10 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             <div>{current.name} · {current.role}<small style={{ display: 'block' }}>{current.site} · {current.rate} · {current.roster}</small></div>
             <span className="pill orange">Pending</span>
           </div>
-          <div className="pad"><ApproveOfferForm offerId={current.id} name={current.name} role={current.role} startDate={current.startDate} rate={current.rate} roster={current.roster} site={current.site} /></div>
+          <div className="pad">
+            {current.quote && <PayQuoteSummary quote={current.quote} />}
+            <ApproveOfferForm offerId={current.id} name={current.name} role={current.role} startDate={current.startDate} rate={current.rate} roster={current.roster} site={current.site} />
+          </div>
         </section>
       )}
       {approved.map((offer) => (

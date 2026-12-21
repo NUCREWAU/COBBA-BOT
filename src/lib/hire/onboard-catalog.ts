@@ -24,6 +24,13 @@ export type TemplateItem = {
 
 export type TemplateSection = { n: number; title: string; items: TemplateItem[] };
 
+export type TemplateSupervisor = {
+  name: string;
+  position: string;
+  mobile: string;
+  email: string;
+};
+
 export type OnboardTemplate = {
   id: string;
   name: string;
@@ -32,6 +39,8 @@ export type OnboardTemplate = {
   role?: string;
   chaseMissingDocs?: boolean;
   documentNaming?: string;
+  supervisor1?: TemplateSupervisor | null;
+  supervisor2?: TemplateSupervisor | null;
   sections: TemplateSection[];
 };
 
@@ -120,7 +129,17 @@ export function normaliseTemplate(template: OnboardTemplate): OnboardTemplate {
       form: item.form ?? null,
     })),
   }));
-  const next = { ...template, client, site, role, chaseMissingDocs: template.chaseMissingDocs !== false, documentNaming: (template.documentNaming || DEFAULT_DOC_NAMING).trim() || DEFAULT_DOC_NAMING, sections };
+  const next = {
+    ...template,
+    client,
+    site,
+    role,
+    chaseMissingDocs: template.chaseMissingDocs !== false,
+    documentNaming: (template.documentNaming || DEFAULT_DOC_NAMING).trim() || DEFAULT_DOC_NAMING,
+    supervisor1: template.supervisor1 ?? null,
+    supervisor2: template.supervisor2 ?? null,
+    sections,
+  };
   return { ...next, name: templateDisplayName(next) };
 }
 

@@ -72,7 +72,7 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
   const q = question.toLowerCase();
   if (section === "setup") {
     if (q.includes("plan") || q.includes("bronze") || q.includes("silver") || q.includes("gold") || q.includes("price")) {
-      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST. No lock-in. Billed every 4 weeks from the sign-up date, with 4 weeks' notice to cancel. SMS packs, SEEK ads and medicals are billed at cost, with zero markup.";
+      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST. Every plan includes a dedicated AI agent for your business, a dedicated branded mobile number, zero markup on labour hire and payroll-managed services, and no sign-over period, so you can transition workers permanently anytime with a $0 fee. No lock-in. Billed every 4 weeks from the sign-up date, with 4 weeks' notice to cancel. SMS packs, SEEK ads and medicals are billed at cost, with zero markup.";
     }
     if (q.includes("approv") || q.includes("hello@") || q.includes("lock")) {
       return "The rest of the portal stays locked until all 6 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
@@ -115,10 +115,10 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
       return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST, billed every 4 weeks. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
     }
     if (q.includes("invoice") || q.includes("wednesday") || q.includes("terms") || q.includes("debit")) {
-      return "Weekly invoices go to the Billing & Accounts email every Wednesday, on 7-day terms, direct debited from the bank account saved in Customer Set-up. There is zero markup, only statutory on-costs.";
+      return "Weekly invoices go to the Billing & Accounts email every Wednesday, on 7-day terms, direct debited from the bank account saved in Customer Set-up. There is zero markup, only statutory on-costs, and no sign-over period.";
     }
     if (q.includes("timesheet") || q.includes("approv") || q.includes("quote") || q.includes("offer")) {
-      return "Confirm company and billing first, including two Timesheet Approvers. Then open a pending candidate, confirm the start date as DD/MM/YYYY, and click Accept Offer & Approve Quote. Once the quote is approved, the client’s job is done.";
+      return "Confirm company and billing first, including two Timesheet Approvers. Build the quote on Cobba Pay, tick I agree to these terms, and submit it to Pending. Then open the pending quote, confirm the start date as DD/MM/YYYY, and click Accept Offer & Approve Quote. Once the quote is approved, the client’s job is done.";
     }
     if (q.includes("ready") || q.includes("payroll") || q.includes("who") || q.includes("billing") || q.includes("company")) {
       return live.pay

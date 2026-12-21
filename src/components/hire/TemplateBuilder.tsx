@@ -126,6 +126,20 @@ export function TemplateBuilder({ template, canEdit }: { template: OnboardTempla
           />
         </label>
         <p className="setup-copy">Example: SMITH, John - Driver&apos;s Licence.pdf. At 100%, COBBA BOT automatically PDFs each document, crops front and back copies cleanly to the NUCREW standard, names every file with this convention, and zips the Mobe Pack ready to download next to the candidate&apos;s name.</p>
+        <div className="lab">Site supervisors (optional)</div>
+        <p className="setup-copy">Leave these blank to use the Customer Set-up defaults. When filled, a Cobba Pay quote for this site pre-fills these supervisors.</p>
+        {([1, 2] as const).map((slot) => {
+          const key = slot === 1 ? 'supervisor1' : 'supervisor2';
+          const contact = draft[key] ?? { name: '', position: '', mobile: '', email: '' };
+          return (
+            <div key={key} className="grid g4">
+              <label className="fld"><span>Supervisor {slot} full name</span><input value={contact.name} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, name: event.target.value } })} /></label>
+              <label className="fld"><span>Position</span><input value={contact.position} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, position: event.target.value } })} /></label>
+              <label className="fld"><span>Mobile</span><input value={contact.mobile} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, mobile: event.target.value } })} /></label>
+              <label className="fld"><span>Email</span><input value={contact.email} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, email: event.target.value } })} /></label>
+            </div>
+          );
+        })}
         <div className="tpl-chase">
           <b>Missing or expired document chase</b>
           <p>Once deployed, if a candidate submits their registration form missing a required document or with an expired certificate, COBBA BOT sends an individual SMS and email with their direct upload link. Example: “Hey John, just noticed your Fatigue Management cert is outside of 2 years — please upload a current copy using this link when you get a chance.” SMS and email only.</p>

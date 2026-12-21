@@ -5,6 +5,7 @@ import { PaySetupForm } from '@/components/hire/PaySetupForm';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { paySetupComplete, readPortalState } from '@/lib/hire/portal-state';
 import { readSetupRecord } from '@/lib/hire/setup-docs';
+import { resolvedSupervisors } from '@/lib/hire/supervisors';
 
 export const metadata = { title: 'Company and billing' };
 
@@ -16,6 +17,7 @@ export default async function PayCompanyPage() {
   const accountsName = setup.credit?.accountsName || '';
   const accountsEmail = setup.credit?.accountsEmail || customer.billing_email || '';
   const accountsPhone = setup.credit?.accountsPhone || '';
+  const supervisors = resolvedSupervisors(setup.supervisors, hireDemoEnabled());
   return (
     <>
       <PageHeader product="pay" title="Company & billing" sub="Step 1. Company details come straight from Customer Set-up. Confirm two timesheet approvers and the billing email before pending offers unlock." />
@@ -33,15 +35,15 @@ export default async function PayCompanyPage() {
       </section>
       <section className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="lab" style={{ color: 'var(--pay)' }}>Payment terms</div>
-        <p style={{ margin: 0, color: 'var(--soft)', lineHeight: 1.5 }}>Zero markup. Clients pay only the statutory on-costs required by Australian state legislation.</p>
+        <p style={{ margin: 0, color: 'var(--soft)', lineHeight: 1.5 }}>Zero markup. Clients pay only the statutory on-costs required by Australian state legislation. There is no sign-over period, and workers can move permanently at any time with a AUD $0 fee.</p>
         <p style={{ margin: 0, color: 'var(--soft)', lineHeight: 1.5 }}>Invoiced every Wednesday to the Billing & Accounts email.</p>
         <p style={{ margin: 0, color: 'var(--soft)', lineHeight: 1.5 }}>7-day payment terms, direct debited from the bank account saved in Customer Set-up. Stripe confirms that bank account with a $0.01 micro-deposit verification.</p>
       </section>
       {me.role !== 'viewer' && (
         <PaySetupForm
           billingEmail={state.paySetup.billingEmail || customer.billing_email || ''}
-          approver1={state.paySetup.approver1}
-          approver2={state.paySetup.approver2}
+          approver1={state.paySetup.approver1 ?? { name: supervisors.supervisor1.name, position: supervisors.supervisor1.position, email: supervisors.supervisor1.email, mobile: supervisors.supervisor1.mobile }}
+          approver2={state.paySetup.approver2 ?? { name: supervisors.supervisor2.name, position: supervisors.supervisor2.position, email: supervisors.supervisor2.email, mobile: supervisors.supervisor2.mobile }}
           demo={hireDemoEnabled()}
         />
       )}

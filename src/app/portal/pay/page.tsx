@@ -4,25 +4,46 @@ import { PageHeader } from '@/components/hire/PageHeader';
 import { Stats } from '@/components/hire/Stats';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { paySetupComplete, payWorkerReady, readPortalState } from '@/lib/hire/portal-state';
+import { getCustomer } from '@/lib/hire/data';
+import { readSetupRecord } from '@/lib/hire/setup-docs';
+import { resolvedSupervisors } from '@/lib/hire/supervisors';
+import { PayQuoteForm } from '@/components/hire/PayQuoteForm';
 
 export const metadata = { title: 'Pay overview' };
 
 export default async function PayOverview() {
-  await requireMember();
-  const state = await readPortalState();
+  const me = await requireMember();
+  const [state, customer, setup] = await Promise.all([readPortalState(), getCustomer(me.customerId), readSetupRecord(me.customerId)]);
+  const demo = hireDemoEnabled();
+  const defaults = resolvedSupervisors(setup.supervisors, demo);
   const awaiting = state.offers.filter((offer) => offer.status === 'awaiting').length;
   const ready = state.payWorkers.filter((worker) => payWorkerReady(worker)).length;
   const step1 = paySetupComplete(state.paySetup);
   return (
     <>
-      <PageHeader product="pay" title="Pay overview" sub="Payroll-managed workers only. Direct hires stay out of Cobba Pay." />
+      <PageHeader product="pay" title="Pay overview" sub="Build a Cobba Pay quote, then approve it from Pending offers. Direct hires stay out of Cobba Pay." />
       <Stats items={[
         { n: state.payWorkers.length, label: 'on payroll', colour: 'var(--pay)' },
         { n: awaiting, label: 'pending offers', colour: 'var(--orange)' },
         { n: ready, label: 'ready to start', colour: 'var(--green)' },
         { n: step1 ? 'Step 1' : 'To do', label: 'company & billing', colour: step1 ? 'var(--green)' : 'var(--orange)' },
       ]} />
-      <div className="cols">
+      <PayQuoteForm
+        canEdit={me.role !== 'viewer'}
+        setupReady={step1}
+        defaults={defaults}
+        siteSupervisors={state.templates.map((template) => ({
+          site: template.site ?? '',
+          supervisor1: template.supervisor1 ?? null,
+          supervisor2: template.supervisor2 ?? null,
+        }))}
+        accounts={{
+          name: setup.credit?.accountsName || customer?.name || '',
+          email: setup.credit?.accountsEmail || customer?.billing_email || '',
+          phone: setup.credit?.accountsPhone || customer?.hiring_manager_mobile || '',
+        }}
+      />
+      <div className="cols" style={{ marginTop: 14 }}>
         <section className="card c2">
           <div className="card-h">Workers on payroll</div>
           {state.payWorkers.length === 0 && <div className="pad" style={{ color: 'var(--muted)' }}>No payroll-managed workers yet.</div>}

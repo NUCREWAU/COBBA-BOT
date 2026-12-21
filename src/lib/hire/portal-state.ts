@@ -40,7 +40,7 @@ export type WorkerRecord = {
   medicalBooking: MedicalBooking | null;
 };
 
-export type PayApprover = { name: string; email: string; mobile: string };
+export type PayApprover = { name: string; email: string; mobile: string; position?: string };
 
 export type PaySetup = {
   approver1: PayApprover | null;
@@ -61,8 +61,32 @@ export type PayOffer = {
   status: 'awaiting' | 'approved';
   email?: string | null;
   mobile?: string | null;
-  timesheetApprover?: { name: string; email: string; mobile: string };
-  accounts?: { name: string; email: string; notes: string };
+  timesheetApprover?: { name: string; email: string; mobile: string; position?: string };
+  accounts?: { name: string; email: string; notes: string; phone?: string };
+  quote?: PayQuoteDetails;
+};
+
+export type PayQuoteDetails = {
+  state: string;
+  awardId: string;
+  awardLabel: string;
+  rateStructure: 'casual-flat' | 'penalty';
+  hourlyRate: number;
+  hours: { ordinary: number; overtime: number; saturday: number; sunday: number; publicHoliday: number };
+  wages: number;
+  superannuation: number;
+  payrollTax: number;
+  workersComp: number;
+  weeklyTotal: number;
+  supervisor1: { name: string; position: string; mobile: string; email: string };
+  supervisor2: { name: string; position: string; mobile: string; email: string };
+  accountsName: string;
+  accountsEmail: string;
+  accountsPhone: string;
+  poRequired: boolean;
+  poFrequency: string;
+  poNumber: string;
+  termsAcceptedAt: string;
 };
 
 export type PayChecklistKey = 'jobadder' | 'letter' | 'contract' | 'whs' | 'atd' | 'astute';
@@ -208,6 +232,28 @@ function demoState(): PortalState {
         email: 'jordan.m@example.com',
         mobile: '0400 888 111',
         status: 'awaiting',
+        quote: {
+          state: 'WA',
+          awardId: 'mining-2020',
+          awardLabel: 'Mining Industry Award 2020 (General Mining)',
+          rateStructure: 'casual-flat',
+          hourlyRate: 62,
+          hours: { ordinary: 38, overtime: 0, saturday: 0, sunday: 0, publicHoliday: 0 },
+          wages: 2356,
+          superannuation: 282.72,
+          payrollTax: 129.58,
+          workersComp: 42.95,
+          weeklyTotal: 2811.25,
+          supervisor1: { name: 'Sam Lee', position: 'Hiring Manager', mobile: '0400 111 222', email: 'sam.lee@example.com' },
+          supervisor2: { name: 'Alex Chen', position: 'Mobilisation Contact', mobile: '0400 333 444', email: 'alex.chen@example.com' },
+          accountsName: 'Client A Accounts',
+          accountsEmail: 'accounts@client-a.example',
+          accountsPhone: '08 9000 1000',
+          poRequired: false,
+          poFrequency: '',
+          poNumber: '',
+          termsAcceptedAt: '2026-12-20T02:00:00.000Z',
+        },
       },
     ],
     payWorkers: [
