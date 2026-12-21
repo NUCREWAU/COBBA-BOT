@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { addSite, saveBrand, saveCompany, saveCredit, saveSupervisors, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
 import type { SupervisorPair } from '@/lib/hire/supervisors';
-import { PLAN_ORDER, PLAN_TIERS, SMS_PACKS, aud, audCents, type PlanTier } from '@/lib/hire/plans';
+import { PLAN_ORDER, PLAN_TIERS, SMS_ALLOWANCES, SMS_OVERAGE, aud, audCents, type PlanTier } from '@/lib/hire/plans';
 import { TERMS_OF_BUSINESS } from '@/lib/hire/terms';
 import type { BillingReceipt, HireCustomer } from '@/lib/hire/customer';
 import { fmtDate } from '@/lib/hire/format';
@@ -197,10 +197,11 @@ export function SetupBoard(props: {
           <h3 className="cost-title">Billed at Cost on Top (Zero Markup)</h3>
           <p className="setup-copy">These items are direct debited on top of the subscription, at cost, with zero markup.</p>
           <div className="cost-row">
-            <b>Dedicated branded mobile number and SMS packs</b>
-            <p>Each client gets their own dedicated branded mobile number. SMS packs are billed at cost with a clear per-SMS breakdown. Pass-through cost pricing.</p>
+            <b>Dedicated branded mobile number and SMS</b>
+            <p>Each client gets a dedicated branded mobile number. Bronze includes 500 SMS/month and Silver includes 1,500 SMS/month. Gold includes unlimited SMS. If Bronze or Silver goes over the monthly allowance, top-up packs and overage are billed at cost, {SMS_OVERAGE}.</p>
             <ul>
-              {SMS_PACKS.map((pack) => <li key={pack.size}>{pack.size} — {pack.price}, {pack.unit}</li>)}
+              {SMS_ALLOWANCES.map((row) => <li key={row.tier}>{row.tier} — {row.allowance}</li>)}
+              <li>Bronze and Silver top-up or overage — {SMS_OVERAGE}</li>
             </ul>
           </div>
           <div className="cost-row">

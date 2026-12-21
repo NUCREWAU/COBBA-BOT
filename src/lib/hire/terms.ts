@@ -9,11 +9,11 @@ export const TERMS_OF_BUSINESS = [
   },
   {
     title: '3. Plan limits',
-    body: 'Bronze covers 1–5 vacancies and 1–10 mobilisations a month. Silver covers 6–15 vacancies and 11–30 mobilisations a month. Gold covers unlimited vacancies and mobilisations. Each plan includes a dedicated branded mobile number and a dedicated AI agent for the business.',
+    body: 'Bronze covers 1–5 vacancies and 1–10 mobilisations a month, with 500 SMS/month included. Silver covers 6–15 vacancies and 11–30 mobilisations a month, with 1,500 SMS/month included. Gold covers unlimited vacancies and mobilisations, with unlimited SMS included. Each plan includes a dedicated branded mobile number provided, a dedicated AI agent for the business, and full access to the Powered by NUCREW team to support workforce management across your business.',
   },
   {
     title: '4. Pass-through costs',
-    body: 'SMS packs, SEEK job ads and pre-employment medicals are invoiced and direct debited at exact cost price, with zero markup. SMS packs are pass-through cost pricing: 200 SMS for AUD $18.00 + GST (AUD $0.09/SMS), 500 SMS for AUD $42.50 + GST (AUD $0.085/SMS), and 1,000 SMS for AUD $80.00 + GST (AUD $0.08/SMS). Medicals use negotiated supplier rates.',
+    body: 'SEEK job ads and pre-employment medicals are invoiced and direct debited at exact cost price, with zero markup. Bronze includes 500 SMS/month and Silver includes 1,500 SMS/month. Gold includes unlimited SMS. If Bronze or Silver exceeds the monthly allowance, top-up packs and overage are billed at cost, AUD $0.08 + GST per SMS. Medicals use negotiated supplier rates.',
   },
   {
     title: '5. Cobba Pay',

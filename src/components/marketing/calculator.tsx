@@ -12,7 +12,7 @@ export function Calculator() {
   const result = useMemo(() => {
     const plan = mobes <= 15 ? "Bronze" : mobes <= 49 ? "Silver" : "Gold";
     const people = mobes <= 15 ? 1 : mobes <= 49 ? 2 : 3;
-    const price = mobes <= 15 ? 1490 : mobes <= 49 ? 2990 : 4990;
+    const price = mobes <= 15 ? 1500 : mobes <= 49 ? 3000 : 5500;
     const staff = people * salary * 1000;
     const bot = price * 12;
     return {

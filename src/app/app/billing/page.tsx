@@ -27,7 +27,7 @@ export default async function BillingPage({
       <p className="sheet-kicker">Billing</p>
       <h1 className="desk-title">Plans</h1>
       <p className="empty-state">
-        Card payments are not connected. Bronze is $1,490, Silver is $2,990 and Gold is $4,990 a month.
+        Card payments are not connected. Bronze is AUD $1,500, Silver is AUD $3,000 and Gold is AUD $5,500 a month, plus GST.
         Turning payments on uses a provider outside Australia.
       </p>
       <p>Current status: {status}{subscription.data?.plan ? ` · ${subscription.data.plan}` : ""}</p>
@@ -36,9 +36,9 @@ export default async function BillingPage({
       <ActionForm action={startCheckout} submit="Continue to checkout">
         <label htmlFor="plan">Plan</label>
         <select id="plan" name="plan" defaultValue="silver">
-          <option value="bronze">Bronze · $1,490</option>
-          <option value="silver">Silver · $2,990</option>
-          <option value="gold">Gold · $4,990</option>
+          <option value="bronze">Bronze · AUD $1,500 + GST</option>
+          <option value="silver">Silver · AUD $3,000 + GST</option>
+          <option value="gold">Gold · AUD $5,500 + GST</option>
         </select>
       </ActionForm>
     </section>

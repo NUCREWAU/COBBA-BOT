@@ -22,7 +22,7 @@ export default function PricingPage() {
   redirectMarketingWhenComingSoon();
   return (
     <LegalPage kicker="Pricing" title="About a sixth of one employee.">
-      <p>Bronze $1,490, Silver $2,990, Gold $4,990 a month. <Link href="/waitlist">Join the waitlist</Link>.</p>
+      <p>Bronze AUD $1,500, Silver AUD $3,000, Gold AUD $5,500 a month, plus GST. Bronze includes 500 SMS/month, Silver includes 1,500 SMS/month, and Gold includes unlimited SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
       <Calculator />
       <h2>What it replaces</h2>
       <table className="stack">
