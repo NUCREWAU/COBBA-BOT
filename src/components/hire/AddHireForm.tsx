@@ -1,27 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState } from 'react';
 import { addNewHire, type OnboardState } from '@/lib/hire/onboard-actions';
 import { JOBADDER_WORK_TYPES, type JobAdderWorkTypeKey } from '@/lib/hire/jobadder-fields';
 
 const WORK_TYPES = Object.keys(JOBADDER_WORK_TYPES) as JobAdderWorkTypeKey[];
 
-export function AddHireForm({ sites, demo = false }: { sites: { id: string; name: string }[]; demo?: boolean }) {
+export function AddHireForm({ sites, templates, demo = false }: { sites: { id: string; name: string }[]; templates: { id: string; name: string }[]; demo?: boolean }) {
   const [state, action, pending] = useActionState<OnboardState, FormData>(addNewHire, {});
-  const siteName = sites[0]?.name ?? 'site';
-
-  if (state.ok) {
-    return (
-      <div className="card pad banner ok added-banner" role="status">
-        <div>
-          <b style={{ color: 'var(--green)' }}>{state.name} added · Cobba has started the 27 items</b>
-          <div style={{ color: '#bdbdbd', marginTop: 3 }}>Forms are on their way by SMS and email. You'll see progress live in Mobilising.</div>
-        </div>
-        <Link href="/portal/onboard/mobilising" className="btn orange">See Mobilising →</Link>
-      </div>
-    );
-  }
 
   return (
     <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -59,17 +45,14 @@ export function AddHireForm({ sites, demo = false }: { sites: { id: string; name
         <label className="fld"><span>Roster</span><input name="roster" maxLength={80} placeholder="e.g. 2:1 FIFO" defaultValue={demo ? '2:1 FIFO' : undefined} /></label>
       </section>
       <section className="card pad form-card">
-        <div className="lab" style={{ color: 'var(--onboard)' }}>03 · What Cobba collects</div>
-        <div className="collect">
-          <div>Licences and tickets</div>
-          <div>Identity and checks</div>
-          <div>Onboarding forms</div>
-          <div>Medical</div>
-          <div>Client site forms</div>
-          <div>Mobe Pack and final steps</div>
-        </div>
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Uses your saved {siteName} checklist. Change it in Customer set-up.</p>
-        <button type="submit" className="btn primary" disabled={pending} style={{ alignSelf: 'flex-start' }}>{pending ? 'Adding…' : 'Add hire & start 27 items'}</button>
+        <div className="lab" style={{ color: 'var(--onboard)' }}>03 · Template</div>
+        <label className="fld"><span>Template</span>
+          <select name="templateId" required defaultValue={templates[0]?.id ?? ''}>
+            <option value="" disabled>Choose a template</option>
+            {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+          </select>
+        </label>
+        <button type="submit" className="btn primary" disabled={pending || templates.length === 0} style={{ alignSelf: 'flex-start' }}>{pending ? 'Deploying…' : 'Deploy'}</button>
       </section>
     </form>
   );

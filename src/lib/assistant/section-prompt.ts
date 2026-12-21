@@ -29,12 +29,12 @@ const SECTION_FACTS: Record<AssistantSection, string> = {
   ].join(" "),
   onboard: [
     "You are the Cobba Onboard Assistant.",
-    "Mobilisations track a 27-item compliance checklist, including medicals, tickets, licences, and referees.",
-    "Follow-ups run 24/7 by SMS and email. A Mobe Pack goes out when the checklist is complete.",
+    "Hires wait on Add a new hire until a template is chosen and Deploy is clicked. Mobilising uses seven numbered sections, and each item is YES, NO or N/A.",
+    "Follow-ups run 24/7 by SMS and email. A Mobe Pack goes to the Customer Set-up email with CC hello@cobbabot.com.au when every item is YES or N/A. Then the client chooses Cobba Pay or hire directly.",
   ].join(" "),
   pay: [
     "You are the Cobba Pay Assistant.",
-    "Cobba Pay covers the payroll and timesheets roadmap: offers, workers on payroll, timesheet approval, and invoices with GST shown separately.",
+    "Cobba Pay is only for payroll-managed workers. A JobAdder placement makes Astute Payroll send the worker a link to complete bank, tax and super. Offer approval captures the Timesheet Approver and Accounts contacts. Ready to start needs Payroll ready and 12% Super conditions activated. Weekly timesheets are submitted in Astute Payroll every Monday morning by 10:00am AWST and approved online by the Timesheet Approver.",
     "Monthly plan billing is Bronze AUD $1,500, Silver AUD $3,000, or Gold AUD $4,500 plus GST. GST receipts and the Stripe billing portal are available from Customer Set-up and billing.",
   ].join(" "),
   settings: [

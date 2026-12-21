@@ -27,11 +27,9 @@ export const PRODUCTS: Product[] = [
     key: 'onboard', name: 'Onboard', colour: BRAND.onboard, logo: '/brand/cobba-onboard.png',
     items: [
       { href: '/portal/onboard', label: 'Overview' },
+      { href: '/portal/onboard/templates', label: 'Create a new template' },
       { href: '/portal/onboard/add', label: 'Add a new hire' },
       { href: '/portal/onboard/mobilising', label: 'Mobilising' },
-      { href: '/portal/onboard/documents', label: 'Documents and checks' },
-      { href: '/portal/onboard/medicals', label: 'Medicals' },
-      { href: '/portal/onboard/mobe-packs', label: 'Mobe packs' },
     ],
   },
   {
@@ -63,11 +61,9 @@ export const FLOWS: Record<ProductKey, { steps: FlowStep[]; next?: { label: stri
   },
   onboard: {
     steps: [
-      { label: 'Added or hired', href: '/portal/onboard' },
+      { label: 'Added or hired', href: '/portal/onboard/add' },
       { label: 'Mobilising', href: '/portal/onboard/mobilising' },
-      { label: 'Documents and checks', href: '/portal/onboard/documents' },
-      { label: 'Medicals', href: '/portal/onboard/medicals' },
-      { label: 'Mobe pack', href: '/portal/onboard/mobe-packs' },
+      { label: 'Mobe pack', href: '/portal/onboard/mobilising' },
     ],
     next: { label: 'Cobba Pay', href: '/portal/pay', colour: BRAND.pay },
   },

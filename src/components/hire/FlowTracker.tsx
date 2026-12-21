@@ -12,7 +12,8 @@ export function FlowTracker() {
   if (!p) return null;
   const flow = FLOWS[p.key];
   const at = path === '/portal/hire' ? 4
-    : path === '/portal/onboard' || path === '/portal/onboard/add' || path === '/portal/onboard/new' ? 0
+    : path.startsWith('/portal/onboard/mobilising') ? 1
+    : path.startsWith('/portal/onboard') ? 0
     : flow.steps.findIndex((s) => s.href === path);
   return (
     <div className="flow" aria-label={`Cobba ${p.name} steps`}>

@@ -67,17 +67,17 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Cobba Onboard",
     pill: "Ask Cobba Onboard",
     greeting:
-      "I can help with candidate mobilisations, the 27-item compliance checklist, medicals, tickets, referees, 24/7 SMS and email follow-ups, and Mobe Packs.",
+      "I can help with templates, adding a hire, the Mobilising checklist, and when a Mobe Pack is sent by email with CC to hello@cobbabot.com.au.",
     chips: [
       "Who needs me today?",
-      "What is on the 27-item checklist?",
-      "How are medicals, tickets and referees chased?",
+      "How do I deploy a hire?",
+      "What is on a mobilisation template?",
       "When is a Mobe Pack sent?",
     ],
     actions: [
+      { label: "Create a new template", href: "/portal/onboard/templates", kind: "link" },
       { label: "Add a new hire", href: "/portal/onboard/add", kind: "link" },
       { label: "Mobilising", href: "/portal/onboard/mobilising", kind: "link" },
-      { label: "Mobe packs", href: "/portal/onboard/mobe-packs", kind: "link" },
     ],
     subjectTag: "[Cobba Onboard]",
   },
@@ -87,12 +87,12 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     badge: "Cobba Pay",
     pill: "Ask Cobba Pay",
     greeting:
-      "I can explain the payroll and timesheets roadmap, monthly plan billing, GST receipts, and the Stripe billing portal.",
+      "I can explain offers, Timesheet Approver and Accounts details, the payroll checklist, and Astute Payroll timesheets. Direct hires stay out of Cobba Pay.",
     chips: [
-      "What is on the Cobba Pay roadmap?",
-      "How does monthly plan billing work?",
-      "Where are GST receipts?",
-      "How do I open the Stripe billing portal?",
+      "Who enters Cobba Pay?",
+      "What do I capture when I approve an offer?",
+      "Where are timesheets approved?",
+      "What is on the payroll checklist?",
     ],
     actions: [
       { label: "Open billing portal", kind: "billing" },

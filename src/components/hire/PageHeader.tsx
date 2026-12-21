@@ -4,8 +4,11 @@ import type { ProductKey } from '@/lib/hire/nav';
 import { PRODUCTS } from '@/lib/hire/nav';
 import { FlowTracker } from './FlowTracker';
 
-export function PageHeader(props: { product?: ProductKey; kicker?: string; title: string; sub?: string; action?: { label: string; href: string } }) {
+type HeaderAction = { label: string; href: string };
+
+export function PageHeader(props: { product?: ProductKey; kicker?: string; title: string; sub?: string; action?: HeaderAction; actions?: HeaderAction[] }) {
   const p = props.product ? PRODUCTS.find((x) => x.key === props.product) : undefined;
+  const actions = props.actions ?? (props.action ? [props.action] : []);
   return (
     <>
       <header className="ph">
@@ -17,7 +20,11 @@ export function PageHeader(props: { product?: ProductKey; kicker?: string; title
             {props.sub && <p>{props.sub}</p>}
           </div>
         </div>
-        {props.action && <Link href={props.action.href} className="btn primary">{props.action.label}</Link>}
+        {actions.length > 0 && (
+          <div className="ph-actions">
+            {actions.map((action) => <Link key={action.href + action.label} href={action.href} className="btn primary">{action.label}</Link>)}
+          </div>
+        )}
       </header>
       {p && <FlowTracker />}
     </>

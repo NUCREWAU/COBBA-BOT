@@ -3,37 +3,46 @@ import { getSites } from '@/lib/hire/data';
 import { PageHeader } from '@/components/hire/PageHeader';
 import { AddHireForm } from '@/components/hire/AddHireForm';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
+import { candidateName, fmtDate } from '@/lib/hire/format';
+import { deployHire } from '@/lib/hire/onboard-actions';
+import { ONBOARD_ACTIONS } from '@/lib/hire/onboard-view';
+import { loadOnboard, startCountdown } from '@/lib/hire/portal-state';
 
 export const metadata = { title: 'Add a new hire' };
 
-export default async function AddNewHirePage() {
+export default async function AddNewHirePage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const me = await requireMember();
-  const sites = await getSites(me.customerId);
-  const demo = hireDemoEnabled();
-  const first = demo ? 'Alex' : 'them';
+  const { c } = await searchParams;
+  const [sites, loaded] = await Promise.all([getSites(me.customerId), loadOnboard(me.customerId)]);
+  const queue = [...loaded.queue].sort((a, b) => Number(b.id === c) - Number(a.id === c));
+
   return (
     <>
-      <PageHeader product="onboard" title="Add a new hire" sub="Hired someone outside Cobba Hire? Add them here and Cobba starts the 27 items." />
-      <div className="cols">
-        <div className="c2" style={{ flexBasis: 560 }}>
-          <AddHireForm sites={sites} demo={demo} />
-        </div>
-        <aside className="c1" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <section className="card pad">
-            <div className="lab" style={{ color: 'var(--onboard)' }}>What happens next</div>
-            <ol style={{ margin: '14px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13.5, lineHeight: 1.45 }}>
-              <li>Cobba texts and emails {first} a link to the forms</li>
-              <li>Checks, licences and references are verified</li>
-              <li>Medicals and inductions are booked</li>
-              <li>At 27 of 27 the Mobe Pack goes out</li>
-              <li>You choose who employs them: Cobba Pay or direct</li>
-            </ol>
-          </section>
-          <section className="card pad">
-            <div className="lab">Hired through Cobba Hire?</div>
-            <p style={{ margin: '12px 0 0', fontSize: 13.5, color: 'var(--soft)', lineHeight: 1.45 }}>No need to add them. They arrive here by themselves with 10 of 27 already done.</p>
-          </section>
-        </aside>
+      <PageHeader product="onboard" title="Add a new hire" sub="Deploy a Cobba Hire candidate, or add someone yourself and choose a template." actions={[...ONBOARD_ACTIONS]} />
+      <section className="card">
+        <div className="card-h">Ready to deploy from Cobba Hire<small>{queue.length}</small></div>
+        {queue.length === 0 && <div className="pad" style={{ color: 'var(--muted)' }}>No Cobba Hire candidates are waiting. When you click Add to Onboard, they appear here.</div>}
+        {queue.map((person) => (
+          <form key={person.id} action={deployHire} className="deploy-row">
+            <input type="hidden" name="personId" value={person.id} />
+            <div className="grow">
+              <b>{candidateName(person.candidate)}</b>
+              <small>{person.role} · {person.site}{person.start_date ? ` · ${fmtDate(person.start_date, me.timezone)}` : ''} · {startCountdown(person.start_date, me.timezone)}</small>
+              <span className="pill blue">From Cobba Hire</span>
+            </div>
+            <label className="fld">
+              <span>Template</span>
+              <select name="templateId" required defaultValue={loaded.templates[0]?.id ?? ''}>
+                {loaded.templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+              </select>
+            </label>
+            <button type="submit" className="btn primary">Deploy</button>
+          </form>
+        ))}
+      </section>
+      <div>
+        <div className="lab" style={{ color: 'var(--onboard)', marginBottom: 10 }}>Add a new hire manually</div>
+        <AddHireForm sites={sites} templates={loaded.templates.map((template) => ({ id: template.id, name: template.name }))} demo={hireDemoEnabled()} />
       </div>
     </>
   );

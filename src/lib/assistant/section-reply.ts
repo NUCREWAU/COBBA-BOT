@@ -41,18 +41,21 @@ function fallbackReply(section: AssistantSection, question: string) {
   }
   if (section === "onboard") {
     if (q.includes("mobe") || q.includes("pack")) {
-      return "A Mobe Pack goes out when the 27-item checklist is complete. It covers travel, site contacts, PPE and first-day details, then the worker can move toward Cobba Pay.";
+      return "A Mobe Pack goes out when every checklist item is YES or N/A. It is emailed to the Customer Set-up email with CC: hello@cobbabot.com.au. Then you choose Cobba Pay or hire directly.";
     }
-    if (q.includes("medical") || q.includes("ticket") || q.includes("referee") || q.includes("checklist") || q.includes("27")) {
-      return "Each mobilisation tracks 27 compliance items, including medicals, tickets, licences and referees. Cobba Bot chases missing items 24/7 by SMS and email.";
+    if (q.includes("template") || q.includes("deploy") || q.includes("checklist") || q.includes("medical") || q.includes("ticket")) {
+      return "Pick a template on Add a new hire and deploy. Mobilising then shows the seven numbered sections, and each item is YES, NO or N/A. Cobba Bot follows up by SMS and email.";
     }
-    return "Cobba Onboard tracks every mobilisation against the 27-item checklist. Ask who needs you, what is still missing, or when a Mobe Pack is ready.";
+    return "Cobba Onboard starts on Add a new hire, then Mobilising. Ask who needs you, what is still NO, or when a Mobe Pack is ready.";
   }
   if (section === "pay") {
     if (q.includes("receipt") || q.includes("gst") || q.includes("stripe") || q.includes("billing") || q.includes("plan")) {
       return "Monthly plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $4,500, plus GST. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or review invoices.";
     }
-    return "Cobba Pay is the payroll and timesheets roadmap: offers, workers on payroll, timesheet approval, and invoices with GST shown separately. Ask about billing, receipts, or the Stripe portal.";
+    if (q.includes("timesheet") || q.includes("astute") || q.includes("approv")) {
+      return "Timesheets are submitted online in Astute Payroll every Monday morning by 10:00am AWST and approved by the designated Timesheet Approver. Direct hires do not enter Cobba Pay.";
+    }
+    return "A JobAdder placement sends the Astute Payroll link for bank, tax and super. Ready to start needs Payroll ready and 12% Super activated. Approve an offer with the Timesheet Approver and Accounts contacts.";
   }
   if (q.includes("leave") || q.includes("cancel")) {
     return "Leave COBBA BOT cancels at the end of the billing period you have already paid for. You keep access until that end date, and there are no further monthly charges after it.";

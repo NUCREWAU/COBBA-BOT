@@ -35,7 +35,7 @@ export default async function Hired() {
             <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#bdbdbd' }}><span>Onboarding</span><span>{top.items_done} of {top.items_total}</span></div>
               <div className="progress"><div style={{ width: `${Math.round((top.items_done / top.items_total) * 100)}%` }} /></div></div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
-              <Link href="/portal/onboard/mobilising" className="btn ghost">Open in Cobba Onboard</Link>
+              <Link href="/portal/onboard/add" className="btn ghost">Open in Cobba Onboard</Link>
               <AddToOnboardButton vacancyCandidateId={top.id} />
             </div>
           </section>

@@ -95,7 +95,8 @@
 
 /* ---------- Building blocks ---------- */
 .hire-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
-.hire-app .card-h { padding: 16px 20px; border-bottom: 1px solid #1a1a1a; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; gap: 10px; }
+.hire-app .card-h { padding: 16px 20px; border-bottom: 1px solid #1a1a1a; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.hire-app .card-h > div { min-width: 0; flex: 1 1 180px; }
 .hire-app .card-h small { font-weight: 400; font-size: 12.5px; color: var(--dim); }
 .hire-app .pad { padding: 18px 20px; }
 .hire-app .lab { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
@@ -116,6 +117,7 @@
 .hire-app .pill.orange { background: #f26b1d22; color: var(--orange); }
 .hire-app .pill.green { background: #43d9a322; color: var(--green); }
 .hire-app .pill.grey { background: #ffffff10; color: #bdbdbd; }
+.hire-app .pill.red { background: #ff5a5a22; color: #ff7a7a; }
 .hire-app .btn { border: 0; border-radius: 999px; padding: 11px 18px; min-height: 0; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: none; width: auto; margin-top: 0; }
 .hire-app .btn.primary { background: var(--accent); color: #050505; }
 .hire-app .btn.orange { background: var(--orange); color: #050505; }
@@ -236,6 +238,56 @@
 .hire-app .collect div { display: flex; gap: 8px; font-size: 13.5px; color: var(--soft); }
 .hire-app .collect div::before { content: '✓'; color: var(--orange); }
 .hire-app .added-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hire-app .ph-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.hire-app .deploy-row { display: flex; align-items: end; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+.hire-app .deploy-row .grow { flex: 1 1 240px; }
+.hire-app .deploy-row small { display: block; color: var(--dim); margin: 3px 0 8px; }
+.hire-app .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.hire-app .starter-pick { display: flex; gap: 10px; align-items: flex-start; }
+.hire-app .starter-pick .av { width: 34px; height: 34px; border-radius: 50%; background: #1c1c1e; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none; }
+.hire-app .starter-pick small { display: block; color: var(--dim); margin-top: 2px; }
+.hire-app .starter-pick .pill { margin: 6px 6px 0 0; }
+.hire-app .checklist { max-height: calc(100vh - 180px); overflow: auto; }
+.hire-app .sec-h { margin: 0; padding: 12px 20px; color: var(--orange); font-size: 13px; letter-spacing: .08em; background: #161210; border-top: 1px solid #2a211c; }
+.hire-app .check-row { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+.hire-app .check-row .grow, .hire-app .provider-row .grow { flex: 1 1 220px; }
+.hire-app .check-row small { display: block; color: var(--dim); margin-top: 2px; }
+.hire-app .yna { display: flex; gap: 6px; }
+.hire-app .yna button { border: 1px solid #2e2e2e; background: transparent; color: #d4d4d4; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.hire-app .yna button.on.yes { background: #43d9a322; color: #43d9a3; border-color: #43d9a3; }
+.hire-app .yna button.on.no { background: #ff5a5a22; color: #ff7a7a; border-color: #ff7a7a; }
+.hire-app .yna button.on.na { background: #ffffff14; color: #fff; border-color: #666; }
+.hire-app .meta-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.hire-app .meta-tags span { border: 1px solid #2a2a2a; border-radius: 999px; padding: 4px 9px; font-size: 12px; color: #cfcfcf; }
+.hire-app .mobe-ready p { margin: 8px 0 0; color: var(--soft); line-height: 1.45; }
+.hire-app .choice { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.hire-app .tpl-section h2 { margin: 0 0 8px; color: var(--orange); font-size: 14px; letter-spacing: .06em; }
+.hire-app .tpl-section { display: flex; flex-direction: column; gap: 8px; }
+.hire-app.pay-surface { background: #0B0B0C; --bg: #0B0B0C; --panel: #111113; --card: #111113; --field: #0B0B0C; --pay: #43D9A3; }
+.hire-app.pay-surface .side, .hire-app.pay-surface .card { background: #111113; }
+.hire-app.pay-surface .progress div { background: #43D9A3; }
+.hire-app .provider-list, .hire-app .provider-quick { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.hire-app .provider-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+.hire-app .provider-row:last-child { border-bottom: 0; }
+.hire-app .provider-row small { display: block; color: var(--dim); margin-top: 2px; }
+.hire-app .provider-links { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.hire-app .provider-links a { color: var(--accent); font-size: 13px; }
+.hire-app .provider-quick p { margin: 0; color: var(--soft); font-size: 14px; }
+.hire-app .booking-confirm { color: var(--green) !important; }
+.hire-app .astute-gate { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line-soft); }
+.hire-app .astute-gate .check-row { padding-left: 0; padding-right: 0; }
+.hire-app .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.62); z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.hire-app .modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: #111113; border: 1px solid #2a2a2a; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.hire-app .modal h2 { margin: 0; font-family: var(--font-sg); font-size: 22px; }
+.hire-app .modal p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.hire-app .provider-pick { display: flex; flex-direction: column; gap: 8px; }
+.hire-app .provider-choice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #2a2a2a; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.hire-app .provider-choice.on { border-color: var(--orange); }
+.hire-app .provider-choice b { display: block; }
+.hire-app .provider-choice a { display: block; color: var(--accent); font-size: 12.5px; margin-top: 2px; }
+@media (min-width: 901px) {
+  .hire-app .modal-back { align-items: center; }
+}
 
 /* Footer */
 .hire-app .foot { margin-top: auto; border-top: 1px solid #1c1c1c; padding-top: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; color: var(--dim); }
@@ -256,6 +308,19 @@
   .hire-app .days, .hire-app .times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hire-app .pipe .who { width: 100%; }
   .hire-app .source-grid, .hire-app .master, .hire-app .mobe-grid, .hire-app .collect { grid-template-columns: 1fr; }
+  .hire-app .checklist { max-height: none; }
+  .hire-app .ph-actions { width: 100%; }
+  .hire-app .main { padding-bottom: 96px; }
+  .hire-app .deploy-row { flex-direction: column; align-items: stretch; }
+  .hire-app .deploy-row .grow, .hire-app .deploy-row .fld, .hire-app .deploy-row .btn { width: 100%; flex-basis: auto; }
+  .hire-app .check-row, .hire-app .provider-row { flex-direction: column; align-items: stretch; }
+  .hire-app .check-row .grow, .hire-app .provider-row .grow { flex-basis: auto; width: 100%; }
+  .hire-app .check-row > .btn, .hire-app .check-row form, .hire-app .check-row form .btn, .hire-app .provider-row form, .hire-app .provider-row .btn { width: 100%; }
+  .hire-app .check-row .yna { width: 100%; }
+  .hire-app .check-row .yna button { flex: 1; }
+  .hire-app .card-h { flex-direction: column; align-items: stretch; }
+  .hire-app .card-h > div { flex: 0 0 auto; }
+  .hire-app .card-h .pill { align-self: flex-start; }
   .hire-app .group-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
   .hire-app .group-row .progress, .hire-app .group-row .group-count { grid-column: 2 / -1; }
 }

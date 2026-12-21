@@ -1,7 +1,12 @@
 import type { OnboardPerson } from './data';
 import { candidateName, fmtDate } from './format';
 
-export const ONBOARD_ADD = { label: '+ Add a new hire', href: '/portal/onboard/add' } as const;
+export const ONBOARD_ACTIONS = [
+  { label: '+ Set up a new template', href: '/portal/onboard/templates' },
+  { label: '+ Add a new hire', href: '/portal/onboard/add' },
+] as const;
+
+export const ONBOARD_ADD = ONBOARD_ACTIONS[1];
 
 export const ONBOARD_GROUPS = [
   { title: 'Licences and tickets', total: 4, sub: 'White card, trade tickets and site tickets' },

@@ -80,12 +80,17 @@ export async function cancelInterviewEvent(eventId: string, comment: string) {
   });
 }
 
-/** Sends an email from hello@cobbabot.com.au. */
-export async function sendEmail(to: Person, subject: string, html: string) {
+/** Sends an email from hello@cobbabot.com.au. Optional cc is copied on the same message. */
+export async function sendEmail(to: Person, subject: string, html: string, cc: Person[] = []) {
   await graph(`/users/${encodeURIComponent(process.env.MS_ORGANISER!)}/sendMail`, {
     method: 'POST',
     body: JSON.stringify({
-      message: { subject, body: { contentType: 'HTML', content: html }, toRecipients: [{ emailAddress: { address: to.email, name: to.name } }] },
+      message: {
+        subject,
+        body: { contentType: 'HTML', content: html },
+        toRecipients: [{ emailAddress: { address: to.email, name: to.name } }],
+        ccRecipients: cc.map((person) => ({ emailAddress: { address: person.email, name: person.name } })),
+      },
       saveToSentItems: true,
     }),
   });

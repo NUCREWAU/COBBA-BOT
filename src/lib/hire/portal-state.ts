@@ -1,0 +1,325 @@
+import 'server-only';
+import { cookies } from 'next/headers';
+import { getCustomer, getOnboardPeople, type OnboardPerson } from './data';
+import { DEMO_CUSTOMER } from './demo';
+import { hireDemoEnabled } from './demo-flag';
+import { defaultMedicalConnections, type MedicalConnections } from './medical-providers';
+import { defaultTemplates, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
+
+export const PORTAL_STATE_COOKIE = 'cobba_portal_state';
+
+export type MedicalBooking = {
+  status: 'requested' | 'confirmed';
+  providerId: string;
+  providerName: string;
+  preferredDate: string | null;
+  locationNotes: string | null;
+  testType: string | null;
+  appointmentAt: string | null;
+  clinicLocation: string | null;
+  bookingReference: string | null;
+  requestedAt: string;
+  confirmedAt: string | null;
+};
+
+export type WorkerRecord = {
+  deployed: boolean;
+  templateId: string | null;
+  answers: Record<string, Answer>;
+  notes: Record<string, string>;
+  employment: 'pay' | 'direct' | null;
+  mobeSentAt: string | null;
+  mobeTo: string | null;
+  mobeCc: string | null;
+  consultant: string;
+  client: string;
+  medicalBooking: MedicalBooking | null;
+};
+
+export type PayOffer = {
+  id: string;
+  workerId: string | null;
+  name: string;
+  role: string;
+  site: string;
+  startDate: string;
+  rate: string;
+  roster: string;
+  status: 'awaiting' | 'approved';
+  timesheetApprover?: { name: string; email: string; mobile: string };
+  accounts?: { name: string; email: string; notes: string };
+};
+
+export type PayChecklistKey = 'jobadder' | 'letter' | 'contract' | 'whs' | 'atd' | 'astute';
+
+export type PayWorker = {
+  id: string;
+  name: string;
+  role: string;
+  site: string;
+  startDate: string | null;
+  checklist: Record<PayChecklistKey, boolean>;
+  payrollReady: boolean;
+  super12Active: boolean;
+};
+
+export type PortalState = {
+  templates: OnboardTemplate[];
+  workers: Record<string, WorkerRecord>;
+  offers: PayOffer[];
+  payWorkers: PayWorker[];
+  medicalProviders: MedicalConnections;
+};
+
+export type Starter = OnboardPerson & WorkerRecord & {
+  templateName: string | null;
+  red: number;
+  compliant: number;
+  ready: boolean;
+};
+
+const RILEY = '00000000-0000-0000-0000-0000000000ea';
+const TAYLOR = '00000000-0000-0000-0000-0000000000eb';
+const PRIYA = '00000000-0000-0000-0000-0000000000ec';
+const NATHAN = '00000000-0000-0000-0000-0000000000ed';
+
+function blankWorker(partial: Partial<WorkerRecord> = {}): WorkerRecord {
+  return {
+    deployed: false,
+    templateId: null,
+    answers: {},
+    notes: {},
+    employment: null,
+    mobeSentAt: null,
+    mobeTo: null,
+    mobeCc: null,
+    consultant: 'Sam Lee',
+    client: 'Client A',
+    medicalBooking: null,
+    ...partial,
+  };
+}
+
+function fillAnswers(template: OnboardTemplate, yesCount: number, notes: Record<string, string> = {}) {
+  const answers: Record<string, Answer> = {};
+  templateItems(template).forEach((item, index) => {
+    answers[item.id] = index < yesCount ? 'yes' : 'no';
+  });
+  return { answers, notes };
+}
+
+function demoState(): PortalState {
+  const templates = defaultTemplates();
+  const standard = templates[0];
+  const taylor = fillAnswers(standard, 16, {
+    s2i1: 'Confirmed · Sonic HealthPlus',
+    s4i1: 'Expires 11/2028',
+    s5i3: 'Issued 02/12/2026',
+  });
+  const priya = fillAnswers(standard, 9, { s1i1: 'Returned 19/12/2026', s2i1: 'Booking requested · Knight Health' });
+  priya.answers.s2i1 = 'no';
+  const nathan = fillAnswers(standard, templateItems(standard).length, {
+    s4i1: 'Expires 03/2029',
+    s4i2: 'Checked 18/12/2026',
+    s5i3: 'Issued 08/12/2026',
+    s6i1: 'Sent 21/12/2026',
+  });
+  Object.keys(nathan.answers).forEach((id) => { nathan.answers[id] = 'yes'; });
+  return {
+    templates,
+    workers: {
+      [RILEY]: blankWorker({ deployed: false, consultant: 'Sam Lee' }),
+      [TAYLOR]: blankWorker({
+        deployed: true,
+        templateId: standard.id,
+        ...taylor,
+        medicalBooking: {
+          status: 'confirmed',
+          providerId: 'sonic-healthplus',
+          providerName: 'Sonic HealthPlus',
+          preferredDate: '06/01/2027',
+          locationNotes: 'Perth clinic',
+          testType: 'Pre-employment medical',
+          appointmentAt: '2027-01-06T01:30:00.000Z',
+          clinicLocation: 'Sonic HealthPlus Perth, 190 St Georges Terrace, Perth WA 6000',
+          bookingReference: 'SHP-18422',
+          requestedAt: '2026-12-20T02:00:00.000Z',
+          confirmedAt: '2026-12-20T04:10:00.000Z',
+        },
+      }),
+      [PRIYA]: blankWorker({
+        deployed: true,
+        templateId: standard.id,
+        ...priya,
+        consultant: 'Alex Chen',
+        medicalBooking: {
+          status: 'requested',
+          providerId: 'knight-health',
+          providerName: 'Knight Health',
+          preferredDate: '08/01/2027',
+          locationNotes: 'Perth',
+          testType: 'Medical and Lab DAS',
+          appointmentAt: null,
+          clinicLocation: null,
+          bookingReference: null,
+          requestedAt: '2026-12-21T03:10:00.000Z',
+          confirmedAt: null,
+        },
+      }),
+      [NATHAN]: blankWorker({
+        deployed: true,
+        templateId: standard.id,
+        ...nathan,
+        mobeSentAt: '2026-12-21T05:55:00.000Z',
+        mobeTo: DEMO_CUSTOMER.billing_email,
+        mobeCc: 'hello@cobbabot.com.au',
+      }),
+    },
+    offers: [
+      {
+        id: 'offer-jordan',
+        workerId: null,
+        name: 'Jordan M.',
+        role: 'Electrician',
+        site: 'Site B',
+        startDate: '2027-01-18',
+        rate: 'AUD $62.00 / hour',
+        roster: '2:1 FIFO',
+        status: 'awaiting',
+      },
+    ],
+    payWorkers: [
+      {
+        id: 'pay-casey',
+        name: 'Casey L.',
+        role: 'Boilermaker',
+        site: 'Site A',
+        startDate: '2027-01-08',
+        checklist: { jobadder: true, letter: true, contract: true, whs: false, atd: false, astute: false },
+        payrollReady: false,
+        super12Active: false,
+      },
+      {
+        id: 'pay-morgan',
+        name: 'Morgan P.',
+        role: 'Site Supervisor',
+        site: 'Site A',
+        startDate: '2027-01-05',
+        checklist: { jobadder: true, letter: true, contract: true, whs: true, atd: true, astute: true },
+        payrollReady: true,
+        super12Active: true,
+      },
+    ],
+    medicalProviders: defaultMedicalConnections(true),
+  };
+}
+
+function emptyState(): PortalState {
+  return { templates: defaultTemplates(), workers: {}, offers: [], payWorkers: [], medicalProviders: defaultMedicalConnections(false) };
+}
+
+export async function readPortalState(): Promise<PortalState> {
+  const raw = (await cookies()).get(PORTAL_STATE_COOKIE)?.value;
+  const base = hireDemoEnabled() ? demoState() : emptyState();
+  if (!raw) return { ...base, payWorkers: base.payWorkers.map(normalisePayWorker) };
+  try {
+    const saved = JSON.parse(raw) as Partial<PortalState>;
+    return {
+      templates: saved.templates?.length ? saved.templates : base.templates,
+      workers: { ...base.workers, ...(saved.workers ?? {}) },
+      offers: saved.offers ?? base.offers,
+      payWorkers: (saved.payWorkers ?? base.payWorkers).map(normalisePayWorker),
+      medicalProviders: { ...base.medicalProviders, ...(saved.medicalProviders ?? {}) },
+    };
+  } catch {
+    return base;
+  }
+}
+
+export async function writePortalState(state: PortalState) {
+  (await cookies()).set(PORTAL_STATE_COOKIE, JSON.stringify(state), { path: '/', sameSite: 'lax', httpOnly: true });
+}
+
+export function scoreWorker(person: OnboardPerson, record: WorkerRecord, templates: OnboardTemplate[]): Starter {
+  const template = templates.find((row) => row.id === record.templateId) ?? templates[0];
+  const items = template ? templateItems(template) : [];
+  const clear = items.filter((item) => record.answers[item.id] === 'yes' || record.answers[item.id] === 'na').length;
+  const red = items.length - clear;
+  const compliant = items.length ? Math.round((clear / items.length) * 100) : 0;
+  return {
+    ...person,
+    ...record,
+    templateName: record.templateId ? (templates.find((row) => row.id === record.templateId)?.name ?? null) : null,
+    red,
+    compliant,
+    ready: record.deployed && items.length > 0 && red === 0,
+  };
+}
+
+export async function loadOnboard(customerId: string) {
+  const { readStoredBookings } = await import('./medical-booking-store');
+  const { applyBookingRecord } = await import('./medical-booking');
+  const [people, state, customer, stored] = await Promise.all([getOnboardPeople(customerId), readPortalState(), getCustomer(customerId), readStoredBookings()]);
+  const client = customer?.name ?? 'Client';
+  const consultant = customer?.hiring_manager_name || 'Consultant';
+  const starters = people.map((person) => {
+    const record = state.workers[person.id] ?? blankWorker({
+      deployed: person.source === 'standalone',
+      client,
+      consultant,
+    });
+    const booking = stored[person.id] ?? record.medicalBooking;
+    if (booking) applyBookingRecord(record, booking, state.templates);
+    return scoreWorker(person, { ...record, client: record.client || client, consultant: record.consultant || consultant }, state.templates);
+  });
+  return {
+    state,
+    customer,
+    queue: starters.filter((person) => !person.deployed),
+    mobilising: starters.filter((person) => person.deployed).sort((a, b) => String(a.start_date ?? '9999').localeCompare(String(b.start_date ?? '9999'))),
+    templates: state.templates,
+  };
+}
+
+export function startCountdown(start: string | null, tz = 'Australia/Perth') {
+  if (!start) return 'Start date to be confirmed';
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const days = Math.round((Date.parse(`${start}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  if (days === 0) return 'Starts today';
+  if (days === 1) return 'Starts tomorrow';
+  if (days < 0) return `Started ${Math.abs(days)} days ago`;
+  return `Starts in ${days} days`;
+}
+
+export const PAY_STEPS: { key: PayChecklistKey; label: string }[] = [
+  { key: 'jobadder', label: 'JobAdder placement' },
+  { key: 'letter', label: 'Letter of offer' },
+  { key: 'contract', label: 'Employment contract' },
+  { key: 'whs', label: 'WHS induction' },
+  { key: 'atd', label: 'Authority to deduct form' },
+  { key: 'astute', label: 'Astute Payroll link' },
+];
+
+export const ASTUTE_PAYROLL_FALLBACK = 'https://nucrew.astutepayroll.com/nucrew/auth/login/';
+
+/** NUCREW Astute Payroll portal. NEXT_PUBLIC_ASTUTE_PAYROLL_URL overrides the default when set. */
+export function astutePayrollUrl() {
+  const configured = process.env.NEXT_PUBLIC_ASTUTE_PAYROLL_URL?.trim();
+  return configured || ASTUTE_PAYROLL_FALLBACK;
+}
+
+export function normalisePayWorker(worker: PayWorker): PayWorker {
+  const payrollReady = Boolean(worker.payrollReady);
+  const super12Active = Boolean(worker.super12Active);
+  return {
+    ...worker,
+    payrollReady,
+    super12Active,
+    checklist: { ...worker.checklist, astute: payrollReady && super12Active },
+  };
+}
+
+export function payWorkerReady(worker: PayWorker) {
+  const prior = PAY_STEPS.filter((step) => step.key !== 'astute').every((step) => worker.checklist[step.key]);
+  return prior && worker.payrollReady && worker.super12Active;
+}
