@@ -16,8 +16,8 @@ import {
 export { JOBADDER_IDS };
 
 /**
- * JobAdder (NUCREW's account). Cobba creates the job when the client lodges, and keeps the job ID for every later step.
- * Field IDs come from src/lib/hire/jobadder-fields.ts, inspected on au6.jobadder.com on 21/12/2026.
+ * NUCREW recruitment account. Cobba creates the job when the client lodges, and keeps the job ID for every later step.
+ * Field IDs come from src/lib/hire/jobadder-fields.ts.
  */
 let cached: { token: string; exp: number } | null = null;
 
@@ -34,7 +34,7 @@ async function token() {
     }),
     cache: 'no-store',
   });
-  if (!res.ok) throw new Error(`JobAdder sign-in failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Job sign-in failed: ${res.status}`);
   const j = (await res.json()) as { access_token: string; expires_in: number };
   cached = { token: j.access_token, exp: Date.now() + j.expires_in * 1000 };
   return j.access_token;
@@ -58,7 +58,7 @@ export type LodgedVacancy = {
   duties?: string | null;
   mustHaves: string[];
   adOption: 'brand' | 'behalf' | 'none';
-  companyId?: number | null;                       // the client's company in JobAdder
+  companyId?: number | null;                       // the client's company on the recruitment account
   contactId?: number | null;
 };
 
@@ -69,7 +69,7 @@ function description(v: LodgedVacancy) {
     `PAY AND HOURS\n${v.payText}${v.hoursText ? `, ${v.hoursText}` : ''}${v.roster ? `, roster ${v.roster}` : ''}`,
     v.workplace ? `WORKPLACE\n${v.workplace}` : '',
     v.remote ? `REMOTE WORK\n${Object.entries(v.remote).map(([k, x]) => `${k}: ${x}`).join('\n')}` : '',
-    `ADVERTISING\n${{ brand: 'SEEK ad, client brand', behalf: 'SEEK ad, on behalf', none: 'None, talent search only' }[v.adOption]}`,
+    `ADVERTISING\n${{ brand: 'SEEK ad, client brand', behalf: 'SEEK ad, on behalf', none: 'Talent Search · 100k+ Database & Networks' }[v.adOption]}`,
   ];
   return lines.filter(Boolean).join('\n\n');
 }
@@ -122,7 +122,7 @@ export async function createJob(v: LodgedVacancy): Promise<string> {
     }),
     cache: 'no-store',
   });
-  if (!res.ok) throw new Error(`JobAdder job create failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`Job create failed: ${res.status} ${await res.text()}`);
   const j = (await res.json()) as { jobId: number };
   return String(j.jobId);
 }

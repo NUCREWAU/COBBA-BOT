@@ -8,6 +8,20 @@ export const PO_FREQUENCIES = ['Weekly', 'Fortnightly', 'Monthly', 'Hours-based'
 export type PoFrequency = (typeof PO_FREQUENCIES)[number];
 
 export const SUPER_RATE = 0.12;
+export const GST_RATE = 0.1;
+
+export type HourlyBreakdown = {
+  base: number;
+  superannuation: number;
+  payrollTax: number;
+  workersComp: number;
+  markup: number;
+  exGst: number;
+  gst: number;
+  incGst: number;
+  payrollTaxRate: number;
+  workersCompRate: number;
+};
 
 export type StateOnCosts = {
   state: AuState;
@@ -106,7 +120,7 @@ export type AwardLoadings = {
   publicHoliday: number;
 };
 
-/** Indicative award loadings used for the quote estimate. The selected award sets the penalty multipliers. */
+/** Indicative award loadings used for the quote estimate. A matched award sets the penalty multipliers. */
 export const MODERN_AWARDS: AwardLoadings[] = [
   { id: 'mining-2020', label: 'Mining Industry Award 2020 (General Mining)', code: 'MA000011', casual: 1.25, overtime: 1.5, saturday: 1.5, sunday: 2, publicHoliday: 2.5 },
   { id: 'road-transport-2020', label: 'Road Transport (Long Distance Operations) Award 2020', code: 'MA000039', casual: 1.25, overtime: 1.5, saturday: 1.5, sunday: 2, publicHoliday: 2.5 },
@@ -115,6 +129,18 @@ export const MODERN_AWARDS: AwardLoadings[] = [
   { id: 'black-coal-2020', label: 'Black Coal Mining Industry Award 2020', code: 'MA000001', casual: 1.25, overtime: 1.5, saturday: 1.5, sunday: 2, publicHoliday: 2.5 },
   { id: 'clerks-2020', label: 'Clerks — Private Sector Award 2020', code: 'MA000002', casual: 1.25, overtime: 1.5, saturday: 1.5, sunday: 2, publicHoliday: 2.5 },
 ];
+
+/** Quick-fill examples. The quote accepts any Modern Award name the client types. */
+export const MODERN_AWARD_SUGGESTIONS = [
+  'Mining Industry Award',
+  'Road Transport (Long Distance Operations) Award',
+  'Building and Construction General On-site Award 2020',
+  'Manufacturing and Associated Industries and Occupations Award 2020',
+  'Black Coal Mining Industry Award 2020',
+  'Clerks—Private Sector Award 2020',
+  'Electrical, Electronic and Communications Contracting Award 2020',
+  'Hospitality Industry (General) Award 2020',
+] as const;
 
 export type QuoteHours = {
   ordinary: number;
@@ -145,12 +171,87 @@ export function awardById(id: string | null | undefined) {
   return MODERN_AWARDS.find((award) => award.id === id) ?? MODERN_AWARDS[0];
 }
 
+export function cleanAwardName(value: string | null | undefined) {
+  return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
+}
+
+function awardKey(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Match a typed award name to indicative loadings. Unknown names keep the typed label. */
+export function awardByName(name: string | null | undefined) {
+  const label = cleanAwardName(name);
+  const key = awardKey(label);
+  const known = MODERN_AWARDS.find((award) => {
+    const awardLabel = awardKey(award.label);
+    return award.id === label || award.code.toLowerCase() === label.toLowerCase() || awardLabel === key || (key.length >= 12 && (awardLabel.includes(key) || key.includes(awardLabel)));
+  }) ?? MODERN_AWARDS.find((award) => {
+    if (key.includes('black coal')) return award.id === 'black-coal-2020';
+    if (key.includes('mining')) return award.id === 'mining-2020';
+    if (key.includes('road transport') || key.includes('long distance')) return award.id === 'road-transport-2020';
+    if (key.includes('building') || key.includes('construction')) return award.id === 'building-2020';
+    if (key.includes('manufactur')) return award.id === 'manufacturing-2020';
+    if (key.includes('clerk')) return award.id === 'clerks-2020';
+    return false;
+  });
+  if (known) return { ...known, label: label || known.label };
+  return {
+    ...MODERN_AWARDS[0],
+    id: label ? `custom-${awardKey(label).replace(/\s+/g, '-').slice(0, 72)}` : MODERN_AWARDS[0].id,
+    label: label || MODERN_AWARDS[0].label,
+    code: '',
+  };
+}
+
 export function money(amount: number) {
   return new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(amount);
 }
 
+export function audHour(amount: number) {
+  return `AUD $${amount.toFixed(2)} / hr`;
+}
+
+export function hourlyRateBreakdown(hourlyRate: number, state: AuState): HourlyBreakdown {
+  const onCosts = STATE_ON_COSTS[state];
+  const base = roundCents(Math.max(0, hourlyRate));
+  const superannuation = roundCents(base * SUPER_RATE);
+  const payrollTax = roundCents(base * onCosts.payrollTaxRate);
+  const workersComp = roundCents(base * onCosts.workersCompRate);
+  const markup = 0;
+  const exGst = roundCents(base + superannuation + payrollTax + workersComp + markup);
+  const gst = roundCents(exGst * GST_RATE);
+  return {
+    base,
+    superannuation,
+    payrollTax,
+    workersComp,
+    markup,
+    exGst,
+    gst,
+    incGst: roundCents(exGst + gst),
+    payrollTaxRate: onCosts.payrollTaxRate,
+    workersCompRate: onCosts.workersCompRate,
+  };
+}
+
+export function hourlyBreakdownLines(breakdown: HourlyBreakdown) {
+  return [
+    `Base hourly rate: ${audHour(breakdown.base)}`,
+    `Superannuation (${percent(SUPER_RATE)}): ${audHour(breakdown.superannuation)}`,
+    `State Payroll Tax (${percent(breakdown.payrollTaxRate)}): ${audHour(breakdown.payrollTax)}`,
+    `State Workers' Compensation (${percent(breakdown.workersCompRate)}): ${audHour(breakdown.workersComp)}`,
+    `COBBA Pay / NUCREW Markup: ${audHour(breakdown.markup)} — Zero Markup`,
+    `All-Inclusive Hourly Rate (ex GST): ${audHour(breakdown.exGst)} + GST`,
+    `GST (10%): ${audHour(breakdown.gst)}`,
+    `All-Inclusive Hourly Rate (incl. GST): ${audHour(breakdown.incGst)}`,
+  ];
+}
+
 export function percent(rate: number) {
-  return `${(rate * 100).toFixed(rate * 100 % 1 === 0 ? 0 : 3).replace(/0+$/, '').replace(/\.$/, '')}%`;
+  const value = rate * 100;
+  const text = value.toFixed(value % 1 === 0 ? 0 : 3).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  return `${text}%`;
 }
 
 function roundCents(amount: number) {
@@ -159,13 +260,14 @@ function roundCents(amount: number) {
 
 export function calculateQuote(input: {
   state: AuState;
-  awardId: string;
+  awardId?: string;
+  awardName?: string;
   rateStructure: RateStructure;
   hourlyRate: number;
   hours: QuoteHours;
 }): QuoteCalculation {
   const state = STATE_ON_COSTS[input.state];
-  const award = awardById(input.awardId);
+  const award = input.awardName ? awardByName(input.awardName) : awardById(input.awardId);
   const rate = Math.max(0, input.hourlyRate);
   const hours = input.hours;
   const wages = input.rateStructure === 'casual-flat'

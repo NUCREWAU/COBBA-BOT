@@ -8,6 +8,7 @@ export const PLAN_TIERS: Record<PlanTier, {
   vacancyCap: number | null;
   mobilisationCap: number | null;
   features: string[];
+  lead?: string;
 }> = {
   bronze: {
     label: 'Bronze',
@@ -17,17 +18,12 @@ export const PLAN_TIERS: Record<PlanTier, {
     vacancyCap: 5,
     mobilisationCap: 10,
     features: [
-      '1–5 vacancies / month, capped at 5 in Cobba Hire',
-      '1–10 mobilisations / month, capped at 10 in Cobba Onboard',
-      'Dedicated branded mobile number provided',
-      '500 SMS/month included',
-      'Dedicated AI agent for your business',
-      'Native e-signing & full forms access (including AI-scanned site forms)',
-      'Full access to the Powered by NUCREW team to support workforce management across your business',
-      'Full Cobba Hire and Cobba Onboard portal access',
-      'Standard support',
-      'Zero markup on labour hire and payroll-managed services (pure statutory on-costs only)',
-      'No sign-over period (clients can transition workers permanently anytime with $0 fee)',
+      '1–5 vacancies & 1–10 mobilisations / month',
+      '100k+ Database & Networks',
+      '100 SMS / month included + dedicated branded mobile number',
+      'Cobba Hire & Cobba Onboard portal, native e-signing & forms',
+      'Dedicated AI agent & Powered by NUCREW team access',
+      'Standard support · Zero markup · No sign-over period',
     ],
   },
   silver: {
@@ -37,18 +33,13 @@ export const PLAN_TIERS: Record<PlanTier, {
     priceEnv: 'STRIPE_PRICE_SILVER',
     vacancyCap: 15,
     mobilisationCap: 30,
+    lead: 'Everything in Bronze, plus:',
     features: [
-      '6–15 vacancies / month, capped at 15 in Cobba Hire',
-      '11–30 mobilisations / month, capped at 30 in Cobba Onboard',
-      'Dedicated branded mobile number provided',
-      '1,500 SMS/month included',
-      'Dedicated AI agent for your business',
-      'Native e-signing & full forms access (including AI-scanned site forms)',
-      'Full access to the Powered by NUCREW team to support workforce management across your business',
-      'Full Cobba Hire and Cobba Onboard portal access',
-      'Standard support with faster response times',
-      'Zero markup on labour hire and payroll-managed services (pure statutory on-costs only)',
-      'No sign-over period (clients can transition workers permanently anytime with $0 fee)',
+      '6–15 vacancies & 11–30 mobilisations / month (3× capacity)',
+      '500 SMS / month included (5× SMS allowance)',
+      'Faster response support from the Powered by NUCREW team',
+      'Full AI-scanned site forms & automated Mobe Pack bundling',
+      'Ideal for growing teams running regular site mobilisations',
     ],
   },
   gold: {
@@ -58,34 +49,51 @@ export const PLAN_TIERS: Record<PlanTier, {
     priceEnv: 'STRIPE_PRICE_GOLD',
     vacancyCap: null,
     mobilisationCap: null,
+    lead: 'Everything in Silver, plus:',
     features: [
-      'Unlimited vacancies / month in Cobba Hire',
-      'Unlimited mobilisations / month in Cobba Onboard',
-      'Dedicated branded mobile number provided',
+      'Unlimited vacancies & Unlimited mobilisations',
+      'Unlimited SMS included (zero overage charges)',
       'Multi-site brand workspaces',
-      'Unlimited SMS included',
-      'Dedicated AI agent for your business',
-      'Native e-signing & full forms access (including AI-scanned site forms)',
-      'Full access to the Powered by NUCREW team to support workforce management across your business',
-      'Full Cobba Hire and Cobba Onboard portal access',
-      'Custom compliance templates',
-      'Priority onboarding and dedicated rollout',
-      'Enterprise support',
-      'Zero markup on labour hire and payroll-managed services (pure statutory on-costs only)',
-      'No sign-over period (clients can transition workers permanently anytime with $0 fee)',
+      'Custom compliance templates tailored to your sites',
+      'Priority onboarding & dedicated rollout',
+      'Enterprise support & direct Powered by NUCREW workforce partnership',
     ],
   },
 };
 
 export const PLAN_ORDER: PlanTier[] = ['bronze', 'silver', 'gold'];
 
+/** Crossed-out standard prices. The billed Stripe amounts stay at monthlyExGst. */
+export const SIGNUP_STANDARD_EX_GST: Record<PlanTier, number> = {
+  bronze: 1579,
+  silver: 3158,
+  gold: 5789,
+};
+
+export function signupOffer(tier: PlanTier) {
+  const billed = PLAN_TIERS[tier].monthlyExGst;
+  const standard = SIGNUP_STANDARD_EX_GST[tier];
+  const save = standard - billed;
+  return {
+    standard,
+    billed,
+    save,
+    standardLabel: `AUD $${standard.toLocaleString('en-AU')}`,
+    billedLabel: `AUD $${billed.toLocaleString('en-AU')} / month (+ GST)`,
+    saveLabel: `Save $${save.toLocaleString('en-AU')}/mo — 5% off today`,
+    popular: tier === 'silver',
+  };
+}
+
 export const SMS_OVERAGE = 'AUD $0.08 + GST per SMS';
 
 export const SMS_ALLOWANCES = [
-  { tier: 'Bronze', allowance: '500 SMS/month included' },
-  { tier: 'Silver', allowance: '1,500 SMS/month included' },
+  { tier: 'Bronze', allowance: '100 SMS / month included' },
+  { tier: 'Silver', allowance: '500 SMS / month included' },
   { tier: 'Gold', allowance: 'Unlimited SMS included' },
 ] as const;
+
+export const PLAN_GUARANTEE = 'Every plan includes zero markup on labour hire & payroll-managed services, no sign-over period, and Powered by NUCREW support';
 
 export function isPlanTier(value: string | null | undefined): value is PlanTier {
   return value === 'bronze' || value === 'silver' || value === 'gold';

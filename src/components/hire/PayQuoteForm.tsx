@@ -5,18 +5,20 @@ import { submitQuote, type PayFormState } from '@/lib/hire/pay-actions';
 import {
   AU_STATES,
   LOCKED_QUOTE_TERMS,
-  MODERN_AWARDS,
+  MODERN_AWARD_SUGGESTIONS,
   PO_FREQUENCIES,
   STATE_ON_COSTS,
   SUPER_RATE,
-  awardById,
+  awardByName,
   calculateQuote,
+  hourlyRateBreakdown,
   money,
   percent,
   type AuState,
   type RateStructure,
 } from '@/lib/hire/payroll-costs';
 import type { SupervisorContact, SupervisorPair } from '@/lib/hire/supervisors';
+import { HourlyRateBreakdown } from '@/components/hire/HourlyRateBreakdown';
 import { useActionState } from 'react';
 
 export type SiteSupervisors = { site: string; supervisor1: SupervisorContact | null; supervisor2: SupervisorContact | null };
@@ -39,7 +41,7 @@ export function PayQuoteForm(props: {
   const [state, action, pending] = useActionState<PayFormState, FormData>(submitQuote, {});
   const [site, setSite] = useState('Site A');
   const [auState, setAuState] = useState<AuState>('WA');
-  const [awardId, setAwardId] = useState(MODERN_AWARDS[0].id);
+  const [awardName, setAwardName] = useState<string>(MODERN_AWARD_SUGGESTIONS[0]);
   const [rateStructure, setRateStructure] = useState<RateStructure>('casual-flat');
   const [hourlyRate, setHourlyRate] = useState('58');
   const [ordinary, setOrdinary] = useState('38');
@@ -55,7 +57,7 @@ export function PayQuoteForm(props: {
 
   const calc = useMemo(() => calculateQuote({
     state: auState,
-    awardId,
+    awardName,
     rateStructure,
     hourlyRate: Number(hourlyRate) || 0,
     hours: {
@@ -65,9 +67,10 @@ export function PayQuoteForm(props: {
       sunday: Number(sunday) || 0,
       publicHoliday: Number(publicHoliday) || 0,
     },
-  }), [auState, awardId, rateStructure, hourlyRate, ordinary, overtime, saturday, sunday, publicHoliday]);
+  }), [auState, awardName, rateStructure, hourlyRate, ordinary, overtime, saturday, sunday, publicHoliday]);
   const onCosts = STATE_ON_COSTS[auState];
-  const award = awardById(awardId);
+  const award = awardByName(awardName);
+  const hourly = hourlyRateBreakdown(Number(hourlyRate) || 0, auState);
 
   function changeSite(next: string) {
     setSite(next);
@@ -97,9 +100,20 @@ export function PayQuoteForm(props: {
           </select>
         </label>
         <label className="fld"><span>Modern Award</span>
-          <select name="awardId" value={awardId} onChange={(event) => setAwardId(event.target.value)} disabled={!props.canEdit}>
-            {MODERN_AWARDS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
+          <input
+            name="awardLabel"
+            list="modern-award-suggestions"
+            required
+            maxLength={160}
+            value={awardName}
+            onChange={(event) => setAwardName(event.target.value)}
+            disabled={!props.canEdit}
+            placeholder="Type any Modern Award name"
+            autoComplete="off"
+          />
+          <datalist id="modern-award-suggestions">
+            {MODERN_AWARD_SUGGESTIONS.map((item) => <option key={item} value={item} />)}
+          </datalist>
         </label>
       </div>
       <div className="quote-toggle" role="radiogroup" aria-label="Rate structure">
@@ -127,6 +141,10 @@ export function PayQuoteForm(props: {
           <input type="hidden" name="publicHolidayHours" value="0" />
         </>
       )}
+
+      <div aria-live="polite">
+        <HourlyRateBreakdown breakdown={hourly} penalty={rateStructure === 'penalty'} />
+      </div>
 
       <section className="quote-costs" aria-live="polite">
         <div className="lab" style={{ color: 'var(--pay)' }}>{onCosts.name} statutory on-costs</div>
@@ -188,7 +206,7 @@ export function PayQuoteForm(props: {
           {LOCKED_QUOTE_TERMS.map((term) => <li key={term}>{term}</li>)}
         </ul>
       </section>
-      <label className="check"><input type="checkbox" name="agreeTerms" value="yes" checked={agree} onChange={(event) => setAgree(event.target.checked)} disabled={!props.canEdit} /> I agree to these terms</label>
+      <label className="check"><input type="checkbox" name="agreeTerms" value="yes" checked={agree} onChange={(event) => setAgree(event.target.checked)} disabled={!props.canEdit} /> I agree to these terms and approve the all-inclusive rate per hour (+ GST) for hours worked</label>
       {props.canEdit && <button className="btn primary" disabled={pending || !agree} style={{ alignSelf: 'flex-start' }}>{pending ? 'Submitting…' : 'Submit quote to Pending'}</button>}
     </form>
   );

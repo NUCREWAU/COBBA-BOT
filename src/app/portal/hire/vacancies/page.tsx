@@ -3,6 +3,7 @@ import { requireMember } from '@/lib/hire/session';
 import { getVacancies, getFunnel, getActivity } from '@/lib/hire/data';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { PageHeader } from '@/components/hire/PageHeader';
+import { vacancyPayLine, vacancyWorkplace } from '@/lib/hire/vacancy-pay';
 import { LiveFeed } from './LiveFeed';
 
 export const instant = false;
@@ -12,7 +13,7 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
   const me = await requireMember();
   const { v } = await searchParams;
   const all = await getVacancies(me.customerId);
-  const list = all.filter((x) => ['searching', 'shortlist', 'interview', 'hired'].includes(x.status));
+  const list = all.filter((x) => ['searching', 'shortlist', 'interview', 'hired', 'team_check', 'lodged'].includes(x.status));
   const cur = list.find((x) => x.id === v) ?? list[0];
   const [funnel, feed] = cur ? await Promise.all([getFunnel(cur.id), getActivity(me.customerId, cur.id, 8)]) : [null, []];
   const rows = funnel ? [
@@ -28,7 +29,11 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
           <div className="card-h" style={{ fontSize: 14.5 }}>Live vacancies</div>
           {list.map((x) => (
             <Link key={x.id} href={`/portal/hire/vacancies?v=${x.id}`} className="sel" aria-current={x.id === cur?.id}>
-              <div className="grow"><b>{x.title} × {x.positions}</b><small>{[x.sites?.name, x.roster, x.pay_text].filter(Boolean).join(' · ')}</small></div>
+              <div className="grow">
+                <b>{x.title} × {x.positions}</b>
+                <small>Workplace / Site Location: {vacancyWorkplace(x)}</small>
+                <small>{[x.roster, vacancyPayLine(x)].filter(Boolean).join(' · ')}</small>
+              </div>
               <span className={x.status === 'team_check' || x.status === 'lodged' ? 'pill orange' : 'pill blue'}>{x.status === 'team_check' || x.status === 'lodged' ? 'In review' : 'Live'}</span>
             </Link>
           ))}
@@ -39,11 +44,21 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
           <div className="c2" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <section className="card pad">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div><div style={{ fontFamily: 'var(--font-sg)', fontSize: 20, fontWeight: 700 }}>{cur.title} × {cur.positions}</div>
-                  <div style={{ fontSize: 13, color: 'var(--dim)' }}>{[cur.sites?.name, cur.roster, cur.pay_text].filter(Boolean).join(' · ')}{cur.jobadder_job_id ? ` · JobAdder job ${cur.jobadder_job_id}` : ''}</div></div>
-                {searching
-                  ? <span className="pill" style={{ border: '1px solid var(--orange)', color: 'var(--orange)' }}>● Cobba is searching · 24/7</span>
-                  : <span className="pill orange">Our team is checking the ad</span>}
+                <div>
+                  <div style={{ fontFamily: 'var(--font-sg)', fontSize: 20, fontWeight: 700 }}>{cur.title} × {cur.positions}</div>
+                  <div className="vacancy-meta">
+                    <div><span>Workplace / Site Location</span><b>{vacancyWorkplace(cur)}</b></div>
+                    <div><span>Pay</span><b>{vacancyPayLine(cur)}</b></div>
+                    {cur.roster ? <div><span>Roster</span><b>{cur.roster}</b></div> : null}
+                    {cur.jobadder_job_id ? <div><span>Job</span><b>{cur.jobadder_job_id}</b></div> : null}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  {me.role !== 'viewer' && <Link href={`/portal/hire/vacancies/edit?v=${cur.id}`} className="btn ghost">Edit vacancy</Link>}
+                  {searching
+                    ? <span className="pill" style={{ border: '1px solid var(--orange)', color: 'var(--orange)' }}>● Cobba is searching · 24/7</span>
+                    : <span className="pill orange">Our team is checking the ad</span>}
+                </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18 }}>
                 {rows.map(([t, n], i) => (

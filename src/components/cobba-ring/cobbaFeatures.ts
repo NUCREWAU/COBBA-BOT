@@ -23,7 +23,7 @@ export const PILLARS: Record<PillarKey, Pillar> = {
     logo: '/brand/cobba-hire.png',
     items: [
       'Job ads',
-      'Talent network',
+      '100k+ Database & Networks',
       'CV screening 24/7',
       'SMS & email',
       'Branded forms',

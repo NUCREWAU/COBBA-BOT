@@ -66,9 +66,9 @@ export const DEMO_RECEIPTS = [
 ];
 
 export const DEMO_SITES = [
-  { id: "00000000-0000-0000-0000-0000000000b1", name: "Site A" },
-  { id: "00000000-0000-0000-0000-0000000000b2", name: "Site B" },
-  { id: "00000000-0000-0000-0000-0000000000b3", name: "Head office (saved)" },
+  { id: "00000000-0000-0000-0000-0000000000b1", name: "Site A", address: "Kalgoorlie WA" },
+  { id: "00000000-0000-0000-0000-0000000000b2", name: "Site B", address: "Perth WA" },
+  { id: "00000000-0000-0000-0000-0000000000b3", name: "Head office (saved)", address: "Perth Metro" },
 ];
 
 const V_SUP = "00000000-0000-0000-0000-0000000000c1";
@@ -77,10 +77,10 @@ const V_ACC = "00000000-0000-0000-0000-0000000000c3";
 const V_FIT = "00000000-0000-0000-0000-0000000000c4";
 
 export const DEMO_VACANCIES: Vacancy[] = [
-  { id: V_SUP, title: "Site Supervisor", positions: 2, status: "interview", created_at: "2026-12-18T02:00:00+08:00", pay_text: "$75 to $100/hr", roster: "2:1 FIFO", jobadder_job_id: null, sites: { name: "Site A" } },
-  { id: V_ELE, title: "Electrician", positions: 1, status: "shortlist", created_at: "2026-12-19T02:00:00+08:00", pay_text: "$55/hr", roster: "Mon to Fri", jobadder_job_id: null, sites: { name: "Site B" } },
-  { id: V_ACC, title: "Accounts Officer", positions: 1, status: "team_check", created_at: "2026-12-21T02:00:00+08:00", pay_text: "$75,000 to $85,000 + super", roster: "Standard", jobadder_job_id: null, sites: { name: "Head office" } },
-  { id: V_FIT, title: "Fitter", positions: 3, status: "hired", created_at: "2026-12-20T02:00:00+08:00", pay_text: "$60/hr", roster: "4:3 roster", jobadder_job_id: null, sites: { name: "Site A" } },
+  { id: V_SUP, title: "Site Supervisor", positions: 2, status: "interview", created_at: "2026-12-18T02:00:00+08:00", pay_text: "Casual · Penalty Rates · AUD $85 / hr", roster: "2:1 FIFO", jobadder_job_id: null, work_type: "casual", workplace_text: "Site A — Kalgoorlie WA", salary_type: "PerHour", sites: { name: "Site A", address: "Kalgoorlie WA" } },
+  { id: V_ELE, title: "Electrician", positions: 1, status: "shortlist", created_at: "2026-12-19T02:00:00+08:00", pay_text: "Casual · Casual Flat Rate · AUD $55 / hr", roster: "Mon to Fri", jobadder_job_id: null, work_type: "casual", workplace_text: "Site B — Perth WA", salary_type: "PerHour", sites: { name: "Site B", address: "Perth WA" } },
+  { id: V_ACC, title: "Accounts Officer", positions: 1, status: "team_check", created_at: "2026-12-21T02:00:00+08:00", pay_text: "Permanent · Full-Time Salary · AUD $75,000 to AUD $85,000 / year + Super", roster: "Standard", jobadder_job_id: null, work_type: "permanent", workplace_text: "Head office (saved) — Perth Metro", salary_type: "PerYear", sites: { name: "Head office", address: "Perth Metro" } },
+  { id: V_FIT, title: "Fitter", positions: 3, status: "hired", created_at: "2026-12-20T02:00:00+08:00", pay_text: "Casual · Casual Flat Rate · AUD $60 / hr", roster: "4:3 roster", jobadder_job_id: null, work_type: "casual", workplace_text: "Site A — Kalgoorlie WA", salary_type: "PerHour", sites: { name: "Site A", address: "Kalgoorlie WA" } },
 ];
 
 export const DEMO_FUNNELS: Record<string, Funnel> = {

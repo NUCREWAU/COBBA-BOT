@@ -35,14 +35,14 @@ export default async function PayQueuePage({ searchParams }: { searchParams: Pro
             </div>
             <div className="check-row">
               <div className="grow">
-                <b>1. JobAdder placement</b>
-                <small>{worker.checklist.jobadder ? 'Manual NUCREW check done' : 'Manual NUCREW admin check'}</small>
+                <b>1. Placement recorded</b>
+                <small>{worker.checklist.placement ? 'Manual NUCREW check done' : 'Manual NUCREW admin check'}</small>
               </div>
               <form action={togglePayStep}>
                 <input type="hidden" name="workerId" value={worker.id} />
-                <input type="hidden" name="key" value="jobadder" />
+                <input type="hidden" name="key" value="placement" />
                 <input type="hidden" name="nucrew" value={nucrew || '1'} />
-                <button type="submit" className={worker.checklist.jobadder ? 'btn mint' : 'btn ghost'}>{worker.checklist.jobadder ? 'Done' : 'Mark done'}</button>
+                <button type="submit" className={worker.checklist.placement ? 'btn mint' : 'btn ghost'}>{worker.checklist.placement ? 'Done' : 'Mark done'}</button>
               </form>
             </div>
             <PayPackSend

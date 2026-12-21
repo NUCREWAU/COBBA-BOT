@@ -27,7 +27,7 @@ const NewHireSchema = z.object({
   mobile: z.string().trim().min(8, 'Add a mobile for SMS').max(40),
   email: z.string().trim().email('Use an email address').max(200),
   role: z.string().trim().min(2, 'Add the position').max(100),
-  workType: z.enum(['permanent', 'contract', 'temp', 'casual']),
+  workType: z.enum(['permanent', 'casual'], { message: 'Choose Permanent or Casual' }),
   roster: z.string().trim().max(80).optional(),
   siteId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Pick a workplace'),
   startDate: z.string().trim().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use DD/MM/YYYY for the start date'),
@@ -374,7 +374,7 @@ export async function chooseEmployment(form: FormData) {
       mobile: person.candidate.mobile,
       rate: '',
       roster: person.roster ?? '',
-      checklist: { jobadder: false, letter: true, contract: false, whs: false, atd: false, astute: false },
+      checklist: { placement: false, letter: true, contract: false, whs: false, atd: false, astute: false },
       payrollReady: false,
       super12Active: false,
     });

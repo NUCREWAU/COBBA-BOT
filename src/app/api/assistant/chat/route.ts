@@ -13,6 +13,9 @@ export async function POST(request: Request) {
   const pathname = String(payload.pathname ?? "").trim() || "/portal/hire";
   const resolved = await resolveAssistantActor(pathname);
   if (resolved.response) return resolved.response;
+  if (resolved.actor.role === "candidate") {
+    return Response.json({ ok: false, message: "This page is for the team." }, { status: 403 });
+  }
   const section = sectionFromPathname(pathname) ?? resolved.section;
   const text = String(payload.text ?? "").trim().slice(0, 1000);
   if (!text) return Response.json({ ok: false, message: "Ask a question." }, { status: 400 });

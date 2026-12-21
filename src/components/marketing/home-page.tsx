@@ -6,6 +6,7 @@ import { HeroEmail } from "@/components/marketing/hero-email";
 import { MobePackDemo } from "@/components/marketing/mobe-pack-demo";
 import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { SiteHeader } from "@/components/marketing/site-chrome";
+import { PLAN_GUARANTEE, PLAN_ORDER, PLAN_TIERS, signupOffer } from "@/lib/hire/plans";
 import { copyrightYear, site } from "@/lib/site";
 
 const STEPS = [
@@ -25,12 +26,6 @@ const SECURITY = [
   ["AES-256 encryption", "At rest and in transit.", "lock"],
   ["Full audit trail", "Every view and change is logged.", "check"],
   ["2FA logins", "For every customer account.", "shield"],
-] as const;
-
-const TIERS = [
-  ["Bronze", "$1,500", "1–15 active mobilisations", ["Live tracker and portal", "Chasing by SMS and email", "E-sign and expiry alerts", "Dedicated branded mobile number provided", "500 SMS/month included", "Dedicated AI agent for your business", "Native e-signing & full forms access (including AI-scanned site forms)", "Full access to the Powered by NUCREW team to support workforce management across your business", "Standard support", "Zero markup on labour hire and payroll-managed services", "No sign-over period"], false],
-  ["Silver", "$3,000", "16–49 active mobilisations", ["Everything in Bronze", "24/7, 365 days of the year", "Full Mobe Pack builds", "Dedicated branded mobile number provided", "1,500 SMS/month included", "Dedicated AI agent for your business", "Native e-signing & full forms access (including AI-scanned site forms)", "Full access to the Powered by NUCREW team to support workforce management across your business", "Standard support with faster response times", "Zero markup on labour hire and payroll-managed services", "No sign-over period"], true],
-  ["Gold", "$5,500", "50+ active mobilisations", ["Everything in Silver", "Client portal", "Dedicated branded mobile number provided", "Unlimited SMS included", "Multi-site brand workspaces", "Custom compliance templates", "Priority onboarding and dedicated rollout", "Enterprise support", "Dedicated AI agent for your business", "Native e-signing & full forms access (including AI-scanned site forms)", "Full access to the Powered by NUCREW team to support workforce management across your business", "Zero markup on labour hire and payroll-managed services", "No sign-over period"], false],
 ] as const;
 
 function StepIcon({ name }: { name: "plus" | "radar" | "pack" }) {
@@ -163,19 +158,26 @@ export function HomePage() {
       <section className="lean-price" id="pricing">
         <p className="lean-kicker">03 // Pricing</p>
         <h2>About a sixth of <span>one employee.</span></h2>
+        <p className="lean-guarantee">{PLAN_GUARANTEE}</p>
         <div className="lean-tiers">
-          {TIERS.map(([name, price, band, lines, hot]) => (
-            <article key={name} className={hot ? "hot" : ""}>
-              <div className="lean-tier-top">
-                <p>{name}</p>
-                {hot ? <em>Most popular</em> : null}
-              </div>
-              <strong>{price}<span> /month</span></strong>
-              <span>{band}</span>
-              <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
-              <Link className="lean-tier-cta" href="/waitlist">Join the waitlist</Link>
-            </article>
-          ))}
+          {PLAN_ORDER.map((tier) => {
+            const offer = signupOffer(tier);
+            const plan = PLAN_TIERS[tier];
+            return (
+              <article key={tier} className={`${tier}${offer.popular ? " hot" : ""}`}>
+                <div className="lean-tier-top">
+                  <p>{plan.label}</p>
+                  {offer.popular ? <em>Most Popular</em> : null}
+                </div>
+                <s className="lean-tier-was">{offer.standardLabel}</s>
+                <strong>AUD ${offer.billed.toLocaleString("en-AU")}<span> / month (+ GST)</span></strong>
+                <p className="lean-tier-save">{offer.saveLabel}</p>
+                {plan.lead ? <p className="lean-tier-lead">{plan.lead}</p> : null}
+                <ul>{plan.features.map((line) => <li key={line}>{line}</li>)}</ul>
+                <Link className="lean-tier-cta" href="/waitlist">Join the waitlist</Link>
+              </article>
+            );
+          })}
         </div>
         <p className="lean-more"><Link href="/pricing">Savings calculator and what it replaces →</Link></p>
       </section>

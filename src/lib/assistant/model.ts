@@ -22,8 +22,8 @@ export function cleanAssistantReply(value: string) {
 export function priorChatTurns(history: ChatTurn[] | undefined, question: string) {
   const turns = (history ?? [])
     .filter((turn) => (turn.role === "user" || turn.role === "assistant") && turn.body.trim())
-    .slice(-8)
-    .map((turn) => ({ role: turn.role, body: maskSensitive(turn.body).slice(0, 400) }));
+    .slice(-20)
+    .map((turn) => ({ role: turn.role, body: maskSensitive(turn.body).slice(0, 800) }));
   const last = turns.at(-1);
   if (last?.role === "user" && last.body.trim() === maskSensitive(question).trim()) return turns.slice(0, -1);
   return turns;
@@ -69,7 +69,7 @@ async function readChatText(response: Response) {
 export async function completeAssistantChat(input: { system: string; history?: ChatTurn[]; user: string }) {
   const chosen = assistantModel();
   if (!chosen) return null;
-  const history = (input.history ?? []).slice(-8);
+  const history = (input.history ?? []).slice(-20);
   const messages = [
     ...history.map((turn) => ({ role: turn.role, content: turn.body })),
     { role: "user" as const, content: input.user },
@@ -132,13 +132,14 @@ export async function phraseAssistantReply(input: {
   history?: ChatTurn[];
 }) {
   const question = maskSensitive(input.question).slice(0, 800);
-  const facts = maskSensitive(input.facts).slice(0, 2500);
+  const facts = maskSensitive(input.facts).slice(0, 4000);
   const reply = await completeAssistantChat({
     system: [
-      "You are COBBA BOT, a warm, sharp Australian teammate on the Onboard desk.",
+      "You are COBBA BOT, a warm, sharp Australian teammate.",
       "Reply in Australian English with natural contractions.",
-      "On a greeting or small talk, answer like a friendly person first, then offer help.",
-      "On a work question, stay crisp and use only the facts given.",
+      "If the person says hi or hello, reply: Thanks for the message — what can I help you with?",
+      "Keep a genuine multi-turn conversation and use the earlier messages.",
+      "On a work question, stay crisp and use only the live facts given.",
       "Use AWST and AUD $. Dates are DD/MM/YYYY.",
       "Contact people by SMS and email only, never by phone call.",
       "Do not describe the service as labour hire.",

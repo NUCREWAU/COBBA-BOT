@@ -9,11 +9,11 @@ export const TERMS_OF_BUSINESS = [
   },
   {
     title: '3. Plan limits',
-    body: 'Bronze covers 1–5 vacancies and 1–10 mobilisations a month, with 500 SMS/month included. Silver covers 6–15 vacancies and 11–30 mobilisations a month, with 1,500 SMS/month included. Gold covers unlimited vacancies and mobilisations, with unlimited SMS included. Each plan includes portal access, a dedicated branded mobile number provided, a dedicated AI agent for the business, and full access to the Powered by NUCREW team to support workforce management across your business. Bronze includes standard support. Silver includes standard support with faster response times. Gold includes multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support.',
+    body: 'Every plan includes 100k+ Database & Networks. Bronze covers 1–5 vacancies and 1–10 mobilisations a month, with 100 SMS / month included. Silver covers 6–15 vacancies and 11–30 mobilisations a month, with 500 SMS / month included. Gold covers unlimited vacancies and mobilisations, with unlimited SMS included. Each plan includes portal access, a dedicated branded mobile number provided, a dedicated AI agent for the business, and full access to the Powered by NUCREW team to support workforce management across your business. Bronze includes standard support. Silver includes faster response support, full AI-scanned site forms and automated Mobe Pack bundling. Gold includes multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support.',
   },
   {
     title: '4. Pass-through costs',
-    body: 'SEEK job ads and pre-employment medicals are invoiced and direct debited at exact cost price, with zero markup. Bronze includes 500 SMS/month and Silver includes 1,500 SMS/month. Gold includes unlimited SMS. If Bronze or Silver exceeds the monthly allowance, top-up packs and overage are billed at cost, AUD $0.08 + GST per SMS. Medicals use negotiated supplier rates.',
+    body: 'All SEEK job ads are 30-day Branded StandOut advertisements. Approximate pricing is subject to the ad post, based on SEEK’s live rate for the role category and location at posting. SEEK job ads and pre-employment medicals are invoiced and direct debited at exact cost price, with zero markup. Bronze includes 100 SMS / month and Silver includes 500 SMS / month. Gold includes unlimited SMS. If Bronze or Silver exceeds the monthly allowance, top-up packs and overage are billed at cost, AUD $0.08 + GST per SMS. Medicals use negotiated supplier rates.',
   },
   {
     title: '5. Cobba Pay',

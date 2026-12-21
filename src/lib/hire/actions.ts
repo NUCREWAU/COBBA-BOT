@@ -11,24 +11,28 @@ import { sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { msg } from './messages';
 import { fmtSlot, zonedToUtc, candidateName } from './format';
-import { getCustomer, getVacancies } from './data';
+import { getCustomer, getSites, getVacancies, getVacancy } from './data';
 import { isPlanTier, planCapMessage, PLAN_TIERS } from './plans';
+import { readPortalState, writePortalState } from './portal-state';
+import { payFromVacancyForm, siteSuggestion } from './vacancy-pay';
+import type { Vacancy } from './data';
 
 // ---------------------------------------------------------------- Module 1: lodge a vacancy
 
 const LodgeSchema = z.object({
   title: z.string().trim().min(2, 'Add a position title').max(100, 'Position title can be up to 100 characters'),
   positions: z.coerce.number().int().min(1, 'Positions must be at least 1').max(200, 'Positions can be up to 200'),
-  workType: z.enum(['permanent', 'contract', 'temp', 'casual']),
+  workType: z.enum(['permanent', 'casual'], { message: 'Choose Permanent or Casual' }),
   industry: z.string().trim().min(2, 'Pick an industry'),
   specialty: z.string().trim().optional(),
-  // Demo site ids are UUID-shaped but not RFC versioned, so accept the 8-4-4-4-12 form.
-  siteId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Pick a workplace'),
+  workplace: z.string().trim().min(2, 'Add the Workplace / Site Location').max(160, 'Workplace / Site Location can be up to 160 characters'),
   locationId: z.coerce.number().int().refine(isLocationId, 'Pick a location'),
-  salaryType: z.enum(['PerHour', 'PerDay', 'PerWeek', 'PerMonth', 'PerYear']),
+  casualRate: z.enum(['casual-flat', 'penalty']).optional(),
+  hourlyRate: z.string().optional(),
+  salaryFrom: z.string().optional(),
+  salaryTo: z.string().optional(),
   startDate: z.string().optional(),
   duration: z.string().trim().optional(),
-  payText: z.string().trim().min(2, 'Add the pay rate or salary'),
   hoursText: z.string().trim().optional(),
   roster: z.string().trim().optional(),
   duties: z.string().trim().optional(),
@@ -57,6 +61,32 @@ function isoDate(value?: string) {
   return value;
 }
 
+function matchSavedSite(sites: { id: string; name: string; address?: string | null }[], workplace: string) {
+  const needle = workplace.trim().toLowerCase();
+  return sites.find((site) => siteSuggestion(site).toLowerCase() === needle || site.name.toLowerCase() === needle) ?? null;
+}
+
+function vacancyFields(form: FormData) {
+  const parsed = LodgeSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form' } as const;
+  const pay = payFromVacancyForm(parsed.data);
+  if ('error' in pay) return { error: pay.error } as const;
+  if (parsed.data.adOption !== 'none' && parsed.data.chargeOnFile !== 'on') {
+    return { error: 'Tick to charge the ad to the payment method on file, or choose Talent Search.' } as const;
+  }
+  return { data: parsed.data, pay } as const;
+}
+
+async function saveDemoVacancy(vacancy: Vacancy) {
+  const state = await readPortalState();
+  const rows = state.demoVacancies ?? [];
+  const index = rows.findIndex((row) => row.id === vacancy.id);
+  if (index >= 0) rows[index] = vacancy;
+  else rows.unshift(vacancy);
+  state.demoVacancies = rows;
+  await writePortalState(state);
+}
+
 export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<LodgeState> {
   const me = await requireMember();
   if (me.role === 'viewer') return { error: 'You need manager access to lodge a vacancy.' };
@@ -68,42 +98,47 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
     const lodged = (await getVacancies(me.customerId)).filter((vacancy) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit' }).format(new Date(vacancy.created_at)) === month).length;
     if (lodged >= vacancyCap) return { error: planCapMessage('vacancy', tier) };
   }
-  if (hireDemoEnabled()) {
-    const parsed = LodgeSchema.safeParse(Object.fromEntries(form));
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form' };
-    if (parsed.data.adOption !== 'none' && parsed.data.chargeOnFile !== 'on') return { error: 'Tick to charge the ad to the payment method on file, or choose talent search only.' };
-    return { ok: true, jobId: '1730999' };
-  }
-  const parsed = LodgeSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form' };
-  const f = parsed.data;
-  if (f.adOption !== 'none' && f.chargeOnFile !== 'on') return { error: 'Tick to charge the ad to the payment method on file, or choose talent search only.' };
-
-  const db = createAdmin();
-  const { data: site } = await db.from('hire_sites').select('id, name').eq('id', f.siteId).eq('customer_id', me.customerId).single();
-  if (!site) return { error: 'Pick a workplace' };
-
+  const checked = vacancyFields(form);
+  if ('error' in checked) return { error: checked.error };
+  const f = checked.data;
+  const pay = checked.pay;
+  const sites = await getSites(me.customerId);
+  const site = matchSavedSite(sites, f.workplace);
   const remote = f.remoteTravel || f.remoteFlyDays || f.remoteAirport || f.remoteAccommodation
     ? { 'Travel hours paid': f.remoteTravel ?? '', 'Fly days': f.remoteFlyDays ?? '', 'Point of hire / airport': f.remoteAirport ?? '', Accommodation: f.remoteAccommodation ?? '' }
     : null;
   const mustHaves = f.mustHaves.split(/[\n,·]+/).map((s) => s.trim()).filter(Boolean);
 
+  if (hireDemoEnabled()) {
+    const id = crypto.randomUUID();
+    await saveDemoVacancy({
+      id, title: f.title, positions: f.positions, status: 'team_check', created_at: new Date().toISOString(),
+      pay_text: pay.payText, roster: f.roster || null, jobadder_job_id: '1730999', work_type: f.workType,
+      workplace_text: f.workplace, salary_type: pay.salaryType, sites: site ? { name: site.name, address: site.address } : null,
+      industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, hours_text: f.hoursText || null,
+      must_haves: mustHaves, ad_option: f.adOption, start_date: isoDate(f.startDate),
+    });
+    revalidatePath('/portal/hire');
+    return { ok: true, jobId: '1730999' };
+  }
+
+  const db = createAdmin();
   const { data: vac, error } = await db.from('vacancies').insert({
-    customer_id: me.customerId, site_id: site.id, title: f.title, positions: f.positions, work_type: f.workType,
-    industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, salary_type: f.salaryType,
-    start_date: isoDate(f.startDate), duration: f.duration || null,
-    pay_text: f.payText, hours_text: f.hoursText || null, roster: f.roster || null, remote_details: remote,
+    customer_id: me.customerId, site_id: site?.id ?? null, title: f.title, positions: f.positions, work_type: f.workType,
+    industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, salary_type: pay.salaryType,
+    start_date: isoDate(f.startDate), duration: f.duration || null, workplace_text: f.workplace,
+    pay_text: pay.payText, hours_text: f.hoursText || null, roster: f.roster || null, remote_details: remote,
     duties: f.duties || null, must_haves: mustHaves, ad_option: f.adOption, status: 'team_check', lodged_by: me.userId,
   }).select('id').single();
   if (error || !vac) return { error: 'Could not save the vacancy. Please try again.' };
 
-  // Create the job in NUCREW's JobAdder. One job ID from lodge to hire.
+  // Create the job when the client lodges. One job ID from lodge to hire.
   let jobId: string | undefined;
   try {
     jobId = await createJob({
       title: f.title, positions: f.positions, workType: f.workType, industry: f.industry, specialty: f.specialty,
-      workplace: site.name, locationId: f.locationId, salaryType: f.salaryType,
-      startDate: isoDate(f.startDate) ?? undefined, duration: f.duration, payText: f.payText, hoursText: f.hoursText,
+      workplace: f.workplace, locationId: f.locationId, salaryType: pay.salaryType,
+      startDate: isoDate(f.startDate) ?? undefined, duration: f.duration, payText: pay.payText, hoursText: f.hoursText,
       roster: f.roster, remote, duties: f.duties, mustHaves, adOption: f.adOption,
     });
     await db.from('vacancies').update({ jobadder_job_id: jobId }).eq('id', vac.id);
@@ -112,16 +147,55 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
   }
 
   await db.from('activity').insert([
-    { customer_id: me.customerId, vacancy_id: vac.id, text: `Vacancy lodged by ${me.fullName}${jobId ? ` · JobAdder job ${jobId}` : ''}` },
+    { customer_id: me.customerId, vacancy_id: vac.id, text: `Vacancy lodged by ${me.fullName}${jobId ? ` · Job ${jobId}` : ''}` },
     { customer_id: me.customerId, vacancy_id: vac.id, text: 'Our team is checking the ad', },
   ]);
   if (process.env.TEAM_ALERT_EMAIL) {
     await sendEmail({ name: 'NUCREW team', email: process.env.TEAM_ALERT_EMAIL }, `New vacancy to check: ${f.title} · ${me.customerName}`,
-      `<p>${me.customerName} lodged <b>${f.title} × ${f.positions}</b> at ${site.name}.</p><p>Advertising: ${f.adOption}. JobAdder job: ${jobId ?? 'not created, link by hand'}.</p><p>Polish the ad, post it, then Deploy Cobba.</p>`,
+      `<p>${me.customerName} lodged <b>${f.title} × ${f.positions}</b> at ${f.workplace}.</p><p>Advertising: ${f.adOption}. Job: ${jobId ?? 'not created, link by hand'}.</p><p>Polish the ad, post it, then Deploy Cobba.</p>`,
     ).catch(console.error);
   }
   revalidatePath('/portal/hire');
   return { ok: true, jobId };
+}
+
+export async function updateVacancy(_prev: LodgeState, form: FormData): Promise<LodgeState> {
+  const me = await requireMember();
+  if (me.role === 'viewer') return { error: 'You need manager access to edit a vacancy.' };
+  const vacancyId = String(form.get('vacancyId') ?? '');
+  const current = await getVacancy(me.customerId, vacancyId);
+  if (!current) return { error: 'That vacancy was not found.' };
+  const checked = vacancyFields(form);
+  if ('error' in checked) return { error: checked.error };
+  const f = checked.data;
+  const pay = checked.pay;
+  const sites = await getSites(me.customerId);
+  const site = matchSavedSite(sites, f.workplace);
+  const mustHaves = f.mustHaves.split(/[\n,·]+/).map((s) => s.trim()).filter(Boolean);
+
+  if (hireDemoEnabled()) {
+    await saveDemoVacancy({
+      ...current,
+      title: f.title, positions: f.positions, pay_text: pay.payText, roster: f.roster || null,
+      work_type: f.workType, workplace_text: f.workplace, salary_type: pay.salaryType,
+      sites: site ? { name: site.name, address: site.address } : null,
+      industry: f.industry, specialty: f.specialty || null, location_id: f.locationId,
+      hours_text: f.hoursText || null, must_haves: mustHaves, ad_option: f.adOption, start_date: isoDate(f.startDate),
+    });
+    revalidatePath('/portal/hire');
+    return { ok: true };
+  }
+
+  const db = createAdmin();
+  const { error } = await db.from('vacancies').update({
+    site_id: site?.id ?? null, title: f.title, positions: f.positions, work_type: f.workType,
+    industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, salary_type: pay.salaryType,
+    start_date: isoDate(f.startDate), workplace_text: f.workplace, pay_text: pay.payText,
+    hours_text: f.hoursText || null, roster: f.roster || null, must_haves: mustHaves, ad_option: f.adOption,
+  }).eq('id', vacancyId).eq('customer_id', me.customerId);
+  if (error) return { error: 'Could not save the vacancy. Please try again.' };
+  revalidatePath('/portal/hire');
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------- Module 5: book the interview

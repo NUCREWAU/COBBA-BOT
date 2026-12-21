@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Calculator } from "@/components/marketing/calculator";
 import { LegalPage } from "@/components/marketing/legal-page";
 import { redirectMarketingWhenComingSoon } from "@/lib/coming-soon";
+import { PLAN_GUARANTEE, PLAN_ORDER, PLAN_TIERS, signupOffer } from "@/lib/hire/plans";
 
 export const metadata: Metadata = { title: "Pricing | Cobba Bot", description: "Bronze, Silver and Gold mobilisation plans, and what the stack replaces." };
 
@@ -22,7 +23,27 @@ export default function PricingPage() {
   redirectMarketingWhenComingSoon();
   return (
     <LegalPage kicker="Pricing" title="About a sixth of one employee.">
-      <p>Bronze AUD $1,500, Silver AUD $3,000, Gold AUD $5,500 a month, plus GST. Every plan includes portal access, a dedicated AI agent for your business, native e-signing and full forms access, a dedicated branded mobile number, full access to the Powered by NUCREW workforce management support team, zero markup on labour hire and payroll-managed services, and no sign-over period. Bronze includes 500 SMS/month and standard support. Silver includes 1,500 SMS/month and standard support with faster response times. Gold includes unlimited SMS, multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support. <Link href="/waitlist">Join the waitlist</Link>.</p>
+      <p className="pricing-guarantee">{PLAN_GUARANTEE}</p>
+      <div className="pricing-cards">
+        {PLAN_ORDER.map((tier) => {
+          const offer = signupOffer(tier);
+          const plan = PLAN_TIERS[tier];
+          return (
+            <article key={tier} className={`pricing-card ${tier}${offer.popular ? " hot" : ""}`}>
+              <div className="pricing-card-top">
+                <p>{plan.label}</p>
+                {offer.popular ? <em>Most Popular</em> : null}
+              </div>
+              <s>{offer.standardLabel}</s>
+              <strong>{offer.billedLabel}</strong>
+              <span>{offer.saveLabel}</span>
+              {plan.lead ? <b className="pricing-lead">{plan.lead}</b> : null}
+              <ul>{plan.features.map((line) => <li key={line}>{line}</li>)}</ul>
+            </article>
+          );
+        })}
+      </div>
+      <p>Sign up today and Bronze is AUD $1,500, Silver is AUD $3,000, and Gold is AUD $5,500 a month, plus GST. Bronze includes 100 SMS / month. Silver includes 500 SMS / month. Gold includes unlimited SMS. Bronze or Silver top-up and overage is billed at cost, AUD $0.08 + GST per SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
       <Calculator />
       <h2>What it replaces</h2>
       <table className="stack">

@@ -8,17 +8,6 @@ import { ASSISTANT_PERSONAS, wantsEscalation, type AssistantSection } from "./se
 
 export type { ChatTurn };
 
-function perthHour() {
-  return Number(new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Perth", hour: "numeric", hour12: false }).format(new Date()));
-}
-
-function dayGreeting() {
-  const hour = perthHour();
-  if (hour < 12) return "Morning";
-  if (hour < 17) return "Afternoon";
-  return "Evening";
-}
-
 function pick(seed: string, options: string[]) {
   let total = 0;
   for (const char of seed) total = (total + char.charCodeAt(0)) % options.length;
@@ -58,26 +47,42 @@ function smallTalk(section: AssistantSection, question: string) {
   const greeting = /^(hey|hi|hello|g'day|gday|howdy|yo|morning|good morning|afternoon|good afternoon|evening|good evening)\b/.test(q)
     || /\b(how are you|how's it going|hows it going|how are ya|how's things|how are things)\b/.test(q);
   if (!greeting || workish) return null;
-  const opener = /\bmorning\b/.test(q) ? "Morning" : /\bafternoon\b/.test(q) ? "Afternoon" : /\bevening\b/.test(q) ? "Evening" : dayGreeting();
-  return pick(q, [
-    `${opener}. Yeah, going well thanks. How's your day going? Ask me anything on ${badge} when you're ready.`,
-    `G'day. All good here, thanks for asking. What can I help with on ${badge}?`,
-    `${opener}. Pretty good, thanks. ${help[section]}`,
-  ]);
+  return "Thanks for the message — what can I help you with?";
 }
 
-function fallbackReply(section: AssistantSection, question: string, live: LivePortalFacts) {
+function liveSlice(question: string, live: LivePortalFacts) {
+  const q = question.toLowerCase();
+  if (/vacanc/.test(q)) {
+    const vacancy = live.summary.split(/(?<=\.)\s+/).find((part) => /vacanc/i.test(part));
+    return vacancy || live.tenant;
+  }
+  if (/mobilis|missing|expir|who needs|document/.test(q)) {
+    return [live.needs, live.summary].filter(Boolean).join(" ") || live.tenant;
+  }
+  if (/quote|pending|approved|payroll/.test(q)) return live.pay || live.tenant;
+  if (/plan|allowance|subscription|tier|sms allowance|sms left|sms included/.test(q) || /set-?up/.test(q)) return live.tenant;
+  if (/status|where are we/.test(q)) return live.tenant;
+  return "";
+}
+
+function fallbackReply(section: AssistantSection, question: string, live: LivePortalFacts, history: { role: string; body: string }[] = []) {
   const chat = smallTalk(section, question);
   if (chat) return chat;
   const q = question.toLowerCase();
+  const earlier = history.filter((turn) => turn.role === "user").at(-1)?.body;
+  const followOn = earlier && earlier.toLowerCase() !== q ? ` Following on from “${earlier.slice(0, 80)}”.` : "";
+  const liveBit = liveSlice(question, live);
+  if (liveBit) return `Happy to help.${followOn} ${liveBit}`;
   if (section === "setup") {
     if (q.includes("plan") || q.includes("bronze") || q.includes("silver") || q.includes("gold") || q.includes("price")) {
-      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST. Every plan includes a dedicated branded mobile number provided, a dedicated AI agent for your business, and full access to the Powered by NUCREW team to support workforce management across your business. Bronze includes 500 SMS/month and standard support. Silver includes 1,500 SMS/month and standard support with faster response times. Gold includes unlimited SMS, multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support. If Bronze or Silver goes over the allowance, top-up packs and overage are billed at cost, AUD $0.08 + GST per SMS. Every plan also has zero markup on labour hire and payroll-managed services, and no sign-over period, so you can transition workers permanently anytime with a $0 fee. No lock-in. Billed every 4 weeks from the sign-up date, with 4 weeks' notice to cancel. SEEK ads and medicals are billed at cost, with zero markup.";
+      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST. Every plan includes 100k+ Database & Networks, a dedicated branded mobile number provided, a dedicated AI agent for your business, and full access to the Powered by NUCREW team to support workforce management across your business. Bronze includes 100 SMS / month and standard support. Silver includes 500 SMS / month and faster response support. Gold includes unlimited SMS, multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support. If Bronze or Silver goes over the allowance, top-up packs and overage are billed at cost, AUD $0.08 + GST per SMS. Every plan also has zero markup on labour hire and payroll-managed services, and no sign-over period, so you can transition workers permanently anytime with a $0 fee. No lock-in. Billed every 4 weeks from the sign-up date, with 4 weeks' notice to cancel. All SEEK job ads are 30-day Branded StandOut advertisements. Approximate pricing is subject to the ad post, based on SEEK’s live rate for the role category and location at posting. SEEK ads and medicals are invoiced and direct debited at exact cost price, with zero markup.";
     }
     if (q.includes("approv") || q.includes("hello@") || q.includes("lock")) {
       return "The rest of the portal stays locked until all 6 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
     }
-    return "Happy to help with Customer Set-up. There are 6 steps: company details and contacts, sites, a Stripe monthly plan, terms, brand, then credit and insurance. After that, hello@ approves the account.";
+    return live.tenant
+      ? `Happy to help with Customer Set-up.${followOn} ${live.tenant}`
+      : "Happy to help with Customer Set-up. There are 6 steps: company details and contacts, sites, a Stripe monthly plan, terms, brand, then credit and insurance. After that, hello@ approves the account.";
   }
   if (section === "hire") {
     if (q.includes("shortlist") || q.includes("star") || q.includes("scor")) {
@@ -89,7 +94,9 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
     if (q.includes("sms") || q.includes("email") || q.includes("outreach")) {
       return "Candidate outreach is SMS and email only, in your company name, and each message is kept on the record.";
     }
-    return "Happy to help on Cobba Hire. Lodge a vacancy with the work type, category, saved site, location, pay, roster, and must-haves. If the roster is remote, add the FIFO or DIDO travel details too.";
+    return live.tenant
+      ? `Happy to help on Cobba Hire.${followOn} ${live.tenant}`
+      : "Happy to help on Cobba Hire. Lodge a vacancy with the work type, category, saved site, location, pay, roster, and must-haves. If the roster is remote, add the FIFO or DIDO travel details too.";
   }
   if (section === "onboard") {
     if (q.includes("who needs") || q.includes("needs me") || /\bno\b/.test(q) || q.includes("outstanding")) {
@@ -106,9 +113,9 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
     if (q.includes("template") || q.includes("deploy") || q.includes("checklist") || q.includes("ticket")) {
       return "Pick a template on Add a new hire and hit Deploy. Mobilising then shows the seven numbered sections, and each item is YES, NO or N/A. Follow-ups go by SMS and email.";
     }
-    return live.summary
-      ? `Here's where Cobba Onboard is at. ${live.summary} Ask who needs you, what's still NO, or when a Mobe Pack is ready.`
-      : "Happy to help on Cobba Onboard. Start on Add a new hire, then Mobilising, or ask who needs you, what's still NO, or when a Mobe Pack is ready.";
+    return live.tenant
+      ? `Happy to help on Cobba Onboard.${followOn} ${live.tenant}`
+      : "Happy to help on Cobba Onboard. Start on Add a new hire, then Mobilising, or ask who needs you, what's still outstanding, or when a Mobe Pack is ready.";
   }
   if (section === "pay") {
     if (q.includes("receipt") || q.includes("gst") || q.includes("stripe") || q.includes("billing") || q.includes("plan")) {
@@ -125,8 +132,8 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
         ? `Here's the payroll picture. ${live.pay} Once a quote is approved, the client’s job is done.`
         : "Confirm company and billing first, then approve pending quotes. Once a quote is approved, the client’s job is done.";
     }
-    return live.summary
-      ? `Here's where Cobba Pay is at. ${live.summary} Confirm company and billing, then approve pending quotes.`
+    return live.pay
+      ? `Happy to help on Cobba Pay.${followOn} ${live.pay}`
       : "Happy to help on Cobba Pay. Confirm company and billing first, then approve pending quotes. Direct hires stay out of Cobba Pay.";
   }
   if (q.includes("leave") || q.includes("cancel")) {
@@ -146,16 +153,16 @@ export async function answerSectionQuestion(input: {
   history?: ChatTurn[];
 }) {
   const live = await livePortalFacts(input.section, input.customerId);
-  const fallback = fallbackReply(input.section, input.question, live);
-  const facts = [sectionFacts(input.section, input.accountFacts), live.summary, live.needs, live.mobe, live.medical, live.pay]
+  const fallback = fallbackReply(input.section, input.question, live, input.history);
+  const facts = [sectionFacts(input.section, input.accountFacts), live.tenant, live.summary, live.needs, live.mobe, live.medical, live.pay]
     .filter(Boolean)
     .join("\n");
   const reply = await completeAssistantChat({
     system: sectionSystemPrompt(input.section),
     history: priorChatTurns(input.history, input.question),
-    user: `Section: ${ASSISTANT_PERSONAS[input.section].badge}\nFacts:\n${maskSensitive(facts).slice(0, 2500)}\nQuestion: ${maskSensitive(input.question).slice(0, 800)}\nDraft reply already prepared: ${fallback}`,
+    user: `Section: ${ASSISTANT_PERSONAS[input.section].badge}\nFacts:\n${maskSensitive(facts).slice(0, 4000)}\nQuestion: ${maskSensitive(input.question).slice(0, 800)}\nDraft reply already prepared: ${fallback}`,
   });
-  return reply || fallback;
+  return maskSensitive(reply || fallback);
 }
 
 export function shouldEscalateQuestion(question: string, reply: string) {

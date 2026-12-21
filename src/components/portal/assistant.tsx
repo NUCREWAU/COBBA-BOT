@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BotFace } from "@/components/brand/bot-face";
@@ -41,18 +40,23 @@ export function AssistantDock({ staff }: { staff: boolean }) {
 
   if (!staff || !persona) return null;
   const section = persona.section;
-
   async function ask(question: string) {
     const value = question.trim();
     if (!value || busy) return;
     setBusy(true);
     setText("");
-    setMessages((list) => [...list, { id: `local-${Date.now()}`, role: "user", body: value, cards: [] }]);
+    const nextMessages = [...messages, { id: `local-${Date.now()}`, role: "user" as const, body: value, cards: [] }];
+    setMessages(nextMessages);
     try {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: value, pathname, section }),
+        body: JSON.stringify({
+          text: value,
+          pathname,
+          section,
+          messages: nextMessages.map(({ role, body }) => ({ role, body })),
+        }),
       });
       const payload = (await response.json()) as { reply?: { body: string; cards: AssistantCard[] }; message?: string };
       const reply = payload.reply ?? { body: payload.message || "Cobba Bot could not answer just then.", cards: [] };
@@ -60,26 +64,6 @@ export function AssistantDock({ staff }: { staff: boolean }) {
     } catch {
       setMessages((list) => [...list, { id: `bot-${Date.now()}`, role: "assistant", body: "Cobba Bot could not answer just then.", cards: [] }]);
     }
-    setBusy(false);
-  }
-
-  async function escalate() {
-    if (busy) return;
-    setBusy(true);
-    const response = await fetch("/api/assistant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "escalate",
-        text: text.trim() || messages.filter((message) => message.role === "user").at(-1)?.body || "",
-        pathname,
-        messages: messages.map(({ role, body }) => ({ role, body })),
-      }),
-    });
-    const payload = (await response.json()) as { reply?: { body: string; cards: AssistantCard[] }; message?: string };
-    const reply = payload.reply ?? { body: payload.message || "Your question is logged for the COBBA BOT team at hello@cobbabot.com.au.", cards: [] };
-    setMessages((list) => [...list, { id: `bot-${Date.now()}`, role: "assistant", body: reply.body, cards: reply.cards ?? [] }]);
-    setText("");
     setBusy(false);
   }
 
@@ -137,17 +121,16 @@ export function AssistantDock({ staff }: { staff: boolean }) {
   return (
     <>
       {!open ? (
-        <button className="assist-fab is-collapsed" type="button" aria-label={persona.pill} onClick={() => setOpen(true)}>
-          <BotFace size={22} />
-          <span>{persona.pill}</span>
+        <button className="assist-fab is-collapsed" type="button" aria-label="Ask COBBA" onClick={() => setOpen(true)}>
+          <BotFace size={34} />
         </button>
       ) : null}
       {open ? (
-        <aside className="assist phone-open" aria-label={persona.title}>
+        <aside className="assist phone-open" aria-label="Ask COBBA">
           <header className="assist-head">
-            <BotFace size={26} />
+            <BotFace size={22} />
             <div>
-              <strong>{persona.title}</strong>
+              <strong>Ask COBBA</strong>
               <span><i className="assist-live" /> {persona.badge}</span>
             </div>
             <button type="button" aria-label="Close assistant" onClick={() => setOpen(false)}>×</button>
@@ -182,17 +165,6 @@ export function AssistantDock({ staff }: { staff: boolean }) {
             <div ref={end} />
           </div>
           <div className="assist-compose">
-            <div className="assist-actions">
-              {persona.actions.map((action) =>
-                action.href ? <Link key={action.label} href={action.href}>{action.label}</Link> : null,
-              )}
-              <button type="button" onClick={() => void escalate()} disabled={busy}>Ask COBBA BOT team</button>
-            </div>
-            <div className="assist-chips">
-              {persona.chips.map((chip) => (
-                <button key={chip} type="button" onClick={() => void ask(chip)}>{chip}</button>
-              ))}
-            </div>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -213,13 +185,12 @@ export function AssistantDock({ staff }: { staff: boolean }) {
               <input
                 value={text}
                 onChange={(event) => setText(event.target.value)}
-                placeholder={editing ? "Edit the draft" : `Ask ${persona.title}`}
-                aria-label={`Ask ${persona.title}`}
+                placeholder={editing ? "Edit the draft" : "Message Ask COBBA"}
+                aria-label="Message Ask COBBA"
               />
               <button type="button" aria-label="Voice input" onClick={listen}>♩</button>
               <button className="assist-send" type="submit" aria-label="Send" disabled={busy}>↑</button>
             </form>
-            <p className="assist-foot">ASKS BEFORE IT SENDS ANYTHING · EVERY ACTION LOGGED</p>
           </div>
         </aside>
       ) : null}

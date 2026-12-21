@@ -2,18 +2,18 @@
 
 .wrap {
   --chip-font: 12.5px;
-  --chip-max: 122px;
+  --chip-max: 168px;
   --tab-font: 13px;
   --ring-max: 640px;
   width: 100%;
 }
-.lg { --chip-font: 12.5px; --chip-max: 122px; --tab-font: 13px; --ring-max: 640px; }
-.md { --chip-font: 11px;   --chip-max: 98px;  --tab-font: 12px; --ring-max: 440px; }
-.sm { --chip-font: 10.5px; --chip-max: 84px;  --tab-font: 11.5px; --ring-max: 374px; }
+.lg { --chip-font: 12.5px; --chip-max: 168px; --tab-font: 13px; --ring-max: 640px; }
+.md { --chip-font: 11px;   --chip-max: 148px; --tab-font: 12px; --ring-max: 440px; }
+.sm { --chip-font: 10.5px; --chip-max: 132px; --tab-font: 11.5px; --ring-max: 374px; }
 
 /* Phones: whatever size was asked for, use the small chips */
 @media (max-width: 640px) {
-  .lg, .md { --chip-font: 10.5px; --chip-max: 84px; --tab-font: 11.5px; --ring-max: 374px; }
+  .lg, .md { --chip-font: 10.5px; --chip-max: 132px; --tab-font: 11.5px; --ring-max: 374px; }
 }
 
 .ring {

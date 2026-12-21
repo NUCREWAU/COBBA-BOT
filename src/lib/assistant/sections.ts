@@ -14,7 +14,6 @@ export type AssistantPersona = {
   badge: string;
   pill: string;
   greeting: string;
-  chips: string[];
   actions: AssistantAction[];
   subjectTag: string;
 };
@@ -25,14 +24,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     title: "Cobba Set-up Assistant",
     badge: "Customer Set-up",
     pill: "Ask Cobba Set-up",
-    greeting:
-      "G'day. I can walk you through the 6-step Customer Set-up checklist and whether hello@cobbabot.com.au has approved the account. Say hello, or ask about any step.",
-    chips: [
-      "What are the 6 set-up steps?",
-      "Which monthly plans are available?",
-      "Why is the rest of the portal locked?",
-      "Has hello@ approved this account?",
-    ],
+    greeting: "G'day! What can I help you with today?",
     actions: [
       { label: "Company details", href: "/portal/setup#company", kind: "link" },
       { label: "Sites", href: "/portal/setup#sites", kind: "link" },
@@ -46,14 +38,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     title: "Cobba Hire Assistant",
     badge: "Cobba Hire",
     pill: "Ask Cobba Hire",
-    greeting:
-      "G'day. I can help you lodge a vacancy, read a shortlist, book an interview, and follow SMS and email outreach. Say hello, or ask what you need.",
-    chips: [
-      "How do I lodge a vacancy?",
-      "How does shortlist scoring work?",
-      "How do I book an interview?",
-      "How does SMS and email outreach work?",
-    ],
+    greeting: "G'day! What can I help you with today?",
     actions: [
       { label: "Lodge a vacancy", href: "/portal/hire/lodge", kind: "link" },
       { label: "Open shortlist", href: "/portal/hire/shortlist", kind: "link" },
@@ -66,14 +51,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     title: "Cobba Onboard Assistant",
     badge: "Cobba Onboard",
     pill: "Ask Cobba Onboard",
-    greeting:
-      "G'day. I can help with templates, a new hire, the Mobilising checklist, and when a Mobe Pack goes out with CC to hello@cobbabot.com.au. Say hello, or ask who needs you.",
-    chips: [
-      "Who needs me today?",
-      "How do I deploy a hire?",
-      "What is on a mobilisation template?",
-      "When is a Mobe Pack sent?",
-    ],
+    greeting: "G'day! What can I help you with today?",
     actions: [
       { label: "Create a new template", href: "/portal/onboard/templates", kind: "link" },
       { label: "Add a new hire", href: "/portal/onboard/add", kind: "link" },
@@ -86,14 +64,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     title: "Cobba Pay Assistant",
     badge: "Cobba Pay",
     pill: "Ask Cobba Pay",
-    greeting:
-      "G'day. Confirm company and billing first, then approve pending quotes. Once a quote is approved, the client’s job is done. Direct hires stay out of Cobba Pay.",
-    chips: [
-      "Who enters Cobba Pay?",
-      "What do I confirm before pending offers?",
-      "What happens after I approve a quote?",
-      "When are weekly invoices sent?",
-    ],
+    greeting: "G'day! What can I help you with today?",
     actions: [
       { label: "Open billing portal", kind: "billing" },
       { label: "GST receipts", href: "/portal/setup#billing", kind: "link" },
@@ -106,14 +77,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     title: "Cobba Account Assistant",
     badge: "Settings",
     pill: "Ask Cobba Account",
-    greeting:
-      "G'day. I can help with account details, Stripe receipts, the billing portal, team access, and Leave COBBA BOT. Say hello, or ask about any of those.",
-    chips: [
-      "How do I update account details?",
-      "Where are Stripe receipts and the billing portal?",
-      "How does team access work?",
-      "What happens if I leave COBBA BOT?",
-    ],
+    greeting: "G'day! What can I help you with today?",
     actions: [
       { label: "Open billing portal", kind: "billing" },
       { label: "Customer set-up", href: "/portal/setup", kind: "link" },

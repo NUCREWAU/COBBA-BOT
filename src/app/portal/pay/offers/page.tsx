@@ -40,7 +40,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           </div>
           <div className="pad">
             {current.quote && <PayQuoteSummary quote={current.quote} />}
-            <ApproveOfferForm offerId={current.id} name={current.name} role={current.role} startDate={current.startDate} rate={current.rate} roster={current.roster} site={current.site} />
+            <ApproveOfferForm offerId={current.id} name={current.name} role={current.role} startDate={current.startDate} rate={current.rate} roster={current.roster} site={current.site} awardLabel={current.quote?.awardLabel} />
           </div>
         </section>
       )}

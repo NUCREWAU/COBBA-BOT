@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { addSite, saveBrand, saveCompany, saveCredit, saveSupervisors, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
 import type { SupervisorPair } from '@/lib/hire/supervisors';
-import { PLAN_ORDER, PLAN_TIERS, SMS_ALLOWANCES, SMS_OVERAGE, aud, audCents, type PlanTier } from '@/lib/hire/plans';
+import { PLAN_GUARANTEE, PLAN_ORDER, PLAN_TIERS, SMS_ALLOWANCES, SMS_OVERAGE, aud, audCents, signupOffer, type PlanTier } from '@/lib/hire/plans';
 import { TERMS_OF_BUSINESS } from '@/lib/hire/terms';
 import type { BillingReceipt, HireCustomer } from '@/lib/hire/customer';
 import { fmtDate } from '@/lib/hire/format';
@@ -177,15 +177,23 @@ export function SetupBoard(props: {
           <p><b>Billed every 4 weeks</b> from the sign-up date{c.active_since ? ` (${fmtDate(c.active_since)})` : ''}.</p>
           <p><b>4 weeks’ notice</b> to cancel from the notice date.</p>
         </div>
+        <p className="plan-guarantee">{PLAN_GUARANTEE}</p>
         <div className="plan-grid" role="radiogroup" aria-label="Subscription plan">
           {PLAN_ORDER.map((tier) => {
             const item = PLAN_TIERS[tier];
+            const offer = signupOffer(tier);
             return (
-              <button key={tier} type="button" role="radio" aria-checked={plan === tier} className="plan-card" onClick={() => setPlan(tier)}>
+              <button key={tier} type="button" role="radio" aria-checked={plan === tier} className={`plan-card ${tier}${offer.popular ? ' popular' : ''}`} onClick={() => setPlan(tier)}>
                 <span className="radio" aria-hidden="true" />
-                <b>{item.label}</b>
-                <strong>AUD ${item.monthlyExGst.toLocaleString('en-AU')} / month (+ GST)</strong>
+                <span className="plan-card-top">
+                  <b>{item.label}</b>
+                  {offer.popular ? <span className="plan-popular">Most Popular</span> : null}
+                </span>
+                <s className="plan-was">{offer.standardLabel}</s>
+                <strong>{offer.billedLabel}</strong>
+                <span className="plan-save">{offer.saveLabel}</span>
                 <em>{aud(item.monthlyIncGst)} incl. GST</em>
+                {item.lead ? <span className="plan-lead">{item.lead}</span> : null}
                 <ul>
                   {item.features.map((feature) => <li key={feature}>{feature}</li>)}
                 </ul>
@@ -198,7 +206,7 @@ export function SetupBoard(props: {
           <p className="setup-copy">These items are direct debited on top of the subscription, at cost, with zero markup.</p>
           <div className="cost-row">
             <b>Dedicated branded mobile number and SMS</b>
-            <p>Each client gets a dedicated branded mobile number. Bronze includes 500 SMS/month and Silver includes 1,500 SMS/month. Gold includes unlimited SMS. If Bronze or Silver goes over the monthly allowance, top-up packs and overage are billed at cost, {SMS_OVERAGE}.</p>
+            <p>Each client gets a dedicated branded mobile number. Bronze includes 100 SMS / month and Silver includes 500 SMS / month. Gold includes unlimited SMS. If Bronze or Silver goes over the monthly allowance, top-up packs and overage are billed at cost, {SMS_OVERAGE}.</p>
             <ul>
               {SMS_ALLOWANCES.map((row) => <li key={row.tier}>{row.tier} — {row.allowance}</li>)}
               <li>Bronze and Silver top-up or overage — {SMS_OVERAGE}</li>
@@ -206,7 +214,7 @@ export function SetupBoard(props: {
           </div>
           <div className="cost-row">
             <b>SEEK job ads</b>
-            <p>Invoiced and direct debited at exact cost price, with zero markup.</p>
+            <p>All SEEK job ads are 30-day Branded StandOut advertisements. Approximate pricing is subject to the ad post, based on SEEK’s live rate for the role category and location at posting. Invoiced and direct debited at exact cost price, with zero markup.</p>
           </div>
           <div className="cost-row">
             <b>Pre-employment medicals</b>

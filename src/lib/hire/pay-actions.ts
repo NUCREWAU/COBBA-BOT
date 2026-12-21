@@ -7,7 +7,8 @@ import { getCustomer, getOnboardPeople } from './data';
 import { candidateName } from './format';
 import { isNucrewAdmin } from './nucrew';
 import { sendPayrollAlert } from './pay-mail';
-import { AU_STATES, PO_FREQUENCIES, awardById, calculateQuote, isAuState, type RateStructure } from './payroll-costs';
+import { AU_STATES, PO_FREQUENCIES, audHour, awardByName, calculateQuote, cleanAwardName, hourlyRateBreakdown, isAuState, type RateStructure } from './payroll-costs';
+import { payrollQuoteSummary } from './pay-quote-summary';
 import { paySetupComplete, readPortalState, writePortalState, type PayChecklistKey } from './portal-state';
 import { requireMember } from './session';
 import { cleanSupervisor, supervisorFilled } from './supervisors';
@@ -30,7 +31,7 @@ const QuoteSchema = z.object({
   site: z.string().trim().min(2, 'Add the site').max(80),
   startDate: z.string().trim().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use DD/MM/YYYY for the start date'),
   state: z.enum(AU_STATES),
-  awardId: z.string().trim().min(1, 'Choose a Modern Award'),
+  awardLabel: z.string().trim().min(2, 'Enter the Modern Award name').max(160),
   rateStructure: z.enum(['casual-flat', 'penalty']),
   hourlyRate: z.coerce.number().positive('Add the hourly pay rate'),
   ordinaryHours: z.coerce.number().min(0).max(168),
@@ -126,19 +127,22 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
   if (hours.ordinary + hours.overtime + hours.saturday + hours.sunday + hours.publicHoliday <= 0) {
     return { error: 'Add the hours for this quote.' };
   }
-  const award = awardById(parsed.data.awardId);
+  const awardName = cleanAwardName(parsed.data.awardLabel);
+  if (awardName.length < 2) return { error: 'Enter the Modern Award name.' };
+  const award = awardByName(awardName);
   const calc = calculateQuote({
     state: parsed.data.state,
-    awardId: award.id,
+    awardName,
     rateStructure: parsed.data.rateStructure as RateStructure,
     hourlyRate: parsed.data.hourlyRate,
     hours,
   });
   const state = await readPortalState();
   if (!paySetupComplete(state.paySetup)) return { error: 'Confirm company and billing details before submitting a quote.' };
+  const hourly = hourlyRateBreakdown(parsed.data.hourlyRate, parsed.data.state);
   const rateLabel = parsed.data.rateStructure === 'casual-flat'
-    ? `AUD $${parsed.data.hourlyRate.toFixed(2)} / hour casual flat`
-    : `AUD $${parsed.data.hourlyRate.toFixed(2)} / hour penalty rates`;
+    ? `${audHour(hourly.exGst)} + GST all-inclusive · casual flat`
+    : `${audHour(hourly.exGst)} + GST all-inclusive · penalty rates`;
   state.offers.unshift({
     id: `offer-${crypto.randomUUID()}`,
     workerId: null,
@@ -156,9 +160,10 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
     quote: {
       state: parsed.data.state,
       awardId: award.id,
-      awardLabel: award.label,
+      awardLabel: awardName,
       rateStructure: parsed.data.rateStructure,
       hourlyRate: parsed.data.hourlyRate,
+      hourly,
       hours,
       wages: calc.wages,
       superannuation: calc.superannuation,
@@ -216,7 +221,7 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
       mobile: offer.mobile || person?.candidate.mobile || null,
       rate: offer.rate,
       roster: offer.roster,
-      checklist: { jobadder: false, letter: false, contract: false, whs: false, atd: false, astute: false },
+      checklist: { placement: false, letter: false, contract: false, whs: false, atd: false, astute: false },
       payrollReady: false,
       super12Active: false,
     });
@@ -224,11 +229,7 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
   await writePortalState(state);
   const customer = await getCustomer(me.customerId);
   try {
-    await sendPayrollAlert(`Quote approved · ${offer.name}`, [
-      `${offer.name} is Quote Approved — Sent to Payroll.`,
-      `${customer?.name || 'Client'} · ${offer.role} · ${offer.site} · start ${parsed.data.startDate}`,
-      `${offer.rate} · ${offer.roster}`,
-    ]);
+    await sendPayrollAlert(`Quote approved · ${offer.name}`, payrollQuoteSummary(offer, customer?.name || 'Client', parsed.data.startDate));
   } catch {
     // The quote stays approved if the payroll ping cannot be sent in local review.
   }
@@ -243,7 +244,7 @@ export async function togglePayStep(form: FormData) {
   const key = String(form.get('key') ?? '') as PayChecklistKey;
   const state = await readPortalState();
   const worker = state.payWorkers.find((row) => row.id === workerId);
-  if (!worker || key !== 'jobadder') throw new Error('That payroll item was not found.');
+  if (!worker || key !== 'placement') throw new Error('That payroll item was not found.');
   worker.checklist[key] = !worker.checklist[key];
   await writePortalState(state);
   refreshPay();

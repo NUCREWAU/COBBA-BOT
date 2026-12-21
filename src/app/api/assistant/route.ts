@@ -4,6 +4,7 @@ import { escalateToCobbaBot } from "@/lib/assistant/escalate";
 import { loadAssistantHistory, saveAssistantTurn } from "@/lib/assistant/history";
 import { phraseAssistantReply } from "@/lib/assistant/model";
 import { wantsEscalation } from "@/lib/assistant/sections";
+import { maskSensitive } from "@/lib/assistant/mask";
 import { answerAssistant, confirmDraft, factsForModel } from "@/lib/assistant/tools";
 
 export async function GET() {
@@ -61,12 +62,20 @@ export async function POST(request: Request) {
   await saveAssistantTurn(session.supabase, session.profile, { role: "user", body: text });
   const structured = await answerAssistant(session, text);
   const readOnly = structured.cards.every((card) => card.kind === "result") || structured.cards.length === 0;
-  const history = (await loadAssistantHistory(session.supabase, session.profile)).map((turn) => ({ role: turn.role, body: turn.body }));
-  const body = readOnly
+  const stored = (await loadAssistantHistory(session.supabase, session.profile)).map((turn) => ({ role: turn.role, body: turn.body }));
+  const posted = readChatTurns(payload.messages);
+  const history = posted.length >= stored.length ? posted : stored;
+  const greeting = /^(hey|hi|hello|g'day|gday|howdy|yo|morning|good morning|afternoon|good afternoon|evening|good evening)\b/i.test(text.trim());
+  const facts = await factsForModel(session);
+  const liveQuestion = /(vacanc|mobilis|missing|expir|quote|pending|plan|sms|set-?up|status|where are we|subscription)/i.test(text);
+  const fallback = liveQuestion && facts ? `Happy to help. ${facts}` : structured.body;
+  const body = greeting
+    ? "Thanks for the message — what can I help you with?"
+    : readOnly
     ? await phraseAssistantReply({
         question: text,
-        facts: await factsForModel(session),
-        fallback: structured.body,
+        facts,
+        fallback,
         history,
       })
     : structured.body;
@@ -84,7 +93,7 @@ export async function POST(request: Request) {
       replyBody = `${body} ${routed.message}`.trim();
     }
   }
-  const reply = { body: replyBody, cards: structured.cards };
+  const reply = { body: maskSensitive(replyBody), cards: structured.cards };
   await saveAssistantTurn(session.supabase, session.profile, { role: "assistant", body: reply.body, cards: reply.cards });
   return Response.json({ ok: true, reply });
 }

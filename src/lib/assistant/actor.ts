@@ -89,5 +89,5 @@ export function readChatTurns(value: unknown) {
       return { role, body: body.slice(0, 1000) };
     })
     .filter((item): item is { role: "user" | "assistant"; body: string } => Boolean(item))
-    .slice(-12);
+    .slice(-20);
 }

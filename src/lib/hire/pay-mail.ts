@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { mkdir, writeFile } from 'node:fs/promises';
+import { hireDemoEnabled } from './demo-flag';
 import { sendEmail } from './integrations/graph';
 
 /** Internal Cobba Pay quote and new-starter alerts. */
@@ -17,6 +19,16 @@ export function escapeHtml(value: string) {
 }
 
 export async function sendPayrollAlert(subject: string, lines: string[]) {
+  if (hireDemoEnabled()) {
+    await mkdir('/tmp/cobba-payroll-alerts', { recursive: true });
+    await writeFile('/tmp/cobba-payroll-alerts/latest.json', JSON.stringify({
+      to: PAYROLL_INBOX.email,
+      subject,
+      lines,
+      html: payAlertHtml(lines),
+      at: new Date().toISOString(),
+    }, null, 2));
+  }
   await sendEmail(PAYROLL_INBOX, subject, payAlertHtml(lines));
 }
 

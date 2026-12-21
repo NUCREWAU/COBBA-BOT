@@ -1,11 +1,15 @@
-import { LOCKED_QUOTE_TERMS, money } from '@/lib/hire/payroll-costs';
+import { HourlyRateBreakdown } from '@/components/hire/HourlyRateBreakdown';
+import { LOCKED_QUOTE_TERMS, hourlyRateBreakdown, isAuState, money } from '@/lib/hire/payroll-costs';
 import type { PayQuoteDetails } from '@/lib/hire/portal-state';
 import { supervisorLine } from '@/lib/hire/supervisors';
 
 export function PayQuoteSummary({ quote }: { quote: PayQuoteDetails }) {
+  const hourly = quote.hourly ?? (isAuState(quote.state) ? hourlyRateBreakdown(quote.hourlyRate, quote.state) : null);
   return (
     <div className="quote-summary">
-      <p className="setup-copy">{quote.state} · {quote.awardLabel} · {quote.rateStructure === 'casual-flat' ? 'Casual Flat Rate' : 'Penalty Rates'}</p>
+      <p className="setup-copy">Modern Award: {quote.awardLabel}</p>
+      <p className="setup-copy">{quote.state} · {quote.rateStructure === 'casual-flat' ? 'Casual Flat Rate' : 'Penalty Rates'}</p>
+      {hourly && <HourlyRateBreakdown breakdown={hourly} penalty={quote.rateStructure === 'penalty'} />}
       <div className="quote-row"><span>Wages</span><b>{money(quote.wages)}</b></div>
       <div className="quote-row"><span>Superannuation</span><b>{money(quote.superannuation)}</b></div>
       <div className="quote-row"><span>Payroll Tax</span><b>{money(quote.payrollTax)}</b></div>

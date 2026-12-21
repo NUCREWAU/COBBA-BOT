@@ -1,17 +1,17 @@
 /**
- * NUCREW JobAdder field values, inspected on au6.jobadder.com on 21/12/2026.
- * LodgeForm and the JobAdder client both import this file so dropdowns and the API payload stay aligned.
+ * Recruitment field values used by the lodge form and the job client.
+ * Dropdowns and the API payload stay aligned.
  */
 
-export type JobAdderWorkTypeKey = 'permanent' | 'contract' | 'temp' | 'casual';
+export type JobAdderWorkTypeKey = 'permanent' | 'casual';
 export type JobAdderSalaryType = 'PerYear' | 'PerHour' | 'PerDay' | 'PerWeek' | 'PerMonth';
 
 export const JOBADDER_WORK_TYPES: Record<JobAdderWorkTypeKey, { id: number; label: string; defaultSalaryType: JobAdderSalaryType }> = {
   permanent: { id: 6445, label: 'Permanent', defaultSalaryType: 'PerYear' },
-  contract: { id: 6446, label: 'Contract', defaultSalaryType: 'PerHour' },
-  temp: { id: 6447, label: 'Temp', defaultSalaryType: 'PerHour' },
   casual: { id: 6448, label: 'Casual', defaultSalaryType: 'PerHour' },
 };
+
+export const VACANCY_WORK_TYPES = ['permanent', 'casual'] as const;
 
 export const JOBADDER_SALARY_TYPES: Record<JobAdderSalaryType, string> = {
   PerYear: 'Annual Salary',
@@ -436,8 +436,8 @@ export const JOBADDER_SOURCES = [
 ] as const;
 
 /**
- * IT should add 'Cobba Hire' in JobAdder Admin → Job Sources, then set
- * JOBADDER_JOB_SOURCE="Cobba Hire". Until that source exists, jobs use Existing client.
+ * Set JOBADDER_JOB_SOURCE="Cobba Hire" once that job source exists.
+ * Until then, jobs use Existing client.
  */
 export function jobAdderSource() {
   return process.env.JOBADDER_JOB_SOURCE || 'Existing client';
@@ -459,12 +459,10 @@ export const JOBADDER_RECRUITERS = [
 
 export const JOBADDER_DEFAULT_RECRUITER_ID = 33592;
 
-/** Real JobAdder IDs used by createJob(). No placeholder zeros. */
+/** Real recruitment IDs used by createJob(). No placeholder zeros. */
 export const JOBADDER_IDS = {
   workType: {
     permanent: JOBADDER_WORK_TYPES.permanent.id,
-    contract: JOBADDER_WORK_TYPES.contract.id,
-    temp: JOBADDER_WORK_TYPES.temp.id,
     casual: JOBADDER_WORK_TYPES.casual.id,
   },
   category: Object.fromEntries(JOBADDER_CATEGORIES.map((c) => [c.label, c.id])) as Record<string, number>,

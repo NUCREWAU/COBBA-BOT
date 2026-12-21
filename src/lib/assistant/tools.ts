@@ -48,6 +48,7 @@ async function loadMobs(session: Session) {
   const result = await session.supabase
     .from("mobilisations")
     .select("id, start_on, run_state, client_name, site_name, role_name, template_id, candidates(id, full_name, phone, email), mobilisation_items(id, title, status)")
+    .eq("tenant_id", session.profile.tenant_id)
     .neq("run_state", "archived");
   return (result.data ?? []) as MobRow[];
 }
@@ -92,17 +93,60 @@ function findMob(rows: MobRow[], text: string) {
   }) ?? null;
 }
 
+async function deskTenantFacts(session: Session) {
+  const member = await session.supabase
+    .from("customer_members")
+    .select("customer_id")
+    .eq("user_id", session.profile.id)
+    .limit(1)
+    .maybeSingle();
+  const customerId = typeof member.data?.customer_id === "string" ? member.data.customer_id : "";
+  const subscription = await session.supabase
+    .from("subscriptions")
+    .select("plan, status")
+    .eq("tenant_id", session.profile.tenant_id)
+    .maybeSingle();
+  const lines: string[] = [];
+  if (subscription.data?.plan) {
+    lines.push(`Subscription plan: ${subscription.data.plan}${subscription.data.status ? ` (${subscription.data.status})` : ""}.`);
+  }
+  if (!customerId) return lines.join(" ");
+  const [customer, vacancies] = await Promise.all([
+    session.supabase.from("customers").select("name, plan_tier, approval_status").eq("id", customerId).maybeSingle(),
+    session.supabase.from("vacancies").select("title, status, positions").eq("customer_id", customerId).neq("status", "hired").neq("status", "closed"),
+  ]);
+  if (customer.data?.name) lines.push(`Customer ${customer.data.name}.`);
+  if (customer.data?.plan_tier) lines.push(`Portal plan: ${customer.data.plan_tier}.`);
+  if (customer.data?.approval_status) lines.push(`Customer Set-up approval: ${customer.data.approval_status}.`);
+  const liveVacancies = vacancies.data ?? [];
+  lines.push(
+    liveVacancies.length
+      ? `Active vacancies: ${liveVacancies.map((vacancy) => `${vacancy.title} (${vacancy.status})`).join("; ")}.`
+      : "No active vacancies.",
+  );
+  return lines.join(" ");
+}
+
 export async function factsForModel(session: Session) {
   const rows = await loadMobs(session);
+  const needs = rows.filter((row) => openItems(row).length > 0);
+  const tenant = await deskTenantFacts(session);
   return maskSensitive(
-    rows
-      .slice(0, 30)
-      .map((row) => {
-        const who = person(row);
-        const missing = openItems(row).map((item) => item.title).slice(0, 4).join(", ") || "ready";
-        return `${who.id || row.id}: start ${auDate(row.start_on)}; ${missing}`;
-      })
-      .join("\n") || "No open mobilisations.",
+    [
+      tenant,
+      `${rows.length} open ${rows.length === 1 ? "mobilisation" : "mobilisations"}.`,
+      needs.length
+        ? `Missing documents: ${needs.slice(0, 12).map((row) => `${person(row).full_name} needs ${openItems(row).map((item) => item.title).slice(0, 4).join(", ")}`).join("; ")}.`
+        : "No missing mobilisation documents are recorded.",
+      rows
+        .slice(0, 30)
+        .map((row) => {
+          const who = person(row);
+          const missing = openItems(row).map((item) => item.title).slice(0, 4).join(", ") || "ready";
+          return `${who.full_name}: start ${auDate(row.start_on)}; ${missing}`;
+        })
+        .join("\n") || "No open mobilisations.",
+    ].filter(Boolean).join("\n"),
   );
 }
 
@@ -298,10 +342,7 @@ function deskSmallTalk(question: string) {
   const greeting = /^(hey|hi|hello|g'day|gday|howdy|yo|morning|good morning|afternoon|good afternoon|evening|good evening)\b/.test(q)
     || /\b(how are you|how's it going|hows it going|how are ya|how's things|how are things)\b/.test(q);
   if (!greeting || workish) return null;
-  return pick([
-    "G'day, I'm well thanks. How's your day going? Ask who needs you, who starts when, or what's still outstanding.",
-    "Yeah, going well thanks. What would you like to check on the Onboard desk?",
-  ]);
+  return "Thanks for the message — what can I help you with?";
 }
 
 async function packInbox(session: Session, target: MobRow) {

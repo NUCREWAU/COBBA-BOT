@@ -20,7 +20,7 @@ export default async function Lodge() {
           <section className="card pad">
             <div className="lab" style={{ color: 'var(--hire)' }}>What happens next</div>
             <ol style={{ margin: '14px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13.5, lineHeight: 1.45 }}>
-              <li>Cobba creates the job in JobAdder and drafts the ad</li>
+              <li>Cobba creates the job and drafts the ad</li>
               <li>Our team checks and posts the ad, usually within 2 business hours</li>
               <li>Cobba searches and screens 24/7, 365 days of the year</li>
               <li>You get an alert for every shortlisted candidate</li>

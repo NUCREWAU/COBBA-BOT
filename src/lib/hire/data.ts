@@ -10,7 +10,10 @@ export const stepIndex = (status: string) => STATUS_INDEX[status] ?? 0;
 
 export type Vacancy = {
   id: string; title: string; positions: number; status: string; created_at: string; pay_text: string; roster: string | null;
-  jobadder_job_id: string | null; sites: { name: string } | null;
+  jobadder_job_id: string | null; work_type?: string | null; workplace_text?: string | null; salary_type?: string | null;
+  sites: { name: string; address?: string | null } | null;
+  industry?: string | null; specialty?: string | null; location_id?: number | null; hours_text?: string | null;
+  must_haves?: string[] | null; ad_option?: 'brand' | 'behalf' | 'none' | null; start_date?: string | null;
 };
 export type Funnel = { found: number; screened: number; contacted: number; interested: number; shortlisted: number };
 
@@ -18,20 +21,36 @@ function one<T>(x: T | T[] | null | undefined): T | null {
   return Array.isArray(x) ? (x[0] ?? null) : (x ?? null);
 }
 
+const VACANCY_COLUMNS = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, hire_sites(name, address)';
+const VACANCY_COLUMNS_FALLBACK = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, hire_sites(name, address)';
+
+async function demoVacancyRows() {
+  const { readPortalState } = await import('./portal-state');
+  const saved = (await readPortalState()).demoVacancies ?? [];
+  const savedIds = new Set(saved.map((row) => row.id));
+  return [...saved, ...DEMO_VACANCIES.filter((row) => !savedIds.has(row.id))];
+}
+
 export async function getVacancies(customerId: string, opts: { live?: boolean } = {}) {
   if (hireDemoEnabled()) {
-    const rows = DEMO_VACANCIES.filter((v) => !opts.live || ['searching', 'shortlist', 'interview'].includes(v.status));
-    return rows;
+    const rows = await demoVacancyRows();
+    return rows.filter((v) => !opts.live || ['searching', 'shortlist', 'interview'].includes(v.status));
   }
   const sb = await createClient();
-  let q = sb.from('vacancies')
-    .select('id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, hire_sites(name)')
-    .eq('customer_id', customerId)
-    .order('created_at', { ascending: false });
-  if (opts.live) q = q.in('status', ['searching', 'shortlist', 'interview']);
-  const { data, error } = await q;
+  const run = (columns: string) => {
+    let q = sb.from('vacancies').select(columns).eq('customer_id', customerId).order('created_at', { ascending: false });
+    if (opts.live) q = q.in('status', ['searching', 'shortlist', 'interview']);
+    return q;
+  };
+  let { data, error } = await run(VACANCY_COLUMNS);
+  if (error && /workplace_text/i.test(error.message)) ({ data, error } = await run(VACANCY_COLUMNS_FALLBACK));
   if (error) throw error;
-  return (data ?? []).map((v) => ({ ...v, sites: one(v.hire_sites) })) as Vacancy[];
+  return ((data ?? []) as unknown as Array<Vacancy & { hire_sites?: Vacancy['sites'] | Vacancy['sites'][] }>).map((v) => ({ ...v, sites: one(v.hire_sites) }));
+}
+
+export async function getVacancy(customerId: string, vacancyId: string) {
+  const rows = await getVacancies(customerId);
+  return rows.find((row) => row.id === vacancyId) ?? null;
 }
 
 export async function getFunnel(vacancyId: string): Promise<Funnel> {

@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { addNewHire, type OnboardState } from '@/lib/hire/onboard-actions';
 import { JOBADDER_WORK_TYPES, type JobAdderWorkTypeKey } from '@/lib/hire/jobadder-fields';
 
-const WORK_TYPES = Object.keys(JOBADDER_WORK_TYPES) as JobAdderWorkTypeKey[];
+const WORK_TYPES = ['permanent', 'casual'] as const satisfies readonly JobAdderWorkTypeKey[];
 
 export function AddHireForm({ sites, templates, demo = false }: { sites: { id: string; name: string }[]; templates: { id: string; name: string }[]; demo?: boolean }) {
   const [state, action, pending] = useActionState<OnboardState, FormData>(addNewHire, {});

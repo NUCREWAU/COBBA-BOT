@@ -97,14 +97,14 @@ begin
     (c, v_sup, now() - interval '3 hours', 'Sent 66 texts and emails, 14 replied YES'),
     (c, v_sup, now() - interval '2 hours', 'Jordan M. replied YES, branded form sent'),
     (c, v_sup, now() - interval '1 hour', 'New SEEK applicant screened: PASS ★★★★★'),
-    (c, v_ele, now() - interval '3 hours', 'Talent search started'),
+    (c, v_ele, now() - interval '3 hours', '100k+ Database & Networks search started'),
     (c, v_ele, now() - interval '2 hours', 'Ran 3 searches, 138 screened'),
     (c, v_fit, now() - interval '1 day', 'Taylor R. hired, moved to Cobba Onboard');
 
   insert into searches_internal (vacancy_id, label, boolean_string, source, found) values
-    (v_sup, 'Exact match', '("site supervisor" OR "construction supervisor" OR "leading hand") AND (FIFO OR "fly in" OR "2:1") AND ("white card")', 'JobAdder', 142),
-    (v_sup, 'Broad', '(supervisor OR foreman OR superintendent) AND (site OR civil OR shutdown) AND (WA OR Perth OR Kalgoorlie) NOT (graduate OR apprentice OR trainee)', 'JobAdder + talent network', 311),
-    (v_sup, 'Adjacent roles', '("leading hand" OR "crew supervisor" OR "senior operator") AND ("first aid" OR "HR licence") AND (FIFO OR rotation)', 'Talent network', 88);
+    (v_sup, 'Exact match', '("site supervisor" OR "construction supervisor" OR "leading hand") AND (FIFO OR "fly in" OR "2:1") AND ("white card")', 'Cobba Hire', 142),
+    (v_sup, 'Broad', '(supervisor OR foreman OR superintendent) AND (site OR civil OR shutdown) AND (WA OR Perth OR Kalgoorlie) NOT (graduate OR apprentice OR trainee)', '100k+ Database & Networks', 311),
+    (v_sup, 'Adjacent roles', '("leading hand" OR "crew supervisor" OR "senior operator") AND ("first aid" OR "HR licence") AND (FIFO OR rotation)', '100k+ Database & Networks', 88);
 end $$;
 
 -- Link your own login to Client A. Sign up / invite the user in Supabase Auth first, then change the email below.

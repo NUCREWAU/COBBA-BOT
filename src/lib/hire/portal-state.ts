@@ -72,6 +72,18 @@ export type PayQuoteDetails = {
   awardLabel: string;
   rateStructure: 'casual-flat' | 'penalty';
   hourlyRate: number;
+  hourly?: {
+    base: number;
+    superannuation: number;
+    payrollTax: number;
+    workersComp: number;
+    markup: number;
+    exGst: number;
+    gst: number;
+    incGst: number;
+    payrollTaxRate: number;
+    workersCompRate: number;
+  };
   hours: { ordinary: number; overtime: number; saturday: number; sunday: number; publicHoliday: number };
   wages: number;
   superannuation: number;
@@ -89,7 +101,7 @@ export type PayQuoteDetails = {
   termsAcceptedAt: string;
 };
 
-export type PayChecklistKey = 'jobadder' | 'letter' | 'contract' | 'whs' | 'atd' | 'astute';
+export type PayChecklistKey = 'placement' | 'letter' | 'contract' | 'whs' | 'atd' | 'astute';
 
 export type PayWorker = {
   id: string;
@@ -113,6 +125,7 @@ export type PortalState = {
   payWorkers: PayWorker[];
   medicalProviders: MedicalConnections;
   paySetup: PaySetup;
+  demoVacancies?: import('./data').Vacancy[];
 };
 
 export type Starter = OnboardPerson & WorkerRecord & {
@@ -267,7 +280,7 @@ function demoState(): PortalState {
         mobile: '0400 222 111',
         rate: 'AUD $58.00 / hour',
         roster: '2:1 FIFO',
-        checklist: { jobadder: true, letter: true, contract: true, whs: false, atd: false, astute: false },
+        checklist: { placement: true, letter: true, contract: true, whs: false, atd: false, astute: false },
         payrollReady: false,
         super12Active: false,
       },
@@ -281,7 +294,7 @@ function demoState(): PortalState {
         mobile: '0400 222 222',
         rate: 'AUD $72.00 / hour',
         roster: '8:6 FIFO',
-        checklist: { jobadder: true, letter: true, contract: true, whs: true, atd: true, astute: true },
+        checklist: { placement: true, letter: true, contract: true, whs: true, atd: true, astute: true },
         payrollReady: true,
         super12Active: true,
       },
@@ -292,7 +305,7 @@ function demoState(): PortalState {
 }
 
 function emptyState(): PortalState {
-  return { templates: defaultTemplates(), workers: {}, offers: [], payWorkers: [], medicalProviders: defaultMedicalConnections(false), paySetup: { approver1: null, approver2: null, billingEmail: '', confirmedAt: null } };
+  return { templates: defaultTemplates(), workers: {}, offers: [], payWorkers: [], medicalProviders: defaultMedicalConnections(false), paySetup: { approver1: null, approver2: null, billingEmail: '', confirmedAt: null }, demoVacancies: [] };
 }
 
 export function paySetupComplete(setup: PaySetup | null | undefined) {
@@ -323,6 +336,7 @@ function hydrateState(saved: Partial<PortalState> | null, base: PortalState): Po
     payWorkers: (saved.payWorkers ?? base.payWorkers).map(normalisePayWorker),
     medicalProviders: { ...base.medicalProviders, ...(saved.medicalProviders ?? {}) },
     paySetup: { ...base.paySetup, ...(saved.paySetup ?? {}) },
+    demoVacancies: saved.demoVacancies ?? base.demoVacancies ?? [],
   };
 }
 
@@ -439,7 +453,7 @@ export function startCountdown(start: string | null, tz = 'Australia/Perth') {
 }
 
 export const PAY_STEPS: { key: PayChecklistKey; label: string }[] = [
-  { key: 'jobadder', label: 'JobAdder placement' },
+  { key: 'placement', label: 'Placement recorded' },
   { key: 'letter', label: 'Letter of offer' },
   { key: 'contract', label: 'Employment contract' },
   { key: 'whs', label: 'WHS induction' },
@@ -472,7 +486,14 @@ export function normalisePayWorker(worker: PayWorker): PayWorker {
     roster: worker.roster || demo?.roster || '',
     payrollReady,
     super12Active,
-    checklist: { ...worker.checklist, astute: payrollReady && super12Active },
+    checklist: {
+      placement: Boolean(worker.checklist.placement ?? (worker.checklist as { jobadder?: boolean }).jobadder),
+      letter: Boolean(worker.checklist.letter),
+      contract: Boolean(worker.checklist.contract),
+      whs: Boolean(worker.checklist.whs),
+      atd: Boolean(worker.checklist.atd),
+      astute: payrollReady && super12Active,
+    },
   };
 }
 
