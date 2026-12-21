@@ -41,6 +41,10 @@ export const DEMO_CUSTOMER = {
   current_period_end: "2027-01-14T00:00:00+08:00",
   cancel_at_period_end: false,
   canceled_at: null,
+  approval_status: "approved" as const,
+  setup_submitted_at: "2026-12-14T01:00:00+08:00",
+  account_approved_at: "2026-12-14T02:00:00+08:00",
+  account_approved_by: "hello@cobbabot.com.au",
   timezone: "Australia/Perth",
 };
 

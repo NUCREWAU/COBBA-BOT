@@ -11,6 +11,10 @@ export type HireCustomer = SetupCustomer & {
   cancel_at_period_end: boolean;
   canceled_at: string | null;
   setup_credit_check_ref: string | null;
+  approval_status: 'incomplete' | 'pending_approval' | 'approved';
+  setup_submitted_at: string | null;
+  account_approved_at: string | null;
+  account_approved_by: string | null;
 };
 
 export type BillingReceipt = {

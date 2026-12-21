@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireMember } from '@/lib/hire/session';
 import { getCustomer, getSites } from '@/lib/hire/data';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
-import { isSetupComplete, portalPathIsGated, setupDoneCount } from '@/lib/hire/setup';
+import { isAccountApproved, isPortalUnlocked, isSetupFilled, portalPathIsGated, setupDoneCount } from '@/lib/hire/setup';
 import { Sidebar } from '@/components/hire/Sidebar';
 import { Main } from '@/components/hire/Main';
 import { Footer } from '@/components/hire/Footer';
@@ -12,19 +12,42 @@ import './hire-portal.css';
 
 export const instant = false;
 
+function previewPending(search: string) {
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  return params.get('preview') === 'pending' || params.get('previewLocked') === '1';
+}
+
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   await connection();
   const me = await requireMember();
   const [customer, sites] = await Promise.all([getCustomer(me.customerId), getSites(me.customerId)]);
-  const path = (await headers()).get('x-request-path') || '/portal/hire';
-  if (!hireDemoEnabled() && customer && portalPathIsGated(path) && !isSetupComplete(customer, sites)) {
-    redirect('/portal/setup?gate=1');
+  const headerList = await headers();
+  const path = headerList.get('x-request-path') || '/portal/hire';
+  const search = headerList.get('x-request-search') || '';
+  const demo = hireDemoEnabled();
+  const pendingPreview = demo && previewPending(search);
+  const locked = pendingPreview || (!demo && (!customer || !isPortalUnlocked(customer, sites)));
+  if (locked && portalPathIsGated(path)) {
+    redirect(pendingPreview ? '/portal/setup?preview=pending' : '/portal/setup?gate=1');
   }
   const done = customer ? setupDoneCount(customer, sites.length) : 0;
+  const filled = customer ? isSetupFilled(customer, sites) : false;
+  const approved = customer ? isAccountApproved(customer) : false;
+  const badge = pendingPreview || (filled && !approved) ? 'pending' : approved && filled ? 'approved' : 'progress';
   return (
     <div className="hire-app">
       <div className="shell">
-        <Sidebar customerName={me.customerName} userName={me.fullName} role={me.role} setupDone={done} setupTotal={6} />
+        <Sidebar
+          customerName={me.customerName}
+          userName={me.fullName}
+          role={me.role}
+          setupDone={done}
+          setupTotal={6}
+          locked={locked}
+          previewPending={pendingPreview}
+          demo={demo}
+          badge={badge}
+        />
         <Main>
           {children}
           <Footer />

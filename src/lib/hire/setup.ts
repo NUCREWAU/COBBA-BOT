@@ -16,6 +16,10 @@ export type SetupCustomer = {
   brand_logo_url: string | null;
   brand_colour?: string | null;
   setup_credit_application_done: boolean;
+  approval_status?: string | null;
+  setup_submitted_at?: string | null;
+  account_approved_at?: string | null;
+  account_approved_by?: string | null;
 };
 
 export type SetupStep = { key: string; title: string; detail: string; done: boolean };
@@ -73,9 +77,24 @@ export function setupDoneCount(customer: SetupCustomer, siteCount: number) {
   return setupSteps(customer, siteCount).filter((step) => step.done).length;
 }
 
+/** All 6 set-up steps have green ticks. */
+export function isSetupFilled(customer: SetupCustomer, sites: { id: string }[]) {
+  return setupSteps(customer, sites.length).every((step) => step.done);
+}
+
+/** An authorised person at hello@ has approved the account. */
+export function isAccountApproved(customer: SetupCustomer) {
+  return customer.approval_status === 'approved' && !!customer.account_approved_at;
+}
+
+/** The rest of the portal unlocks only after the 6 steps are filled and the account is approved. */
+export function isPortalUnlocked(customer: SetupCustomer, sites: { id: string }[]) {
+  return isSetupFilled(customer, sites) && isAccountApproved(customer);
+}
+
 /** All 6 green ticks are required before a live client can enter the portal. */
 export function isSetupComplete(customer: SetupCustomer, sites: { id: string }[]) {
-  return setupSteps(customer, sites.length).every((step) => step.done);
+  return isSetupFilled(customer, sites);
 }
 
 export function portalPathIsGated(path: string) {

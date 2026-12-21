@@ -4,6 +4,7 @@ import { candidatePathAllowed, normaliseHost, platformHost } from "@/lib/brand/d
 import { verifiedTenantForHost } from "@/lib/brand/host-tenant";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { hireDemoEnabled } from "@/lib/hire/demo-flag";
+import { isPortalUnlocked, portalPathIsGated, type SetupCustomer } from "@/lib/hire/setup";
 
 const IDLE_MS = 30 * 60 * 1000;
 const MAX_MS = 12 * 60 * 60 * 1000;
@@ -61,9 +62,20 @@ export async function proxy(request: NextRequest) {
   if (hosted) return hosted;
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-request-path", request.nextUrl.pathname);
+  requestHeaders.set("x-request-search", request.nextUrl.search);
   const path = request.nextUrl.pathname;
   const portal = path === "/portal" || path.startsWith("/portal/");
-  if (portal && hireDemoEnabled()) return NextResponse.next({ request: { headers: requestHeaders } });
+  if (portal && hireDemoEnabled()) {
+    const pendingPreview = request.nextUrl.searchParams.get("preview") === "pending" || request.nextUrl.searchParams.get("previewLocked") === "1";
+    const gated = path.startsWith("/portal/hire") || path.startsWith("/portal/onboard") || path.startsWith("/portal/pay") || path === "/portal/settings";
+    if (pendingPreview && gated) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/portal/setup";
+      url.search = "preview=pending";
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
   if (!path.startsWith("/app") && !portal) return NextResponse.next({ request: { headers: requestHeaders } });
   if (!isSupabaseConfigured()) return NextResponse.next();
 
@@ -116,6 +128,26 @@ export async function proxy(request: NextRequest) {
 
   response.cookies.set("cb_seen", String(now), cookieOptions());
   response.cookies.set("cb_start", String(start || now), cookieOptions());
+
+  if (portal && portalPathIsGated(path) && data.user) {
+    const { data: member } = await supabase.from("customer_members").select("customer_id").eq("user_id", data.user.id).limit(1).maybeSingle();
+    if (member?.customer_id) {
+      const [{ data: customer }, sites] = await Promise.all([
+        supabase.from("customers").select("name, abn, business_address, billing_email, hiring_manager_name, hiring_manager_email, hiring_manager_mobile, mobilisation_contact_name, mobilisation_contact_email, mobilisation_contact_mobile, billing_on_file, subscription_status, plan_tier, terms_signed_on, brand_logo_url, brand_colour, setup_credit_application_done, approval_status, account_approved_at").eq("id", member.customer_id).maybeSingle(),
+        supabase.from("sites").select("id").eq("customer_id", member.customer_id),
+      ]);
+      if (customer && !isPortalUnlocked(customer as SetupCustomer, sites.data ?? [])) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/portal/setup";
+        url.search = "gate=1";
+        const locked = NextResponse.redirect(url);
+        pending.forEach(({ name, value, options }) => locked.cookies.set(name, value, options));
+        locked.cookies.set("cb_seen", String(now), cookieOptions());
+        locked.cookies.set("cb_start", String(start || now), cookieOptions());
+        return locked;
+      }
+    }
+  }
   return response;
 }
 

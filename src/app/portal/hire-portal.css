@@ -47,6 +47,20 @@
 .hire-app .nb .ico { width: 22px; text-align: center; font-size: 15px; }
 .hire-app .nb .badge { margin-left: auto; font-size: 11px; background: #f26b1d22; color: var(--orange); border-radius: 999px; padding: 2px 8px; font-weight: 600; white-space: nowrap; }
 .hire-app .nb .badge.green { background: #43d9a322; color: var(--green); }
+.hire-app .nb.locked,
+.hire-app .nb.locked:hover,
+.hire-app .nb.locked:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  background: transparent;
+  color: #8d8d8d;
+}
+.hire-app .nb.locked .lock { margin-left: auto; color: #8d8d8d; flex: none; }
+.hire-app .nb-lock { display: block; cursor: not-allowed; }
+.hire-app .lock-preview { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.hire-app .nb.setup-nav { flex-wrap: wrap; }
+.hire-app .nb.setup-nav .setup-label { white-space: nowrap; }
+.hire-app .nb.setup-nav .badge { font-size: 10px; }
 .hire-app .group-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; color: #6b6b6b; padding: 16px 12px 6px; }
 .hire-app .prod { color: var(--text); font-weight: 600; }
 .hire-app .prod .chev { margin-left: auto; color: var(--dim); font-size: 12px; transition: transform .2s; }
@@ -209,6 +223,7 @@
 @media (max-width: 900px) {
   .hire-app .shell { flex-direction: column; }
   .hire-app .side { width: 100%; height: auto; position: static; }
+  .hire-app .nb.locked { opacity: .42; cursor: not-allowed; }
   .hire-app .main { padding: 18px 16px; }
   .hire-app .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hire-app .g2, .hire-app .g3, .hire-app .g4, .hire-app .g3e, .hire-app .kv { grid-template-columns: 1fr; }

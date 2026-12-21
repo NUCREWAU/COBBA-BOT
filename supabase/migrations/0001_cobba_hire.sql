@@ -45,6 +45,10 @@ create table customers (
   cancel_at_period_end boolean not null default false,
   canceled_at timestamptz,
   setup_credit_check_ref text,
+  approval_status text not null default 'incomplete' check (approval_status in ('incomplete', 'pending_approval', 'approved')),
+  setup_submitted_at timestamptz,
+  account_approved_at timestamptz,
+  account_approved_by text,              -- e.g. 'hello@cobbabot.com.au'
   created_at timestamptz not null default now()
 );
 
