@@ -65,7 +65,7 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-request-search", request.nextUrl.search);
   const path = request.nextUrl.pathname;
   const portal = path === "/portal" || path.startsWith("/portal/");
-  const teamArea = /^\/app\/team\/(review|searches|approvals|payroll|rates|esign)(\/|$)/.test(path);
+  const teamArea = /^\/app\/team\/(review|searches|approvals|payroll|rates|esign|admins)(\/|$)/.test(path);
   if ((portal || teamArea) && hireDemoEnabled()) {
     const pendingPreview = request.nextUrl.searchParams.get("preview") === "pending" || request.nextUrl.searchParams.get("previewLocked") === "1";
     const gated = path.startsWith("/portal/hire") || path.startsWith("/portal/onboard") || path.startsWith("/portal/pay") || path === "/portal/settings";

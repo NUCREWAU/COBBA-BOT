@@ -2,6 +2,36 @@ export const PAY_PACK_KINDS = ['letter', 'contract', 'whs', 'atd'] as const;
 
 export type PayPackKind = (typeof PAY_PACK_KINDS)[number];
 
+export const PAYROLL_DOC_KINDS = ['contract', 'tfn', 'superChoice', 'bank', 'fairwork'] as const;
+
+export type PayrollDocKind = (typeof PAYROLL_DOC_KINDS)[number];
+
+export type EsignKind = PayPackKind | PayrollDocKind;
+
+export const PAYROLL_DOC_LABELS: Record<PayrollDocKind, string> = {
+  contract: 'Signed employment contract',
+  tfn: 'TFN declaration',
+  superChoice: 'Super choice form',
+  bank: 'Bank details',
+  fairwork: 'Fair Work Information Statement / Casual Employment Information Statement',
+};
+
+export const PAYROLL_PULL_FIELDS = [
+  { id: 'candidate_name', label: 'Candidate name' },
+  { id: 'role', label: 'Role' },
+  { id: 'site', label: 'Site' },
+  { id: 'pay_rate', label: 'Pay rate' },
+  { id: 'state', label: 'State' },
+  { id: 'start_date', label: 'Start date' },
+  { id: 'award', label: 'Award' },
+  { id: 'signature', label: 'Signature' },
+  { id: 'date', label: 'Date' },
+] as const;
+
+export function isEsignKind(value: string): value is EsignKind {
+  return (PAY_PACK_KINDS as readonly string[]).includes(value) || (PAYROLL_DOC_KINDS as readonly string[]).includes(value);
+}
+
 export const PAY_PACK_LABELS: Record<PayPackKind, string> = {
   letter: 'Letter of Offer',
   contract: 'Employment Contract',
@@ -16,9 +46,10 @@ export function isPayPackKind(value: string): value is PayPackKind {
 export type PayMasterMeta = {
   fileName: string;
   mode: 'esign' | 'wet-ink';
-  fields: { id: string; label: string; kind: string; enabled: boolean }[];
+  fields: { id: string; label: string; kind: string; enabled: boolean; detected?: boolean }[];
   savedAt: string;
   contentType: string;
+  active?: boolean;
 };
 
 export type PayPackSend = {
@@ -33,7 +64,7 @@ export type PaySignRecord = {
   token: string;
   customerId: string;
   workerId: string;
-  kind: PayPackKind;
+  kind: EsignKind;
   title: string;
   candidateName: string;
   candidateEmail: string;

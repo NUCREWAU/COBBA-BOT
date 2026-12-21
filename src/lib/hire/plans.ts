@@ -20,7 +20,7 @@ export const PLAN_TIERS: Record<PlanTier, {
     features: [
       '1–5 vacancies & 1–10 mobilisations per 4 weeks',
       'Our talent network and your own database',
-      '100 SMS per 4 weeks included + dedicated branded mobile number',
+      '200 SMS per 4 weeks included + dedicated branded mobile number',
       'Cobba Hire & Cobba Onboard portal, native e-signing & forms',
       'Dedicated AI agent & Powered by NUCREW team access',
       'Standard support · Zero markup · Move a worker to your own payroll any time, no transfer fee',
@@ -75,7 +75,7 @@ export function signupOffer(tier: PlanTier) {
 export const SMS_OVERAGE = '$0.08 + GST per SMS';
 
 export const SMS_ALLOWANCES = [
-  { tier: 'Bronze', allowance: '100 SMS per 4 weeks included' },
+  { tier: 'Bronze', allowance: '200 SMS per 4 weeks included' },
   { tier: 'Silver', allowance: '500 SMS per 4 weeks included' },
   { tier: 'Gold', allowance: 'Unlimited SMS included' },
 ] as const;

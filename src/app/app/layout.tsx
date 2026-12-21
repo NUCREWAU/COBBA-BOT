@@ -21,7 +21,7 @@ export const instant = false;
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const headerListEarly = await headers();
   const earlyPath = headerListEarly.get("x-request-path") || headerListEarly.get("x-cobba-path") || "";
-  if (/^\/app\/team\/(review|searches|approvals|payroll|rates|esign)(\/|$)/.test(earlyPath)) {
+  if (/^\/app\/team\/(review|searches|approvals|payroll|rates|esign|admins)(\/|$)/.test(earlyPath)) {
     return <>{children}</>;
   }
   if (!isSupabaseConfigured()) {

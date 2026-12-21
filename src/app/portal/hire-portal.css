@@ -235,21 +235,28 @@
 .hire-app .ref-viewer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .hire-app .ref-file-preview { display: flex; flex-direction: column; gap: 12px; }
 .hire-app .ref-file-preview iframe { width: 100%; height: min(62dvh, 640px); border: 1px solid #2a2a2a; border-radius: 12px; background: #fff; }
-.hire-app .ref-doc { background: #fff; color: #161616; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
-.hire-app .ref-doc-kicker { margin: 0; color: #c45312; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
-.hire-app .ref-doc h3 { margin: 4px 0 0; font-family: var(--font-sg); font-size: 26px; }
-.hire-app .ref-doc h4 { margin: 4px 0 0; font-size: 14px; }
-.hire-app .ref-doc dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
-.hire-app .ref-doc dt { color: #666; font-size: 12px; }
-.hire-app .ref-doc dd { margin: 2px 0 0; font-weight: 650; }
-.hire-app .ref-doc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.hire-app .ref-doc li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #ececec; }
-.hire-app .ref-doc p { margin: 0; color: #333; line-height: 1.5; }
+.hire-app .ref-sheet { background: #fff; color: #161616; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px #e6e6e6; }
+.hire-app .ref-sheet-banner { display: flex; align-items: center; gap: 16px; padding: 18px 20px; color: #fff; border-left: 8px solid #F26B1D; }
+.hire-app .ref-sheet-banner img { max-height: 52px; max-width: 140px; object-fit: contain; background: #fff; border-radius: 4px; padding: 4px; }
+.hire-app .ref-sheet-company { font-size: 18px; line-height: 1.2; }
+.hire-app .ref-sheet-banner h3 { margin: 0; font-size: 18px; letter-spacing: .02em; }
+.hire-app .ref-sheet-banner p { margin: 4px 0 0; font-size: 12px; color: #e8e8e8; }
+.hire-app .ref-sheet h4 { margin: 16px 18px 8px; font-size: 12px; letter-spacing: .04em; }
+.hire-app .ref-sheet-details, .hire-app .ref-sheet-ratings { width: calc(100% - 36px); margin: 0 18px 8px; border-collapse: collapse; font-size: 13px; }
+.hire-app .ref-sheet-details th { width: 46%; background: #F3F4F5; text-align: left; font-weight: 650; padding: 8px 10px; border: 1px solid #e5e7eb; }
+.hire-app .ref-sheet-details td { padding: 8px 10px; border: 1px solid #e5e7eb; background: #fff; }
+.hire-app .ref-q { margin: 8px 18px; border: 1px solid #e5e7eb; }
+.hire-app .ref-q header { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; }
+.hire-app .ref-q header span { font-weight: 800; min-width: 18px; }
+.hire-app .ref-q p { margin: 0; padding: 10px 12px; background: #fff; line-height: 1.45; }
+.hire-app .ref-sheet-ratings th { background: #0F1215; color: #fff; text-align: left; padding: 8px 10px; }
+.hire-app .ref-sheet-ratings td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; }
+.hire-app .ref-sheet-ratings td:last-child { width: 90px; font-weight: 700; }
 @media (max-width: 640px) {
   .hire-app .modal-back.ref-viewer-back { padding: 0; align-items: stretch; }
   .hire-app .modal.ref-viewer { width: 100%; max-height: 100dvh; border-radius: 0; }
-  .hire-app .ref-doc { padding: 16px; }
-  .hire-app .ref-doc dl, .hire-app .ref-doc li { grid-template-columns: 1fr; }
+  .hire-app .ref-sheet-details th { width: 42%; }
+  .hire-app .ref-sheet h4, .hire-app .ref-q, .hire-app .ref-sheet-details, .hire-app .ref-sheet-ratings { margin-left: 12px; margin-right: 12px; }
   .hire-app .ref-attach { align-items: flex-start; }
   .hire-app .ref-attach-side { width: 100%; justify-content: space-between; }
 }
@@ -656,10 +663,53 @@
 .hire-app .chip-add input, .hire-app .chip-add select { background: var(--field); border: 1px solid #262626; border-radius: 10px; color: var(--text); padding: 8px 10px; }
 .hire-app .drop-zone { position: relative; display: flex; flex-direction: column; gap: 8px; border: 1px dashed #3a3a3a; border-radius: 12px; padding: 16px; color: var(--muted); cursor: pointer; }
 .hire-app .file-chip { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #2a2a2a; border-radius: 12px; padding: 10px 12px; }
-.hire-app .quote-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.hire-app .quote-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 440px); gap: 16px; align-items: start; }
+.hire-app .admin-list { list-style: none; margin: 0; padding: 0; }
+.hire-app .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line-soft); }
+.hire-app .admin-row:last-child { border-bottom: 0; }
+.hire-app .admin-who { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hire-app .admin-who b { font-size: 15px; }
+.hire-app .admin-who span, .hire-app .admin-who a { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+.hire-app .admin-meta { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.hire-app .admin-meta .btn { min-height: 40px; }
+.hire-app .admin-meta .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .hire-app .charge-panel { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid #2a2a2a; border-radius: 16px; background: #0a0a0a; }
 .hire-app .charge-panel.sticky { position: sticky; top: 16px; }
-.hire-app .charge-figure { font-family: var(--font-sg); font-size: 26px; color: var(--pay); }
+.hire-app .charge-figure { font-family: var(--font-sg); font-size: 26px; color: var(--pay); letter-spacing: -0.03em; }
+.hire-app .rates-valid { margin: 0 0 8px; color: var(--dim); font-size: 13px; }
+.hire-app .charge-head, .hire-app .charge-hero-row, .hire-app .charge-approve, .hire-app .doc-builder-row, .hire-app .payroll-actions, .hire-app .doc-builder-actions { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.hire-app .charge-brand { display: flex; gap: 8px; align-items: center; font-weight: 700; min-width: 0; }
+.hire-app .charge-hero-row { align-items: flex-start; }
+.hire-app .margin-pill, .hire-app .margin-legend { color: #04342a; background: #34D399; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.hire-app .margin-legend { background: transparent; color: #34D399; padding: 0; }
+.hire-app .proportion { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #1c2430; }
+.hire-app .proportion span { background: #34D399; }
+.hire-app .proportion i { background: #64748b; }
+.hire-app .proportion-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; color: var(--dim); font-size: 12px; }
+.hire-app .proportion-legend .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 4px; }
+.hire-app .swatch.mint { background: #34D399; }
+.hire-app .swatch.slate { background: #64748b; }
+.hire-app .charge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hire-app .charge-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; min-width: 0; border: 1px solid rgba(255,255,255,0.08); background: #111; color: inherit; border-radius: 12px; padding: 10px; cursor: pointer; }
+.hire-app .charge-tile span, .hire-app .charge-tile small { color: var(--dim); font-size: 12px; line-height: 1.35; }
+.hire-app .charge-tile b { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.hire-app .penalty-panel { display: flex; flex-direction: column; gap: 8px; }
+.hire-app .penalty-row { display: grid; grid-template-columns: 52px 1fr; gap: 4px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.08); background: #111; color: inherit; border-radius: 12px; padding: 10px; cursor: pointer; }
+.hire-app .penalty-row.on { border-color: #34D399; }
+.hire-app .award-check { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 12px; margin: 8px 0; }
+.hire-app .award-check.ok { background: #34D39918; border: 1px solid #34D39955; }
+.hire-app .award-check.bad { background: #f59e0b18; border: 1px solid #f59e0b66; }
+.hire-app .award-check p, .hire-app .award-check a { margin: 0; color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+.hire-app .charge-approve { border-radius: 14px; padding: 12px; background: #34D39914; }
+.hire-app .charge-approve small, .hire-app .charge-approve b { display: block; }
+.hire-app .doc-builder, .hire-app .doc-status { list-style: none; margin: 0; padding: 0; }
+.hire-app .doc-builder-row, .hire-app .doc-status li { padding: 14px 16px; border-top: 1px solid var(--line-soft); }
+.hire-app .doc-builder-row small, .hire-app .doc-status span { display: block; color: var(--dim); font-size: 13px; margin-top: 4px; }
+.hire-app .field-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hire-app .doc-builder-actions .btn { position: relative; min-height: 40px; }
+.hire-app .doc-builder-actions input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.hire-app .payroll-actions { padding-top: 0; }
+.hire-app .award-override { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .hire-app .rates-board { display: flex; flex-direction: column; gap: 14px; }
 .hire-app .rates-scroll { overflow: auto; }
 .hire-app .rates-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -679,9 +729,15 @@
 .hire-app .mobe-group { border-top: 1px solid var(--line-soft); }
 .hire-app .mobe-group-h { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(80px, 1fr) auto; gap: 10px; align-items: center; width: 100%; border: 0; background: transparent; color: inherit; padding: 12px 20px; cursor: pointer; text-align: left; }
 @media (max-width: 900px) {
+  .hire-app .admin-row { flex-direction: column; align-items: stretch; }
+  .hire-app .admin-meta { justify-content: flex-start; }
+  .hire-app .admin-meta .btn { width: 100%; }
   .hire-app .lodge-layout, .hire-app .quote-layout { grid-template-columns: 1fr; }
   .hire-app .lodge-layout .role-meter { order: -1; }
   .hire-app .role-meter, .hire-app .charge-panel.sticky { position: static; }
   .hire-app .mobe-group-h { grid-template-columns: minmax(0, 1fr) auto; }
   .hire-app .mobe-group-h .progress { grid-column: 1 / -1; }
+  .hire-app .doc-builder-row, .hire-app .payroll-actions, .hire-app .charge-approve, .hire-app .charge-head { flex-direction: column; align-items: stretch; }
+  .hire-app .doc-builder-actions, .hire-app .doc-builder-actions .btn, .hire-app .charge-approve .btn { width: 100%; }
+  .hire-app .charge-figure { font-size: 22px; }
 }

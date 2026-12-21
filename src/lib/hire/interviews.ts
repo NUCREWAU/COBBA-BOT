@@ -3,7 +3,7 @@ import { createAdmin } from './admin';
 import { createInterviewEvent, sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { msg, inviteHtml } from './messages';
-import { fmtSlot } from './format';
+import { interviewSlot, interviewZone } from './interview-time';
 
 const SITE = () => process.env.NEXT_PUBLIC_SITE_URL!;
 
@@ -22,7 +22,7 @@ export async function loadInterview(id: string) {
     .eq('user_id', data.booked_by).maybeSingle();
   return {
     db, row: data,
-    tz: data.customers.timezone as string,
+    tz: interviewZone(typeof data.timezone === 'string' ? data.timezone : '').iana,
     customerName: data.customers.name as string,
     candidate: cand as { id: string; first_name: string; last_initial: string; mobile: string | null; email: string | null; opted_out: boolean },
     vacancy: { id: vac.id as string, title: vac.title as string, site: (vac.hire_sites?.name ?? '') as string },
@@ -35,16 +35,20 @@ export async function confirmInterview(id: string) {
   const it = await loadInterview(id);
   if (it.row.status === 'confirmed') return;
   const candName = `${it.candidate.first_name} ${it.candidate.last_initial}.`;
-  const slot = fmtSlot(it.row.starts_at, it.tz);
+  const slot = interviewSlot(it.row.starts_at, it.tz);
   const clientFirst = it.client.full_name.split(' ')[0];
   let eventId: string | null = null, joinUrl: string | null = null;
   if (it.candidate.email && it.client.email) {
     const ev = await createInterviewEvent({
       subject: `Interview: ${it.vacancy.title} · ${candName} and ${it.customerName}`,
       html: inviteHtml({ clientFirst, candidateName: candName, role: it.vacancy.title, site: it.vacancy.site, slot, mode: it.row.mode, candidateMobile: it.candidate.mobile }),
+      description: `Interview for ${it.vacancy.title} at ${it.vacancy.site}. When: ${slot}.`,
       startUtc: new Date(it.row.starts_at), endUtc: new Date(it.row.ends_at),
       candidate: { name: candName, email: it.candidate.email }, client: { name: it.client.full_name, email: it.client.email },
       teams: it.row.mode === 'teams',
+      timeZone: it.tz,
+      uid: `${it.row.id}@cobbabot.com.au`,
+      url: it.row.teams_join_url,
     });
     eventId = ev.eventId; joinUrl = ev.joinUrl;
   }

@@ -1,4 +1,5 @@
 import 'server-only';
+import { buildInterviewIcs, graphDateTime, interviewZone } from '../interview-time';
 
 /**
  * Microsoft Graph, app-only. hello@cobbabot.com.au (MS_ORGANISER) owns every Teams meeting and sends every email,
@@ -45,21 +46,27 @@ type Person = { name: string; email: string };
 export async function createInterviewEvent(p: {
   subject: string;
   html: string;
+  description: string;
   startUtc: Date;
   endUtc: Date;
   candidate: Person;
   client: Person;
   teams: boolean;
+  timeZone?: string | null;
+  uid?: string;
+  url?: string | null;
 }) {
+  const zone = interviewZone(p.timeZone);
+  const organiser = process.env.MS_ORGANISER!;
   const ev = await graph<{ id: string; onlineMeeting?: { joinUrl?: string } }>(
-    `/users/${encodeURIComponent(process.env.MS_ORGANISER!)}/events`,
+    `/users/${encodeURIComponent(organiser)}/events`,
     {
       method: 'POST',
       body: JSON.stringify({
         subject: p.subject,
         body: { contentType: 'HTML', content: p.html },
-        start: { dateTime: p.startUtc.toISOString().slice(0, 19), timeZone: 'UTC' },
-        end: { dateTime: p.endUtc.toISOString().slice(0, 19), timeZone: 'UTC' },
+        start: { dateTime: graphDateTime(p.startUtc, zone.iana), timeZone: zone.windows },
+        end: { dateTime: graphDateTime(p.endUtc, zone.iana), timeZone: zone.windows },
         attendees: [
           { emailAddress: { address: p.candidate.email, name: p.candidate.name }, type: 'required' },
           { emailAddress: { address: p.client.email, name: p.client.name }, type: 'required' },
@@ -70,6 +77,31 @@ export async function createInterviewEvent(p: {
       }),
     },
   );
+  const ics = buildInterviewIcs({
+    uid: p.uid || `${ev.id}@cobbabot.com.au`,
+    summary: p.subject,
+    description: p.description,
+    start: p.startUtc,
+    end: p.endUtc,
+    timeZone: zone.iana,
+    organizerEmail: organiser,
+    organizerName: 'Cobba Hire',
+    attendees: [p.candidate, p.client],
+    url: p.url,
+  });
+  try {
+    await graph(`/users/${encodeURIComponent(organiser)}/events/${ev.id}/attachments`, {
+      method: 'POST',
+      body: JSON.stringify({
+        '@odata.type': '#microsoft.graph.fileAttachment',
+        name: 'interview.ics',
+        contentType: 'text/calendar; method=REQUEST; charset=UTF-8',
+        contentBytes: Buffer.from(ics, 'utf8').toString('base64'),
+      }),
+    });
+  } catch (error) {
+    console.error(error);
+  }
   return { eventId: ev.id, joinUrl: ev.onlineMeeting?.joinUrl ?? null };
 }
 

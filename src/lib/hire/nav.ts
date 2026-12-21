@@ -39,7 +39,6 @@ export const PRODUCTS: Product[] = [
       { href: '/portal/pay/offer', label: 'Enter offer' },
       { href: '/portal/pay/offers', label: 'Pending offers' },
       { href: '/portal/pay/workers', label: 'Payroll ready' },
-      { href: '/portal/pay/timesheets', label: 'Timesheets' },
     ],
   },
 ];
@@ -73,7 +72,6 @@ export const FLOWS: Record<ProductKey, { steps: FlowStep[]; next?: { label: stri
       { label: 'Enter offer', href: '/portal/pay/offer' },
       { label: 'Pending', href: '/portal/pay/offers' },
       { label: 'Payroll ready', href: '/portal/pay/workers' },
-      { label: 'Timesheets', href: '/portal/pay/timesheets' },
     ],
   },
 };

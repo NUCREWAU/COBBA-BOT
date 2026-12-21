@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import { submitQuote, type PayFormState } from '@/lib/hire/pay-actions';
-import { LOCKED_QUOTE_TERMS, MODERN_AWARD_SUGGESTIONS, PO_FREQUENCIES, type RateStructure } from '@/lib/hire/payroll-costs';
-import { AU_STATES, calculateCharge, type AuState, type RateCard } from '@/lib/pay/oncosts';
+import { LOCKED_QUOTE_TERMS, PO_FREQUENCIES, type RateStructure } from '@/lib/hire/payroll-costs';
+import { AU_STATES, clientCharge, type AuState, type RateCard } from '@/lib/pay/oncosts';
+import { assessAward } from '@/lib/pay/modern-awards';
 import type { SupervisorContact, SupervisorPair } from '@/lib/hire/supervisors';
 import { ChargeRatePanel } from '@/components/hire/ChargeRatePanel';
 import { useActionState } from 'react';
@@ -34,7 +35,6 @@ export function PayQuoteForm(props: {
   const selected = props.workers.find((worker) => worker.id === workerId) ?? first;
   const [site, setSite] = useState(selected?.site || 'Site A');
   const [auState, setAuState] = useState<AuState>('WA');
-  const [awardName, setAwardName] = useState<string>(MODERN_AWARD_SUGGESTIONS[0]);
   const [rateStructure, setRateStructure] = useState<RateStructure>('casual-flat');
   const [hourlyRate, setHourlyRate] = useState(selected?.rate.replace(/[^0-9.]/g, '') || '65');
   const [poRequired, setPoRequired] = useState<'yes' | 'no'>('no');
@@ -42,7 +42,8 @@ export function PayQuoteForm(props: {
   const initial = pairForSite(site, props.defaults, props.siteSupervisors);
   const [supervisor1, setSupervisor1] = useState(initial.supervisor1);
   const [supervisor2, setSupervisor2] = useState(initial.supervisor2);
-  const quote = useMemo(() => calculateCharge({ base: Number(hourlyRate) || 0, state: auState, card: props.card }), [hourlyRate, auState, props.card]);
+  const quote = useMemo(() => clientCharge({ base: Number(hourlyRate) || 0, state: auState }), [hourlyRate, auState]);
+  const award = useMemo(() => assessAward({ role: selected?.role || '', payRate: Number(hourlyRate) || 0, rateStructure }), [selected?.role, hourlyRate, rateStructure]);
 
   function pickWorker(id: string) {
     const worker = props.workers.find((row) => row.id === id);
@@ -58,7 +59,7 @@ export function PayQuoteForm(props: {
 
   return (
     <div className="quote-layout">
-      <form action={action} className="card pad quote-form">
+      <form id="pay-offer-form" action={action} className="card pad quote-form">
         {state.error && <div className="banner err" role="alert">{state.error}</div>}
         {!props.accountApproved && <div className="banner warn">Customer set-up must be approved before this offer can move to Pending.</div>}
         <div className="lab" style={{ color: 'var(--pay)' }}>Enter an offer</div>
@@ -70,7 +71,7 @@ export function PayQuoteForm(props: {
         <label className="fld"><span>Ready to start worker</span>
           <select value={workerId} onChange={(event) => pickWorker(event.target.value)} required disabled={!props.canEdit || props.workers.length === 0}>
             {props.workers.length === 0 && <option value="">No worker is Ready to start yet</option>}
-            {props.workers.map((worker) => <option key={worker.id} value={worker.id}>{worker.name} · {worker.role} · {worker.site} · 27 of 27</option>)}
+            {props.workers.map((worker) => <option key={worker.id} value={worker.id}>{worker.name} · {worker.role} · {worker.site} · Ready to start</option>)}
           </select>
         </label>
         <div className="grid g2">
@@ -83,12 +84,7 @@ export function PayQuoteForm(props: {
               {AU_STATES.map((code) => <option key={code} value={code}>{code}</option>)}
             </select>
           </label>
-          <label className="fld"><span>Modern Award</span>
-            <input name="awardLabel" list="modern-award-suggestions" required maxLength={160} value={awardName} onChange={(event) => setAwardName(event.target.value)} disabled={!props.canEdit} placeholder="Type any Modern Award name" autoComplete="off" />
-            <datalist id="modern-award-suggestions">
-              {MODERN_AWARD_SUGGESTIONS.map((item) => <option key={item} value={item} />)}
-            </datalist>
-          </label>
+          <p className="setup-copy">The Modern Award is matched from the worker’s role when you send the offer. NUCREW confirms it before the employment contract.</p>
         </div>
         <div className="quote-toggle" role="radiogroup" aria-label="Rate structure">
           <button type="button" role="radio" aria-checked={rateStructure === 'casual-flat'} className={rateStructure === 'casual-flat' ? 'btn primary' : 'btn ghost'} onClick={() => setRateStructure('casual-flat')}>Casual Flat Rate</button>
@@ -141,9 +137,8 @@ export function PayQuoteForm(props: {
           <ul>{LOCKED_QUOTE_TERMS.map((term) => <li key={term}>{term}</li>)}</ul>
         </section>
         <label className="check"><input type="checkbox" name="agreeTerms" value="yes" checked={agree} onChange={(event) => setAgree(event.target.checked)} disabled={!props.canEdit} /> I agree to these terms and approve the all-inclusive charge rate per hour + GST</label>
-        {props.canEdit && <button className="btn primary" disabled={pending || !agree || !props.accountApproved || !selected} style={{ alignSelf: 'flex-start' }}>{pending ? 'Submitting…' : 'Submit offer to Pending'}</button>}
       </form>
-      <ChargeRatePanel quote={quote} sticky />
+      <ChargeRatePanel quote={quote} sticky rateStructure={rateStructure} award={award} showSubmit={props.canEdit} submitDisabled={pending || !agree || !props.accountApproved || !selected || award.status === 'below'} />
     </div>
   );
 }

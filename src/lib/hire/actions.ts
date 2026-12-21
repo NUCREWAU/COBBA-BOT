@@ -10,7 +10,8 @@ import { findCategory, findSubCategory, JOBADDER_DEFAULT_LOCATION_ID, JOBADDER_L
 import { sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { msg } from './messages';
-import { fmtSlot, zonedToUtc, candidateName } from './format';
+import { zonedToUtc, candidateName } from './format';
+import { INTERVIEW_TIME_ZONE, interviewSlot, interviewZone } from './interview-time';
 import { getCustomer, getSites, getVacancies, getVacancy } from './data';
 import { isPlanTier, planCapMessage, PLAN_TIERS } from './plans';
 import { readPortalState, writePortalState } from './portal-state';
@@ -269,6 +270,7 @@ const ProposeSchema = z.object({
   time: z.string().regex(/^\d{2}:\d{2}$/),
   mode: z.enum(['teams', 'phone']),
   minutes: z.coerce.number().int().min(15).max(120).default(30),
+  timezone: z.string().optional(),
 });
 export type ProposeState = { ok?: boolean; slot?: string; error?: string };
 
@@ -277,9 +279,10 @@ export async function proposeInterview(_prev: ProposeState, form: FormData): Pro
   const me = await requireMember();
   const p = ProposeSchema.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: 'Pick a date and a time.' };
+  const zone = interviewZone(p.data.timezone || INTERVIEW_TIME_ZONE);
   if (hireDemoEnabled()) {
     const modeName = p.data.mode === 'teams' ? 'Teams' : 'phone';
-    return { ok: true, slot: `${p.data.date.slice(8, 10)}/${p.data.date.slice(5, 7)} at ${p.data.time} · ${modeName}` };
+    return { ok: true, slot: `${p.data.date.slice(8, 10)}/${p.data.date.slice(5, 7)} at ${p.data.time} ${zone.abbr} · ${modeName}` };
   }
   const db = createAdmin();
   const { data: vc } = await db.from('vacancy_candidates')
@@ -291,19 +294,25 @@ export async function proposeInterview(_prev: ProposeState, form: FormData): Pro
   if (cand.opted_out) return { error: `${candidateName(cand)} has opted out of messages.` };
   if (!cand.mobile && !cand.email) return { error: 'No mobile or email on file for this candidate.' };
 
-  const start = zonedToUtc(p.data.date, p.data.time, me.timezone);
+  const start = zonedToUtc(p.data.date, p.data.time, zone.iana);
   if (start.getTime() < Date.now() + 60 * 60 * 1000) return { error: 'Pick a time at least an hour from now.' };
   const end = new Date(start.getTime() + p.data.minutes * 60_000);
 
   // One live booking per candidate: replace any earlier unanswered one.
   await db.from('interviews').update({ status: 'cancelled' }).eq('vacancy_candidate_id', vc.id).in('status', ['proposed', 'reschedule_requested']);
-  const { data: iv, error } = await db.from('interviews').insert({
+  let { data: iv, error } = await db.from('interviews').insert({
     vacancy_candidate_id: vc.id, customer_id: me.customerId, booked_by: me.userId,
-    starts_at: start.toISOString(), ends_at: end.toISOString(), mode: p.data.mode, status: 'proposed',
+    starts_at: start.toISOString(), ends_at: end.toISOString(), mode: p.data.mode, status: 'proposed', timezone: zone.iana,
   }).select('id').single();
+  if (error && /timezone/i.test(error.message)) {
+    ({ data: iv, error } = await db.from('interviews').insert({
+      vacancy_candidate_id: vc.id, customer_id: me.customerId, booked_by: me.userId,
+      starts_at: start.toISOString(), ends_at: end.toISOString(), mode: p.data.mode, status: 'proposed',
+    }).select('id').single());
+  }
   if (error || !iv) return { error: 'Could not save the booking.' };
 
-  const slot = fmtSlot(start, me.timezone);
+  const slot = interviewSlot(start, zone.iana);
   const modeName = p.data.mode === 'teams' ? 'Teams' : 'phone';
   const text = msg.interviewAsk(cand.first_name, vac.title, slot, modeName);
   try {

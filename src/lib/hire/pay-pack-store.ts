@@ -2,16 +2,16 @@ import 'server-only';
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { PAY_PACK_KINDS, type PayMasterMeta, type PayPackKind, type PayPackSend, type PaySignRecord } from './pay-pack';
+import { PAY_PACK_KINDS, type EsignKind, type PayMasterMeta, type PayPackSend, type PaySignRecord } from './pay-pack';
 
-type MasterIndex = Partial<Record<PayPackKind, PayMasterMeta>>;
-type PackIndex = Record<string, Partial<Record<PayPackKind, PayPackSend>>>;
+type MasterIndex = Partial<Record<EsignKind, PayMasterMeta>>;
+type PackIndex = Record<string, Partial<Record<EsignKind, PayPackSend>>>;
 
 function safeId(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || 'anon';
 }
 
-function masterDisk(customerId: string, kind: PayPackKind) {
+function masterDisk(customerId: string, kind: EsignKind) {
   return `/tmp/cobba-pay-masters/${safeId(customerId)}/${kind}`;
 }
 
@@ -72,7 +72,7 @@ export async function readPayMasters(customerId: string): Promise<MasterIndex> {
   }
 }
 
-export async function writePayMaster(customerId: string, kind: PayPackKind, bytes: Buffer, meta: PayMasterMeta) {
+export async function writePayMaster(customerId: string, kind: EsignKind, bytes: Buffer, meta: PayMasterMeta) {
   const path = masterDisk(customerId, kind);
   await mkdir(`/tmp/cobba-pay-masters/${safeId(customerId)}`, { recursive: true });
   await writeFile(path, bytes);
@@ -82,7 +82,7 @@ export async function writePayMaster(customerId: string, kind: PayPackKind, byte
   await upload(`pay-masters/${safeId(customerId)}/index.json`, JSON.stringify(index), 'application/json');
 }
 
-export async function readPayMasterFile(customerId: string, kind: PayPackKind) {
+export async function readPayMasterFile(customerId: string, kind: EsignKind) {
   const stored = await download(`pay-masters/${safeId(customerId)}/${kind}`);
   if (stored) return stored;
   try {
@@ -106,7 +106,7 @@ export async function readPayPacks(customerId: string): Promise<PackIndex> {
   }
 }
 
-export async function writePayPackSend(customerId: string, workerId: string, kind: PayPackKind, send: PayPackSend) {
+export async function writePayPackSend(customerId: string, workerId: string, kind: EsignKind, send: PayPackSend) {
   const index = await readPayPacks(customerId);
   index[workerId] = { ...(index[workerId] ?? {}), [kind]: send };
   await writeJson(packIndexDisk(customerId), index);

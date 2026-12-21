@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PRODUCTS, productFor, type ProductKey } from '@/lib/hire/nav';
 import { BotMark } from './BotMark';
+import { useStaffAccess } from './StaffAccess';
 
 const LOCK_TIP = 'Complete and approve Customer set-up to unlock';
 
@@ -19,6 +20,7 @@ function LockIcon() {
 }
 
 export function Sidebar(props: { customerName: string; userName: string; role: string; setupDone: number; setupTotal: number; locked?: boolean; previewPending?: boolean; demo?: boolean; badge?: 'progress' | 'pending' | 'approved' }) {
+  const staff = useStaffAccess();
   const path = usePathname();
   const search = useSearchParams();
   const current = productFor(path)?.key;
@@ -80,7 +82,7 @@ export function Sidebar(props: { customerName: string; userName: string; role: s
             </button>
             {isOpen && (
               <div className="sub">
-                {p.items.map((i) => {
+                {p.items.filter((item) => staff || item.href !== '/portal/pay/workers').map((i) => {
                   const active = path === i.href;
                   return (
                     <Link key={i.href} href={i.href} aria-current={active ? 'page' : undefined} style={active ? { color: p.colour } : undefined}>

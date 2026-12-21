@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment } from 'react';
 import { FLOWS, isOverviewPath, productFor } from '@/lib/hire/nav';
+import { useStaffAccess } from './StaffAccess';
 
 function stepIndex(path: string, product: 'hire' | 'onboard' | 'pay') {
   if (isOverviewPath(path)) return -1;
@@ -23,7 +24,6 @@ function stepIndex(path: string, product: 'hire' | 'onboard' | 'pay') {
   if (path.startsWith('/portal/pay/offer')) return 1;
   if (path.startsWith('/portal/pay/offers')) return 2;
   if (path.startsWith('/portal/pay/workers')) return 3;
-  if (path.startsWith('/portal/pay/timesheets') || path.startsWith('/portal/pay/invoices')) return 4;
   return -1;
 }
 
@@ -31,20 +31,23 @@ export function FlowTracker() {
   const path = usePathname();
   const p = productFor(path);
   if (!p) return null;
+  const staff = useStaffAccess();
   const flow = FLOWS[p.key];
+  const steps = p.key === 'pay' && !staff ? flow.steps.filter((step) => step.href !== '/portal/pay/workers') : flow.steps;
   const at = stepIndex(path, p.key);
-  const compact = at > -1 ? `Step ${at + 1} of ${flow.steps.length}` : 'Overview';
+  const visibleAt = steps.findIndex((step) => step.label === flow.steps[at]?.label);
+  const compact = visibleAt > -1 ? `Step ${visibleAt + 1} of ${steps.length}` : 'Overview';
   return (
     <>
       <div className="flow-compact" aria-label={`Cobba ${p.name} steps`}>{compact}{at > -1 ? ` · ${flow.steps[at]?.label}` : ''}</div>
       <div className="flow" aria-label={`Cobba ${p.name} steps`}>
-        {flow.steps.map((s, i) => {
-          const cls = i === at ? 'step here' : at > -1 && i < at ? 'step done' : 'step';
-          const inner = <><span className="n">{at > -1 && i < at ? '✓' : i + 1}</span>{s.label}</>;
+        {steps.map((s, i) => {
+          const cls = i === visibleAt ? 'step here' : visibleAt > -1 && i < visibleAt ? 'step done' : 'step';
+          const inner = <><span className="n">{visibleAt > -1 && i < visibleAt ? '✓' : i + 1}</span>{s.label}</>;
           return (
             <Fragment key={s.label}>
-              {s.href ? <Link href={s.href} className={cls} aria-current={i === at ? 'step' : undefined}>{inner}</Link> : <span className={cls}>{inner}</span>}
-              <span className={at > -1 && i < at ? 'step-line on' : 'step-line'} />
+              {s.href ? <Link href={s.href} className={cls} aria-current={i === visibleAt ? 'step' : undefined}>{inner}</Link> : <span className={cls}>{inner}</span>}
+              <span className={visibleAt > -1 && i < visibleAt ? 'step-line on' : 'step-line'} />
             </Fragment>
           );
         })}

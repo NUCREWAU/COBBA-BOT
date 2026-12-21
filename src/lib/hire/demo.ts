@@ -29,7 +29,7 @@ export const DEMO_CUSTOMER = {
   billing_on_file: "Visa ending 4242",
   terms_signed_on: "2026-12-14",
   brand_logo_url: "",
-  brand_colour: "#7cc4ff",
+  brand_colour: "",
   ms_tenant_id: "demo-outlook",
   setup_credit_application_done: true,
   setup_credit_check_ref: "DEMO-CREDIT-OK",

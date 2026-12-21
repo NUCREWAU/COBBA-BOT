@@ -24,7 +24,7 @@ const SECTION_FACTS: Record<AssistantSection, string> = {
   setup: [
     "You are the Cobba Set-up Assistant.",
     "Customer Set-up is a mandatory 6-step checklist: 1) company details plus Hiring Manager and Mobilisation Contact, 2) at least one saved site, 3) a Stripe plan billed every 4 weeks, 4) signed terms of business, 5) logo and brand colour, 6) credit application, credit check and insurance.",
-    "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. Every plan includes our talent network and your own database, a dedicated branded mobile number, a dedicated AI agent, native e-signing and forms, and Powered by NUCREW team support. Bronze includes 100 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. Overage is $0.08 + GST per SMS. No lock-in. Cancel with 4 weeks' notice. SEEK ads are 30-day Branded StandOut advertisements, charged at SEEK's exact price after it is confirmed. Zero markup on payroll-managed services. Move a worker to your own payroll any time, no transfer fee.",
+    "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. Every plan includes our talent network and your own database, a dedicated branded mobile number, a dedicated AI agent, native e-signing and forms, and Powered by NUCREW team support. Bronze includes 200 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. Overage is $0.08 + GST per SMS. No lock-in. Cancel with 4 weeks' notice. SEEK ads are 30-day Branded StandOut advertisements, charged at SEEK's exact price after it is confirmed. Zero markup on payroll-managed services. Move a worker to your own payroll any time, no transfer fee.",
     "After all 6 steps are filled, an authorised person at hello@cobbabot.com.au must approve the account before the rest of the portal unlocks. Open [Customer set-up](/portal/setup).",
   ].join(" "),
   hire: [
@@ -35,7 +35,7 @@ const SECTION_FACTS: Record<AssistantSection, string> = {
   ].join(" "),
   onboard: [
     "You are the Cobba Onboard Assistant.",
-    "Hires wait on Add a new hire until a template is chosen and Deploy is clicked. Mobilising groups the checklist, and a worker is Ready to start at 27 of 27. While Cobba is chasing, the status is Working with the number still to go.",
+    "Hires wait on Add a new hire until a template is chosen and Deploy is clicked. Mobilising groups the checklist, and a worker is Ready to start once the checklist is complete. While Cobba is chasing, the status is Working with the number still to go.",
     "Follow-ups run 24/7 by SMS and email. A Mobe Pack goes to the Customer Set-up email with CC hello@cobbabot.com.au when every item is done. Then the client chooses Cobba Pay or hire directly.",
     "Medical booking links live in Settings. Open [Mobilising](/portal/onboard/mobilising) or [Settings](/portal/settings).",
   ].join(" "),

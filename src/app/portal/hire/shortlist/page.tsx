@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireMember } from '@/lib/hire/session';
-import { getShortlist } from '@/lib/hire/data';
+import { getCustomer, getShortlist } from '@/lib/hire/data';
 import { PageHeader } from '@/components/hire/PageHeader';
 import { candidateName, stars } from '@/lib/hire/format';
 import { NotThisTimeButton } from './NotThisTimeButton';
@@ -21,7 +21,7 @@ function tag(s: { stage: string; flag: string | null; refs: { status: string }[]
 export default async function Shortlist({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const me = await requireMember();
   const { c } = await searchParams;
-  const list = await getShortlist(me.customerId);
+  const [list, customer] = await Promise.all([getShortlist(me.customerId), getCustomer(me.customerId)]);
   const cur = list.find((x) => x.id === c) ?? list.find((x) => x.flag) ?? list[0];
 
   return (
@@ -62,6 +62,7 @@ export default async function Shortlist({ searchParams }: { searchParams: Promis
               {cur.form.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13.5, marginTop: 8 }}>Form not back yet.</div>}
             </div>
             <ShortlistReferences
+              brand={{ companyName: customer?.name || 'Company', logoUrl: customer?.brand_logo_url, colour: customer?.brand_colour }}
               attachments={cur.refs.map((ref) => referenceAttachment({
                 id: ref.id,
                 refereeLabel: ref.referee_label,

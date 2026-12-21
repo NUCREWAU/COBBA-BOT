@@ -41,7 +41,7 @@ export default function PricingPage() {
           );
         })}
       </div>
-      <p>Sign up today and Bronze is $1,500, Silver is $3,000, and Gold is $5,500 per 4 weeks + GST. Bronze includes 100 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. Bronze or Silver top-up and overage is billed at cost, $0.08 + GST per SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
+      <p>Sign up today and Bronze is $1,500, Silver is $3,000, and Gold is $5,500 per 4 weeks + GST. Bronze includes 200 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. Bronze or Silver top-up and overage is billed at cost, $0.08 + GST per SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
       <Calculator />
       <h2>What it replaces</h2>
       <table className="stack">

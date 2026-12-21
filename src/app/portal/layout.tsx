@@ -6,6 +6,8 @@ import { getCustomer, getSites } from '@/lib/hire/data';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { isAccountApproved, isPortalUnlocked, isSetupFilled, portalPathIsGated, setupDoneCount } from '@/lib/hire/setup';
 import { Sidebar } from '@/components/hire/Sidebar';
+import { StaffAccess } from '@/components/hire/StaffAccess';
+import { nucrewTeamActor } from '@/lib/hire/team-gate';
 import { Main } from '@/components/hire/Main';
 import { Footer } from '@/components/hire/Footer';
 import { SectionAssistant } from '@/components/hire/SectionAssistant';
@@ -36,7 +38,9 @@ export default async function PortalLayout({ children }: { children: React.React
   const filled = customer ? isSetupFilled(customer, sites) : false;
   const approved = customer ? isAccountApproved(customer) : false;
   const badge = pendingPreview || (filled && !approved) ? 'pending' : approved && filled ? 'approved' : 'progress';
+  const staff = Boolean(await nucrewTeamActor());
   return (
+    <StaffAccess staff={staff}>
     <div className={path.startsWith('/portal/onboard') ? 'hire-app onboard-surface' : path.startsWith('/portal/pay') ? 'hire-app pay-surface' : 'hire-app'}>
       <PortalChrome
         sidebar={(
@@ -60,5 +64,6 @@ export default async function PortalLayout({ children }: { children: React.React
       </PortalChrome>
       <SectionAssistant customerName={me.customerName} />
     </div>
+    </StaffAccess>
   );
 }

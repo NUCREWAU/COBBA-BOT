@@ -7,6 +7,7 @@ import { DEMO_CUSTOMER } from './demo';
 import { hireDemoEnabled } from './demo-flag';
 import { defaultMedicalConnections, type MedicalConnections } from './medical-providers';
 import { calculateCharge, type ChargeQuote, type RateCard } from '@/lib/pay/oncosts';
+import type { AwardAssessment } from '@/lib/pay/modern-awards';
 import { defaultTemplates, normaliseTemplate, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
 import { getMemberOrNull } from './session';
 
@@ -71,6 +72,7 @@ export type PayQuoteDetails = {
   state: string;
   awardId: string;
   awardLabel: string;
+  awardCheck?: AwardAssessment;
   rateStructure: 'casual-flat' | 'penalty';
   hourlyRate: number;
   hourly?: {
@@ -119,6 +121,8 @@ export type PayWorker = {
   checklist: Record<PayChecklistKey, boolean>;
   payrollReady: boolean;
   super12Active: boolean;
+  placementConfirmed?: boolean;
+  astuteReady?: boolean;
 };
 
 export type PortalState = {
@@ -295,6 +299,8 @@ function demoState(): PortalState {
         checklist: { placement: true, letter: true, contract: true, whs: false, atd: false, astute: false },
         payrollReady: false,
         super12Active: false,
+        placementConfirmed: false,
+        astuteReady: false,
       },
       {
         id: 'pay-morgan',
@@ -309,6 +315,8 @@ function demoState(): PortalState {
         checklist: { placement: true, letter: true, contract: true, whs: true, atd: true, astute: true },
         payrollReady: true,
         super12Active: true,
+        placementConfirmed: true,
+        astuteReady: true,
       },
     ],
     medicalProviders: defaultMedicalConnections(true),
@@ -547,6 +555,8 @@ export function normalisePayWorker(worker: PayWorker): PayWorker {
     roster: worker.roster || demo?.roster || '',
     payrollReady,
     super12Active,
+    placementConfirmed: Boolean(worker.placementConfirmed),
+    astuteReady: Boolean(worker.astuteReady),
     checklist: {
       placement: Boolean(worker.checklist.placement ?? (worker.checklist as { jobadder?: boolean }).jobadder),
       letter: Boolean(worker.checklist.letter),

@@ -11,6 +11,8 @@ export type DateOpt = { ymd: string; day: string; dm: string };
 export function BookInterview(props: {
   candidates: { id: string; label: string; first: string }[];
   selectedId: string; role: string; dates: DateOpt[]; times: string[]; busy: string[]; outlookLinked: boolean;
+  timeZone: string;
+  zones: { iana: string; label: string; abbr: string }[];
   initialDate?: string; initialTime?: string; initialSent?: boolean;
 }) {
   const router = useRouter();
@@ -21,7 +23,8 @@ export function BookInterview(props: {
   const [mode, setMode] = useState<'teams' | 'phone'>('teams');
   const cand = props.candidates.find((c) => c.id === props.selectedId)!;
   const d = props.dates.find((x) => x.ymd === date);
-  const slot = d && time ? `${d.day} ${d.dm} at ${time}` : '';
+  const zone = props.zones.find((item) => item.iana === props.timeZone) ?? props.zones[0];
+  const slot = d && time ? `${d.day} ${d.dm} at ${time} ${zone?.abbr ?? 'AWST'}` : '';
   const modeName = mode === 'teams' ? 'Teams' : 'phone';
   const busy = new Set(props.busy);
 
@@ -32,6 +35,7 @@ export function BookInterview(props: {
       <input type="hidden" name="time" value={time} />
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="minutes" value="30" />
+      <input type="hidden" name="timezone" value={props.timeZone} />
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div>
@@ -49,6 +53,18 @@ export function BookInterview(props: {
         </div>
       </div>
 
+      <label className="fld">
+        <span>Time zone</span>
+        <select
+          aria-label="Time zone"
+          value={props.timeZone}
+          onChange={(event) => router.push(`/portal/hire/interviews?c=${props.selectedId}&tz=${encodeURIComponent(event.target.value)}`)}
+        >
+          {props.zones.map((item) => <option key={item.iana} value={item.iana}>{item.label}</option>)}
+        </select>
+        <small>Australia/Perth (AWST) is the standard. Times below use the zone you select.</small>
+      </label>
+
       <div>
         <div style={{ fontSize: 13, fontWeight: 600, color: '#bdbdbd', marginBottom: 8 }}>1 · Pick a date</div>
         <div className="days">
@@ -62,7 +78,7 @@ export function BookInterview(props: {
 
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: '#bdbdbd' }}>2 · Pick a time</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: '#bdbdbd' }}>2 · Pick a time · {zone?.label ?? 'Australia/Perth (AWST)'}</span>
           {props.outlookLinked && <span style={{ fontSize: 12, color: 'var(--dim)' }}>Crossed out = already in your Outlook calendar</span>}
         </div>
         <div className="times">

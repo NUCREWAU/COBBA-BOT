@@ -5,6 +5,7 @@ import { BotMark } from '@/components/hire/BotMark';
 import { PickTime } from './PickTime';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { DEMO_DATES } from '@/lib/hire/demo';
+import { INTERVIEW_TIME_ZONE, INTERVIEW_ZONES } from '@/lib/hire/interview-time';
 import '../../portal/hire-portal.css';
 
 export const instant = false;
@@ -24,7 +25,7 @@ export default async function Reschedule({ params }: { params: Promise<{ token: 
         <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
           <section className="card pad" style={{ width: 'min(560px, 100%)', display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><BotMark size={26} /><b style={{ fontFamily: 'var(--font-sg)' }}>Cobba <span style={{ color: 'var(--hire)' }}>Hire</span></b></div>
-            <PickTime token={token} first="Jordan" role="Site Supervisor" mode="teams" dates={DEMO_DATES} times={TIMES} />
+            <PickTime token={token} first="Jordan" role="Site Supervisor" mode="teams" dates={DEMO_DATES} times={TIMES} timeZone={INTERVIEW_TIME_ZONE} zones={INTERVIEW_ZONES} />
           </section>
         </main>
       </div>
@@ -35,7 +36,7 @@ export default async function Reschedule({ params }: { params: Promise<{ token: 
     .select('id, status, mode, customers(timezone), vacancy_candidates(hire_candidates(first_name), vacancies(title))')
     .eq('reschedule_token', token).single();
   if (!iv) notFound();
-  const tz = (Array.isArray(iv.customers) ? iv.customers[0] : iv.customers)?.timezone ?? 'Australia/Perth';
+  const tz = INTERVIEW_TIME_ZONE;
   const vc = (Array.isArray(iv.vacancy_candidates) ? iv.vacancy_candidates[0] : iv.vacancy_candidates) as { hire_candidates: { first_name: string } | { first_name: string }[]; vacancies: { title: string } | { title: string }[] };
   const first = (Array.isArray(vc.hire_candidates) ? vc.hire_candidates[0] : vc.hire_candidates).first_name;
   const role = (Array.isArray(vc.vacancies) ? vc.vacancies[0] : vc.vacancies).title;
@@ -59,7 +60,7 @@ export default async function Reschedule({ params }: { params: Promise<{ token: 
           ? <div className="banner ok">You're booked in. Check your email for the invite from hello@cobbabot.com.au.</div>
           : iv.status !== 'reschedule_requested'
             ? <div className="banner warn">This link has expired. Reply to our text and we'll sort out a time.</div>
-            : <PickTime token={token} first={first} role={role} mode={iv.mode} dates={dates} times={TIMES} />}
+            : <PickTime token={token} first={first} role={role} mode={iv.mode} dates={dates} times={TIMES} timeZone={tz} zones={INTERVIEW_ZONES} />}
       </section>
     </main>
     </div>

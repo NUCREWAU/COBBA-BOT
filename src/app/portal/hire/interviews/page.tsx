@@ -4,6 +4,7 @@ import { getShortlist, getInterviews, getCustomer } from '@/lib/hire/data';
 import { getBusy } from '@/lib/hire/integrations/graph';
 import { PageHeader } from '@/components/hire/PageHeader';
 import { candidateName, fmtShortDay, fmtTime, zonedToUtc } from '@/lib/hire/format';
+import { INTERVIEW_TIME_ZONE, INTERVIEW_ZONES, interviewZone } from '@/lib/hire/interview-time';
 import { BookInterview, type DateOpt } from './BookInterview';
 import { DecideCard } from './DecideCard';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
@@ -30,10 +31,11 @@ function nextBusinessDays(tz: string, n = 8): DateOpt[] {
   return out;
 }
 
-export default async function Interviews({ searchParams }: { searchParams: Promise<{ c?: string; decide?: string }> }) {
+export default async function Interviews({ searchParams }: { searchParams: Promise<{ c?: string; decide?: string; tz?: string }> }) {
   await connection();
   const me = await requireMember();
-  const { c, decide } = await searchParams;
+  const { c, decide, tz: requestedZone } = await searchParams;
+  const zone = interviewZone(requestedZone || INTERVIEW_TIME_ZONE);
   const [shortlist, interviews, customer] = await Promise.all([getShortlist(me.customerId, ['shortlisted', 'interview']), getInterviews(me.customerId), getCustomer(me.customerId)]);
   const now = Date.now();
 
@@ -42,17 +44,17 @@ export default async function Interviews({ searchParams }: { searchParams: Promi
   const demo = hireDemoEnabled();
   const selected = bookable.find((s) => s.id === c) ?? (demo ? bookable.find((s) => s.id === JORDAN_ID) : undefined) ?? bookable.find((s) => !pending.has(s.id));
 
-  const dates = demo ? DEMO_DATES : nextBusinessDays(me.timezone);
+  const dates = demo ? DEMO_DATES : nextBusinessDays(zone.iana);
   let busy: string[] = demo ? DEMO_BUSY : [];
   let outlookLinked = demo;
   if (!demo && customer?.ms_tenant_id && me.email) {
     try {
-      const from = zonedToUtc(dates[0].ymd, '00:00', me.timezone);
-      const to = zonedToUtc(dates[dates.length - 1].ymd, '23:59', me.timezone);
+      const from = zonedToUtc(dates[0].ymd, '00:00', zone.iana);
+      const to = zonedToUtc(dates[dates.length - 1].ymd, '23:59', zone.iana);
       const items = await getBusy({ tenantId: customer.ms_tenant_id, email: me.email, fromUtc: from, toUtc: to });
       outlookLinked = true;
       for (const d of dates) for (const t of TIMES) {
-        const s = zonedToUtc(d.ymd, t, me.timezone).getTime(), e = s + 30 * 60_000;
+        const s = zonedToUtc(d.ymd, t, zone.iana).getTime(), e = s + 30 * 60_000;
         if (items.some((b) => b.start.getTime() < e && b.end.getTime() > s)) busy.push(`${d.ymd} ${t}`);
       }
     } catch (e) { console.error(e); busy = []; }
@@ -72,6 +74,7 @@ export default async function Interviews({ searchParams }: { searchParams: Promi
                 key={selected.id}
                 candidates={bookable.map((s) => ({ id: s.id, label: `${candidateName(s.candidate)} · ${s.vacancy.title}`, first: s.candidate.first_name }))}
                 selectedId={selected.id} role={selected.vacancy.title} dates={dates} times={TIMES} busy={busy} outlookLinked={outlookLinked}
+                timeZone={zone.iana} zones={INTERVIEW_ZONES.map((item) => ({ iana: item.iana, label: item.label, abbr: item.abbr }))}
                 initialDate={demo ? '2026-12-22' : undefined} initialTime={demo ? '10:30' : undefined} initialSent={demo} />
             : <div style={{ color: 'var(--muted)', fontSize: 14 }}>No one to book right now. Shortlisted candidates appear here.</div>}
         </section>
@@ -82,14 +85,14 @@ export default async function Interviews({ searchParams }: { searchParams: Promi
               {upcoming.map((i) => (
                 <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <span>{candidateName(i.candidate)}{i.status === 'proposed' && <span className="pill orange" style={{ marginLeft: 8 }}>Awaiting YES</span>}</span>
-                  <span style={{ color: 'var(--dim)' }}>{fmtShortDay(i.starts_at, me.timezone)} · {fmtTime(i.starts_at, me.timezone)} · {i.mode === 'teams' ? 'Teams' : 'Phone'}</span>
+                  <span style={{ color: 'var(--dim)' }}>{fmtShortDay(i.starts_at, interviewZone(i.timezone).iana)} · {fmtTime(i.starts_at, interviewZone(i.timezone).iana)} {interviewZone(i.timezone).abbr} · {i.mode === 'teams' ? 'Teams' : 'Phone'}</span>
                 </div>
               ))}
               {upcoming.length === 0 && <span style={{ color: 'var(--muted)' }}>Nothing booked yet.</span>}
             </div>
           </section>
           {toDecide.map((i) => (
-            <DecideCard key={i.id} interviewId={i.id} name={candidateName(i.candidate)} endedAt={fmtTime(i.ends_at, me.timezone)} />
+            <DecideCard key={i.id} interviewId={i.id} name={candidateName(i.candidate)} endedAt={`${fmtTime(i.ends_at, interviewZone(i.timezone).iana)} ${interviewZone(i.timezone).abbr}`} />
           ))}
         </aside>
       </div>

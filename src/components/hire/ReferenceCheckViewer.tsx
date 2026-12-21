@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { referenceIsViewable, type ReferenceAttachment } from '@/lib/hire/reference-checks';
+import { REFERENCE_QUESTIONS, REFERENCE_RATINGS, referenceIsViewable, type ReferenceAttachment, type ReferenceSheet } from '@/lib/hire/reference-checks';
 
 function statusText(attachment: ReferenceAttachment) {
   if (attachment.status === 'done') return `Done${attachment.summary ? ` · ${attachment.summary}` : ''}`;
@@ -18,7 +18,84 @@ function ViewIcon() {
   );
 }
 
-export function ShortlistReferences({ attachments }: { attachments: ReferenceAttachment[] }) {
+export type ReferenceBrand = { companyName: string; logoUrl?: string | null; colour?: string | null };
+
+const DEFAULT_BRAND = '#F26B1D';
+
+function brandColour(value: string | null | undefined) {
+  return /^#[0-9a-fA-F]{6}$/.test(value ?? '') ? value! : DEFAULT_BRAND;
+}
+
+function ReferenceSheetView({ sheet, brand }: { sheet: ReferenceSheet; brand: ReferenceBrand }) {
+  const colour = brandColour(brand.colour);
+  const company = brand.companyName || 'Company';
+  return (
+    <article className="ref-sheet" id="reference-check-print">
+      <header className="ref-sheet-banner" style={{ borderLeftColor: colour, background: '#0F1215' }}>
+        {brand.logoUrl ? <img src={brand.logoUrl} alt="" /> : <strong className="ref-sheet-company">{company}</strong>}
+        <div>
+          <h3>EMPLOYMENT REFERENCE CHECK</h3>
+          <p>{company} · Confidential — for recruitment use only</p>
+        </div>
+      </header>
+      <h4>CANDIDATE &amp; REFEREE DETAILS</h4>
+      <table className="ref-sheet-details">
+        <tbody>
+          <tr><th>Candidate Name</th><td>{sheet.candidateName}</td></tr>
+          <tr><th>Position Applied For</th><td>{sheet.position}</td></tr>
+          <tr><th>Date Completed</th><td>{sheet.completedOn}</td></tr>
+          <tr><th>Your full name</th><td>{sheet.refereeName}</td></tr>
+          <tr><th>Your position</th><td>{sheet.refereePosition}</td></tr>
+          <tr><th>Company</th><td>{sheet.company}</td></tr>
+          <tr><th>Contact number</th><td>{sheet.contactNumber}</td></tr>
+          <tr><th>Email</th><td>{sheet.email}</td></tr>
+          <tr><th>Your relationship to the candidate</th><td>{sheet.relationship}</td></tr>
+        </tbody>
+      </table>
+      <h4>REFERENCE QUESTIONS</h4>
+      {REFERENCE_QUESTIONS.map((question, index) => (
+        <section key={question.key} className="ref-q">
+          <header style={{ background: '#F3F4F5' }}>
+            <span style={{ color: colour }}>{index + 1}</span>
+            <b>{question.label}</b>
+          </header>
+          <p>{sheet[question.key] || '—'}</p>
+        </section>
+      ))}
+      <h4>11 · PLEASE RATE THE CANDIDATE (1 = POOR, 5 = EXCELLENT)</h4>
+      <table className="ref-sheet-ratings">
+        <thead>
+          <tr><th>Criterion</th><th>Rating</th></tr>
+        </thead>
+        <tbody>
+          {REFERENCE_RATINGS.map((row) => (
+            <tr key={row.key}><td>{row.label}</td><td>{sheet[row.key]} / 5</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <section className="ref-q">
+        <header style={{ background: '#F3F4F5' }}><span style={{ color: colour }}>12</span><b>Anything else we should know about this candidate?</b></header>
+        <p>{sheet.anythingElse || '—'}</p>
+      </section>
+      <section className="ref-q">
+        <header style={{ background: '#F3F4F5' }}><span style={{ color: colour }}>13</span><b>Did the candidate leave on good terms?</b></header>
+        <p>{sheet.leftOnGoodTerms || '—'}</p>
+      </section>
+      <section className="ref-q">
+        <header style={{ background: '#F3F4F5' }}><span style={{ color: colour }}>14</span><b>If no, please give a reason (optional)</b></header>
+        <p>{sheet.leaveReason || '—'}</p>
+      </section>
+      <section className="ref-q ref-declare">
+        <header style={{ background: '#F3F4F5' }}><span style={{ color: colour }}>15</span><b>Referee declaration</b></header>
+        <p>I confirm the information I have provided is true and accurate to the best of my knowledge.</p>
+        <p>Confirmation: ☑ I confirm</p>
+        <p>Date: {sheet.completedOn}</p>
+      </section>
+    </article>
+  );
+}
+
+export function ShortlistReferences({ attachments, brand }: { attachments: ReferenceAttachment[]; brand: ReferenceBrand }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = attachments.find((attachment) => attachment.id === openId) ?? null;
   const titleId = useId();
@@ -101,29 +178,7 @@ export function ShortlistReferences({ attachments }: { attachments: ReferenceAtt
               </div>
             ) : open.document ? (
               <>
-                <article className="ref-doc" id="reference-check-print">
-                  <header>
-                    <p className="ref-doc-kicker">COBBA BOT · Reference check</p>
-                    <h3>Reference Check</h3>
-                  </header>
-                  <dl>
-                    <div><dt>Candidate</dt><dd>{open.document.candidateName}</dd></div>
-                    <div><dt>Role</dt><dd>{open.document.role}</dd></div>
-                    <div><dt>Referee</dt><dd>{open.document.refereeName}</dd></div>
-                    <div><dt>Title and company</dt><dd>{open.document.refereeTitle}</dd></div>
-                    <div><dt>Relationship</dt><dd>{open.document.relationship}</dd></div>
-                    <div><dt>Employment dates confirmed</dt><dd>{open.document.employmentDates}</dd></div>
-                    <div><dt>Verification date</dt><dd>{open.document.verifiedOn}</dd></div>
-                  </dl>
-                  <h4>Assessment</h4>
-                  <ul>
-                    {open.document.assessments.map((item) => (
-                      <li key={item.label}><b>{item.label}</b><span>{item.value}</span></li>
-                    ))}
-                  </ul>
-                  <h4>Referee notes</h4>
-                  <p>{open.document.notes}</p>
-                </article>
+                <ReferenceSheetView sheet={open.document} brand={brand} />
                 <button type="button" className="btn orange" onClick={() => window.print()}>Print / Save PDF</button>
               </>
             ) : null}

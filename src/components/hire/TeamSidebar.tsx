@@ -11,6 +11,7 @@ const ITEMS = [
   { href: '/app/team/payroll', label: 'Payroll queue' },
   { href: '/app/team/rates', label: 'Pay rates by state' },
   { href: '/app/team/esign', label: 'E-sign templates' },
+  { href: '/app/team/admins', label: 'Team admins' },
 ];
 
 export function TeamSidebar({ name }: { name: string }) {

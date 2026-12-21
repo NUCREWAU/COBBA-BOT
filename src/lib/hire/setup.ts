@@ -26,60 +26,59 @@ export type SetupStep = { key: string; title: string; detail: string; done: bool
 
 const filled = (value: string | null | undefined) => !!value?.trim();
 
-export function setupSteps(customer: SetupCustomer, siteCount: number): SetupStep[] {
+export const SETUP_STEP_TOTAL = 5;
+
+export function setupSteps(customer: SetupCustomer, _siteCount?: number): SetupStep[] {
   const companyDone = [
     customer.name, customer.abn, customer.business_address, customer.billing_email,
     customer.hiring_manager_name, customer.hiring_manager_email, customer.hiring_manager_mobile,
     customer.mobilisation_contact_name, customer.mobilisation_contact_email, customer.mobilisation_contact_mobile,
   ].every(filled);
+  const logo = filled(customer.brand_logo_url);
+  const colour = filled(customer.brand_colour);
+  const brandDone = logo || colour;
   const billingDone = customer.subscription_status === 'active' && filled(customer.billing_on_file) && filled(customer.plan_tier);
   return [
     {
       key: 'company',
-      title: 'Company details & key contacts',
+      title: 'Company details',
       detail: companyDone ? `${customer.name} · billing ${customer.billing_email}` : 'Company, billing email, Hiring Manager and Mobilisation Contact',
       done: companyDone,
     },
     {
-      key: 'sites',
-      title: 'Sites and workplaces',
-      detail: siteCount > 0 ? `${siteCount} saved ${siteCount === 1 ? 'site' : 'sites'}` : 'Add at least one saved site',
-      done: siteCount > 0,
+      key: 'brand',
+      title: 'Your Brand',
+      detail: brandDone ? (logo && colour ? 'Logo and brand colour saved' : logo ? 'Logo saved' : 'Brand colour saved') : 'Add a logo or a brand colour',
+      done: brandDone,
     },
     {
       key: 'billing',
-      title: 'Subscription and billing',
+      title: 'Plans / Pricing',
       detail: billingDone ? `${customer.plan_tier} · ${customer.billing_on_file} · billed every 4 weeks` : 'Bronze, Silver or Gold, billed every 4 weeks from the sign-up date',
       done: billingDone,
     },
     {
-      key: 'terms',
-      title: 'Terms of business',
-      detail: customer.terms_signed_on ? `Signed ${new Intl.DateTimeFormat('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Australia/Perth' }).format(new Date(customer.terms_signed_on))}` : 'Read and e-sign the Terms of Business',
-      done: !!customer.terms_signed_on,
-    },
-    {
-      key: 'brand',
-      title: 'Your brand',
-      detail: customer.brand_logo_url && customer.brand_colour ? 'Logo and brand colour saved' : 'Logo and brand colour',
-      done: filled(customer.brand_logo_url) && filled(customer.brand_colour),
-    },
-    {
       key: 'credit',
-      title: 'Credit application, credit check & insurance',
-      detail: customer.setup_credit_application_done ? 'Credit application signed' : 'Complete and e-sign the credit application',
+      title: 'Credit Application',
+      detail: customer.setup_credit_application_done ? 'Signed' : 'Awaiting signature',
       done: customer.setup_credit_application_done,
+    },
+    {
+      key: 'terms',
+      title: 'Terms of Business',
+      detail: customer.terms_signed_on ? 'Signed' : 'Awaiting signature',
+      done: !!customer.terms_signed_on,
     },
   ];
 }
 
-export function setupDoneCount(customer: SetupCustomer, siteCount: number) {
+export function setupDoneCount(customer: SetupCustomer, siteCount?: number) {
   return setupSteps(customer, siteCount).filter((step) => step.done).length;
 }
 
-/** All 6 set-up steps have green ticks. */
-export function isSetupFilled(customer: SetupCustomer, sites: { id: string }[]) {
-  return setupSteps(customer, sites.length).every((step) => step.done);
+/** All 5 set-up steps have green ticks. */
+export function isSetupFilled(customer: SetupCustomer, _sites?: { id: string }[]) {
+  return setupSteps(customer).every((step) => step.done);
 }
 
 /** An authorised person at hello@ has approved the account. */
@@ -87,12 +86,12 @@ export function isAccountApproved(customer: SetupCustomer) {
   return customer.approval_status === 'approved' && !!customer.account_approved_at;
 }
 
-/** The rest of the portal unlocks only after the 6 steps are filled and the account is approved. */
+/** The rest of the portal unlocks only after the 5 steps are filled and the account is approved. */
 export function isPortalUnlocked(customer: SetupCustomer, sites: { id: string }[]) {
   return isSetupFilled(customer, sites) && isAccountApproved(customer);
 }
 
-/** All 6 green ticks are required before a live client can enter the portal. */
+/** All 5 green ticks are required before a live client can enter the portal. */
 export function isSetupComplete(customer: SetupCustomer, sites: { id: string }[]) {
   return isSetupFilled(customer, sites);
 }

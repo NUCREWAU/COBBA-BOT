@@ -6,12 +6,14 @@ import { payWorkerReady, readPortalState } from '@/lib/hire/portal-state';
 import { getCustomer } from '@/lib/hire/data';
 import { isAccountApproved } from '@/lib/hire/setup';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
+import { nucrewTeamActor } from '@/lib/hire/team-gate';
 
 export const metadata = { title: 'Pay overview' };
 
 export default async function PayOverview() {
   const me = await requireMember();
   const [state, customer] = await Promise.all([readPortalState(), getCustomer(me.customerId)]);
+  const staff = Boolean(await nucrewTeamActor());
   const approved = hireDemoEnabled() || Boolean(customer && isAccountApproved(customer));
   const awaiting = state.offers.filter((offer) => offer.status === 'awaiting').length;
   const ready = state.payWorkers.filter((worker) => payWorkerReady(worker)).length;
@@ -29,7 +31,7 @@ export default async function PayOverview() {
           <div className="card-h">Workers on payroll</div>
           {state.payWorkers.length === 0 && <div className="pad" style={{ color: 'var(--muted)' }}>No payroll-managed workers yet.</div>}
           {state.payWorkers.map((worker) => (
-            <Link key={worker.id} href="/portal/pay/workers" className="list-row">
+            <Link key={worker.id} href={staff ? '/portal/pay/workers' : '/portal/pay/offers'} className="list-row">
               <div className="grow"><b>{worker.name}</b><small>{worker.role} · {worker.site}</small></div>
               <span className={payWorkerReady(worker) ? 'pill green' : 'pill orange'}>{payWorkerReady(worker) ? 'Ready to start' : 'Quote approved'}</span>
             </Link>

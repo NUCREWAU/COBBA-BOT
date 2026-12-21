@@ -4,7 +4,7 @@ import { loadInterview } from '@/lib/hire/interviews';
 import { sendSms } from '@/lib/hire/integrations/sms';
 import { sendEmail } from '@/lib/hire/integrations/graph';
 import { msg } from '@/lib/hire/messages';
-import { fmtSlot } from '@/lib/hire/format';
+import { interviewSlot } from '@/lib/hire/interview-time';
 import { hireSchemaReady } from '@/lib/hire/admin';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     try {
       const it = await loadInterview(id);
       const mode = it.row.mode === 'teams' ? 'Teams' : 'phone';
-      const slot = fmtSlot(it.row.starts_at, it.tz);
+      const slot = interviewSlot(it.row.starts_at, it.tz);
       if (it.candidate.mobile && !it.candidate.opted_out) await sendSms(it.candidate.mobile, msg.reminderDay(it.candidate.first_name, slot, mode));
       if (it.client.email) await sendEmail({ name: it.client.full_name, email: it.client.email }, `Tomorrow: interview with ${it.candidate.first_name} ${it.candidate.last_initial}.`, `<p>A reminder: your ${mode} interview for ${it.vacancy.title} is ${slot}. The invite is in your calendar.</p>`);
       await db.from('interviews').update({ reminder_day_sent_at: new Date().toISOString() }).eq('id', id);

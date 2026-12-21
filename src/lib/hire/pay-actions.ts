@@ -7,15 +7,15 @@ import { getCustomer, getOnboardPeople } from './data';
 import { candidateName } from './format';
 import { requireNucrewTeam } from './team-gate';
 import { sendPayrollAlert } from './pay-mail';
-import { PO_FREQUENCIES, awardByName, cleanAwardName, type RateStructure } from './payroll-costs';
+import { PO_FREQUENCIES, type RateStructure } from './payroll-costs';
 import { payrollQuoteSummary } from './pay-quote-summary';
 import { loadOnboard, readPortalState, writePortalState, type PayChecklistKey } from './portal-state';
 import { requireMember } from './session';
 import { cleanSupervisor, supervisorFilled } from './supervisors';
 import { hireDemoEnabled } from './demo-flag';
 import { isAccountApproved } from './setup';
-import { calculateCharge, chargeLabel, isAuState } from '@/lib/pay/oncosts';
-import { readRateCard } from '@/lib/pay/rate-store';
+import { chargeLabel, clientCharge, isAuState, money } from '@/lib/pay/oncosts';
+import { assessAward } from '@/lib/pay/modern-awards';
 
 const QuoteSchema = z.object({
   workerId: z.string().trim().min(1, 'Pick a worker who is Ready to start'),
@@ -24,7 +24,6 @@ const QuoteSchema = z.object({
   site: z.string().trim().min(2, 'Add the site').max(80),
   startDate: z.string().trim().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use DD/MM/YYYY for the start date'),
   state: z.string().trim(),
-  awardLabel: z.string().trim().min(2, 'Enter the Modern Award name').max(160),
   rateStructure: z.enum(['casual-flat', 'penalty']),
   hourlyRate: z.coerce.number().positive('Add the hourly pay rate'),
   supervisor1Name: z.string().trim().min(2, 'Add Supervisor 1 full name').max(80),
@@ -98,12 +97,12 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
   if (!supervisorFilled(supervisor1) || !supervisorFilled(supervisor2)) return { error: 'Add both supervisors.' };
   const loaded = await loadOnboard(me.customerId);
   const worker = loaded.mobilising.find((person) => person.id === parsed.data.workerId && person.ready);
-  if (!worker) return { error: 'Pick a worker who is Ready to start (27 of 27) in Cobba Onboard.' };
-  const awardName = cleanAwardName(parsed.data.awardLabel);
-  if (awardName.length < 2) return { error: 'Enter the Modern Award name.' };
-  const award = awardByName(awardName);
-  const card = await readRateCard('2026-27');
-  const charge = calculateCharge({ base: parsed.data.hourlyRate, state: parsed.data.state, card });
+  if (!worker) return { error: 'Pick a worker who is Ready to start in Cobba Onboard.' };
+  const award = assessAward({ role: worker.role, payRate: parsed.data.hourlyRate, rateStructure: parsed.data.rateStructure });
+  if (award.status === 'below') {
+    return { error: `Pay rate is ${money(award.shortfall)}/hr below the ${award.code} minimum of ${money(award.minimum)}/hr. Raise the hourly rate before sending to Pending.` };
+  }
+  const charge = clientCharge({ base: parsed.data.hourlyRate, state: parsed.data.state });
   const state = await readPortalState();
   state.offers.unshift({
     id: `offer-${crypto.randomUUID()}`,
@@ -121,8 +120,9 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
     accounts: { name: parsed.data.accountsName, email: parsed.data.accountsEmail, phone: parsed.data.accountsPhone, notes: 'Offer submitted' },
     quote: {
       state: parsed.data.state,
-      awardId: award.id,
-      awardLabel: awardName,
+      awardId: award.code,
+      awardLabel: `${award.title} · ${award.classification}`,
+      awardCheck: award,
       rateStructure: parsed.data.rateStructure as RateStructure,
       hourlyRate: parsed.data.hourlyRate,
       hours: { ordinary: 0, overtime: 0, saturday: 0, sunday: 0, publicHoliday: 0 },
@@ -147,6 +147,30 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
   await writePortalState(state);
   refreshPay();
   redirect('/portal/pay/offers?submitted=1');
+}
+
+export async function overrideOfferAward(form: FormData) {
+  await requireNucrewTeam();
+  const offerId = String(form.get('offerId') ?? '');
+  const match = String(form.get('match') ?? '');
+  const [code, classificationId] = match.split('|');
+  const state = await readPortalState();
+  const offer = state.offers.find((row) => row.id === offerId);
+  if (!offer?.quote) throw new Error('That offer was not found.');
+  const award = assessAward({
+    role: offer.role,
+    payRate: offer.quote.hourlyRate,
+    rateStructure: offer.quote.rateStructure,
+    code,
+    classificationId,
+    overridden: true,
+    signedOff: form.get('signOff') === 'yes' && form.get('intent') !== 'save',
+  });
+  offer.quote.awardCheck = award;
+  offer.quote.awardId = award.code;
+  offer.quote.awardLabel = `${award.title} · ${award.classification}`;
+  await writePortalState(state);
+  refreshPay();
 }
 
 export async function approveOffer(_prev: PayFormState, form: FormData): Promise<PayFormState> {

@@ -5,11 +5,14 @@ import { ApproveOfferForm } from '@/components/hire/ApproveOfferForm';
 import { fmtDate } from '@/lib/hire/format';
 import { readPortalState } from '@/lib/hire/portal-state';
 import { PayQuoteSummary } from '@/components/hire/PayQuoteSummary';
+import { AwardOverride } from '@/components/hire/AwardOverride';
+import { nucrewTeamActor } from '@/lib/hire/team-gate';
 
 export const metadata = { title: 'Pending offers' };
 
 export default async function OffersPage({ searchParams }: { searchParams: Promise<{ approved?: string; submitted?: string; offer?: string }> }) {
   const me = await requireMember();
+  const staff = Boolean(await nucrewTeamActor());
   const query = await searchParams;
   const state = await readPortalState();
   const pending = state.offers.filter((offer) => offer.status === 'awaiting');
@@ -37,7 +40,8 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             <span className="pill orange">Pending</span>
           </div>
           <div className="pad">
-            {current.quote && <PayQuoteSummary quote={current.quote} />}
+            {current.quote && <PayQuoteSummary quote={current.quote} role={current.role} />}
+            {staff && current.quote && <AwardOverride offerId={current.id} value={`${current.quote.awardCheck?.code ?? 'MA000011'}|${current.quote.awardCheck?.classificationId ?? 'l3'}`} />}
             <ApproveOfferForm offerId={current.id} name={current.name} role={current.role} startDate={current.startDate} site={current.site} />
           </div>
         </section>

@@ -119,22 +119,27 @@ export async function getShortlist(customerId: string, stages = ['shortlisted', 
 export type InterviewRow = {
   id: string; starts_at: string; ends_at: string; mode: 'teams' | 'phone'; status: string; decision: string | null;
   vacancy_candidate_id: string; candidate: { first_name: string; last_initial: string }; role: string;
+  timezone?: string | null;
 };
 
 export async function getInterviews(customerId: string): Promise<InterviewRow[]> {
   if (hireDemoEnabled()) return DEMO_INTERVIEWS;
   const sb = await createClient();
-  const { data, error } = await sb.from('interviews')
-    .select('id, starts_at, ends_at, mode, status, decision, vacancy_candidate_id, vacancy_candidates(hire_candidates(first_name, last_initial), vacancies(title))')
-    .eq('customer_id', customerId)
-    .neq('status', 'cancelled')
-    .order('starts_at');
+  const columns = 'id, starts_at, ends_at, mode, status, decision, vacancy_candidate_id, timezone, vacancy_candidates(hire_candidates(first_name, last_initial), vacancies(title))';
+  const fallback = 'id, starts_at, ends_at, mode, status, decision, vacancy_candidate_id, vacancy_candidates(hire_candidates(first_name, last_initial), vacancies(title))';
+  const query = (select: string) => sb.from('interviews').select(select).eq('customer_id', customerId).neq('status', 'cancelled').order('starts_at');
+  let { data, error } = await query(columns);
+  if (error && /timezone/i.test(error.message)) ({ data, error } = await query(fallback));
   if (error) throw error;
-  return (data ?? []).map((i) => {
+  const rows = (data ?? []) as unknown as Array<{
+    id: string; starts_at: string; ends_at: string; mode: 'teams' | 'phone'; status: string; decision: string | null;
+    vacancy_candidate_id: string; timezone?: string | null; vacancy_candidates: unknown;
+  }>;
+  return rows.map((i) => {
     const vc = one(i.vacancy_candidates) as { hire_candidates: unknown; vacancies: unknown } | null;
     return {
       id: i.id, starts_at: i.starts_at, ends_at: i.ends_at, mode: i.mode, status: i.status, decision: i.decision,
-      vacancy_candidate_id: i.vacancy_candidate_id,
+      vacancy_candidate_id: i.vacancy_candidate_id, timezone: i.timezone ?? null,
       candidate: one(vc?.hire_candidates as { first_name: string; last_initial: string }) ?? { first_name: '', last_initial: '' },
       role: (one(vc?.vacancies as { title: string }) ?? { title: '' }).title,
     };

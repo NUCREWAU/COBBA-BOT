@@ -1,5 +1,5 @@
 import { fmtDate } from '@/lib/hire/format';
-import { notifyPayPackSigned } from '@/lib/hire/pay-pack-actions';
+import { notifyPayPackSigned, routeSignedPayrollDocument } from '@/lib/hire/pay-pack-actions';
 import { stampPayPackPdf } from '@/lib/hire/pay-pack-pdf';
 import { readPayPackPdf, readPaySignRecord, writePayPackPdf, writePayPackSend, writePaySignRecord } from '@/lib/hire/pay-pack-store';
 
@@ -40,5 +40,6 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     to: record.candidateEmail,
   });
   await notifyPayPackSigned(record);
+  await routeSignedPayrollDocument(record);
   return Response.json({ ok: true, message: `${record.title} signed. Thank you.` });
 }

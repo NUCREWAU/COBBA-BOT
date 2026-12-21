@@ -12,7 +12,7 @@ export const NUCREW_TEAM_COOKIE = 'cobba_nucrew_staff';
 export type TeamActor = { email: string; name: string };
 
 export function isNucrewTeamPath(path: string) {
-  return /^\/app\/team\/(review|searches|approvals|payroll|rates|esign)(\/|$)/.test(path);
+  return /^\/app\/team\/(review|searches|approvals|payroll|rates|esign|admins)(\/|$)/.test(path);
 }
 
 async function demoStaff() {
