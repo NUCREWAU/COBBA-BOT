@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-function contentSecurityPolicy() {
+function contentSecurityPolicy(frameAncestors: "'none'" | "'self'") {
   // The browser talks to the Sydney project for login. The host is public.
   // Env is not always loaded when this file is evaluated, so the allow-list is explicit.
   const connect = "'self' https://*.supabase.co wss://*.supabase.co";
@@ -11,26 +11,28 @@ function contentSecurityPolicy() {
     "script-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     `connect-src ${connect}`,
-    "frame-ancestors 'none'",
+    `frame-ancestors ${frameAncestors}`,
     "base-uri 'self'",
     "form-action 'self'",
   ].join("; ");
 }
 
-const securityHeaders = [
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  { key: "X-DNS-Prefetch-Control", value: "off" },
-  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
-];
-
-if (process.env.NODE_ENV === "production") {
-  securityHeaders.push({
-    key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains; preload",
-  });
+function securityHeaders(frame: "deny" | "sameorigin") {
+  const headers = [
+    { key: "X-Frame-Options", value: frame === "deny" ? "DENY" : "SAMEORIGIN" },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    { key: "X-DNS-Prefetch-Control", value: "off" },
+    { key: "Content-Security-Policy", value: contentSecurityPolicy(frame === "deny" ? "'none'" : "'self'") },
+  ];
+  if (process.env.NODE_ENV === "production") {
+    headers.push({
+      key: "Strict-Transport-Security",
+      value: "max-age=63072000; includeSubDomains; preload",
+    });
+  }
+  return headers;
 }
 
 const nextConfig: NextConfig = {
@@ -49,7 +51,10 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/((?!api/portal/setup/credit-pdf$).*)", headers: securityHeaders("deny") },
+      { source: "/api/portal/setup/credit-pdf", headers: securityHeaders("sameorigin") },
+    ];
   },
   turbopack: {
     rules: {

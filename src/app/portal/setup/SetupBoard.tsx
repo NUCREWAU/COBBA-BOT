@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { addSite, saveBrand, saveCompany, saveCredit, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
 import { PLAN_ORDER, PLAN_TIERS, SMS_PACKS, aud, audCents, type PlanTier } from '@/lib/hire/plans';
 import { TERMS_OF_BUSINESS } from '@/lib/hire/terms';
@@ -50,6 +50,21 @@ export function SetupBoard(props: {
   const termsSigned = !!c.terms_signed_on || !!props.record.terms;
   const creditSigned = c.setup_credit_application_done || !!props.record.credit;
   const signatureDate = awstToday();
+  const [closedTermsMessage, setClosedTermsMessage] = useState<string>();
+  const [closedCreditMessage, setClosedCreditMessage] = useState<string>();
+
+  useEffect(() => {
+    if (terms.message && terms.message !== closedTermsMessage) {
+      setClosedTermsMessage(terms.message);
+      setTermsOpen(false);
+    }
+  }, [terms.message, closedTermsMessage]);
+  useEffect(() => {
+    if (credit.message && credit.message !== closedCreditMessage) {
+      setClosedCreditMessage(credit.message);
+      setCreditOpen(false);
+    }
+  }, [credit.message, closedCreditMessage]);
 
   async function startBilling(kind: 'checkout' | 'portal') {
     setBusy(true);
@@ -321,7 +336,7 @@ export function SetupBoard(props: {
                 <label className="fld"><span>Position / title</span><input name="signatoryTitle" required defaultValue={props.record.credit?.signatoryTitle || ''} disabled={!props.canEdit} /></label>
               </div>
               <label className="fld"><span>Trade references (optional)</span><textarea name="tradeReferences" rows={2} defaultValue={props.record.credit?.tradeReferences || ''} disabled={!props.canEdit} /></label>
-              <label className="fld"><span>Requested credit limit</span><input name="creditLimit" required placeholder="AUD $" defaultValue={props.record.credit?.creditLimit || ''} disabled={!props.canEdit} /></label>
+              <label className="fld"><span>Requested credit limit (AUD $)</span><input name="creditLimit" required placeholder="AUD $25,000" defaultValue={props.record.credit?.creditLimit || ''} disabled={!props.canEdit} /></label>
               <SignaturePad disabled={!props.canEdit} />
               <p className="setup-copy">Date {signatureDate} AWST. The acceptance is timestamped when you sign.</p>
               {props.canEdit && <button className="btn orange" disabled={creditPending}>{creditPending ? 'Saving…' : 'Sign credit application'}</button>}

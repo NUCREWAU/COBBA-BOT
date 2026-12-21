@@ -45,8 +45,8 @@ export const PLAN_TIERS: Record<PlanTier, {
     vacancyCap: null,
     mobilisationCap: null,
     features: [
-      '16+ / unlimited vacancies / month in Cobba Hire',
-      '31+ / unlimited mobilisations / month in Cobba Onboard',
+      'Unlimited vacancies / month in Cobba Hire',
+      'Unlimited mobilisations / month in Cobba Onboard',
       'Dedicated branded mobile number and multi-site brand workspaces',
       'Dedicated rollout and enterprise support',
     ],
