@@ -9,6 +9,8 @@ import { SubmitApproval } from './SubmitApproval';
 import { readSetupRecord } from '@/lib/hire/setup-docs';
 import { formatAwstDay, readBillingOverlay, retentionQuote } from '@/lib/hire/retention';
 import { resolvedSupervisors } from '@/lib/hire/supervisors';
+import { readAppliedDiscount } from '@/lib/hire/discount-codes';
+import { discountedAmount } from '@/lib/hire/discount-view';
 
 export const metadata = { title: 'Customer set-up' };
 
@@ -18,12 +20,13 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const me = await requireMember();
   const query = await searchParams;
   const demo = hireDemoEnabled();
-  const [customer, sites, receipts, record, overlay] = await Promise.all([
+  const [customer, sites, receipts, record, overlay, discount] = await Promise.all([
     getCustomer(me.customerId),
     getSites(me.customerId),
     getReceipts(me.customerId),
     readSetupRecord(me.customerId),
     readBillingOverlay(me.customerId),
+    readAppliedDiscount(me.customerId),
   ]);
   if (!customer) return null;
   const steps = setupSteps(customer, sites.length);
@@ -36,7 +39,9 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
     ? `20% retention rate active. ${quote.label} is $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, down from $${overlay.retention.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, effective from ${formatAwstDay(overlay.retention.effectiveFrom)} AWST.`
     : overlay.cancellation
       ? `4 weeks’ notice is in place. Final billing date ${formatAwstDay(overlay.cancellation.finalBillingDate)} AWST. Access end date ${formatAwstDay(overlay.cancellation.accessEnd)} AWST.`
-      : `${quote.label} · $${quote.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST.`;
+      : discount
+        ? `${quote.label} · $${discountedAmount(quote.standardMonthlyExGst, discount.discountPercent).toLocaleString('en-AU')} per 4 weeks${discount.discountPercent >= 100 ? '' : ' + GST'} · ${discount.statusLabel}.`
+        : `${quote.label} · $${quote.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST.`;
   return (
     <>
       <PageHeader kicker="Customer set-up" title="Customer set-up" sub="All 6 green ticks, then approval from hello@cobbabot.com.au, are required before the portal unlocks." />
@@ -47,7 +52,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         </section>
       )}
       {query.gate === '1' && !pending && <div className="banner warn" role="status">Complete all 6 green ticks in Customer Set-up, then wait for approval from hello@cobbabot.com.au, to unlock your COBBA BOT portal.</div>}
-      {query.billing === 'success' && <div className="banner ok">Subscription confirmed. A COBBA BOT tax invoice will be emailed to {customer.billing_email || 'the billing email on file'}.</div>}
+      {query.billing === 'success' && <div className="banner ok">{discount?.discountPercent === 100 ? 'Subscription confirmed. $0 due.' : 'Subscription confirmed.'} A COBBA BOT tax invoice will be emailed to {customer.billing_email || 'the billing email on file'}.</div>}
       {query.billing === 'cancelled' && <div className="banner warn">Stripe Checkout was cancelled. Choose a plan when you are ready.</div>}
       {query.billing === 'portal' && <div className="banner ok">You can update the payment method or cancel anytime in Stripe.</div>}
       <Stats items={[
@@ -65,6 +70,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         canEdit={me.role !== 'viewer'}
         canUploadCredit={me.role === 'admin'}
         billingSummary={billingSummary}
+        discount={discount}
         supervisors={resolvedSupervisors(record.supervisors, demo)}
       />
       {filled && !pending && !approved && me.role !== 'viewer' && <SubmitApproval />}

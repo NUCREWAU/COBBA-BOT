@@ -50,12 +50,28 @@ export function appUrl(request: Request) {
   return (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(/\/$/, '');
 }
 
+async function ensurePercentCoupon(percent: number) {
+  const id = `cobba-discount-${percent}`;
+  try {
+    await stripeGet(`/coupons/${encodeURIComponent(id)}`);
+  } catch {
+    await stripeForm('/coupons', new URLSearchParams({
+      id,
+      percent_off: String(percent),
+      duration: 'forever',
+      name: `COBBA BOT ${percent}% discount`,
+    }));
+  }
+  return id;
+}
+
 export async function createCheckoutSession(input: {
   customerId: string;
   planTier: PlanTier;
   billingEmail: string;
   stripeCustomerId?: string | null;
   origin: string;
+  discountPercent?: number | null;
 }) {
   const price = priceIdFor(input.planTier);
   if (!price) throw new Error('Stripe price is not configured for that plan.');
@@ -75,6 +91,12 @@ export async function createCheckoutSession(input: {
   });
   if (input.stripeCustomerId) body.set('customer', input.stripeCustomerId);
   else body.set('customer_email', input.billingEmail);
+  const discountPercent = Math.round(input.discountPercent ?? 0);
+  if (discountPercent >= 1 && discountPercent <= 100) {
+    body.set('discounts[0][coupon]', await ensurePercentCoupon(discountPercent));
+    body.set('metadata[discountPercent]', String(discountPercent));
+    body.set('subscription_data[metadata][discountPercent]', String(discountPercent));
+  }
   return stripeForm<{ id: string; url: string | null }>('/checkout/sessions', body);
 }
 

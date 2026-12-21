@@ -3,6 +3,9 @@ import { getCustomer } from '@/lib/hire/data';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { isPlanTier } from '@/lib/hire/plans';
 import { appUrl, createCheckoutSession, stripeConfigured } from '@/lib/hire/integrations/stripe';
+import { readAppliedDiscount } from '@/lib/hire/discount-codes';
+import { discountedAmount } from '@/lib/hire/discount-view';
+import { PLAN_TIERS } from '@/lib/hire/plans';
 
 export async function POST(request: Request) {
   const me = await requireMember();
@@ -10,11 +13,16 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { planTier?: string } | null;
   if (!isPlanTier(body?.planTier)) return Response.json({ error: 'Choose Bronze, Silver or Gold.' }, { status: 400 });
 
+  const discount = await readAppliedDiscount(me.customerId);
+  const due = discountedAmount(PLAN_TIERS[body.planTier].monthlyExGst, discount?.discountPercent ?? 0);
+
   if (hireDemoEnabled()) {
     return Response.json({
       demo: true,
       url: '/portal/setup?billing=success',
-      message: `Demo ${body.planTier} subscription confirmed. Instant COBBA BOT receipts go to the billing email on file.`,
+      message: due === 0
+        ? `Demo ${body.planTier} subscription confirmed. $0 due. Instant COBBA BOT receipts go to the billing email on file.`
+        : `Demo ${body.planTier} subscription confirmed. Instant COBBA BOT receipts go to the billing email on file.`,
     });
   }
 
@@ -29,6 +37,7 @@ export async function POST(request: Request) {
       billingEmail: customer.billing_email,
       stripeCustomerId: customer.stripe_customer_id,
       origin: appUrl(request),
+      discountPercent: discount?.discountPercent ?? null,
     });
     if (!session.url) return Response.json({ error: 'Stripe did not return a checkout page.' }, { status: 502 });
     return Response.json({ url: session.url });

@@ -1,9 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 import { addSite, saveBrand, saveCompany, saveCredit, saveSupervisors, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
 import type { SupervisorPair } from '@/lib/hire/supervisors';
 import { PLAN_GUARANTEE, PLAN_ORDER, PLAN_TIERS, SMS_ALLOWANCES, SMS_OVERAGE, aud, audCents, signupOffer, type PlanTier } from '@/lib/hire/plans';
+import { discountedAmount, type AppliedDiscountView } from '@/lib/hire/discount-view';
 import { TERMS_OF_BUSINESS } from '@/lib/hire/terms';
 import type { BillingReceipt, HireCustomer } from '@/lib/hire/customer';
 import { fmtDate } from '@/lib/hire/format';
@@ -35,10 +37,16 @@ export function SetupBoard(props: {
   canEdit: boolean;
   canUploadCredit: boolean;
   billingSummary?: string | null;
+  discount?: AppliedDiscountView | null;
   supervisors: SupervisorPair;
 }) {
   const c = props.customer;
+  const router = useRouter();
   const [plan, setPlan] = useState<PlanTier>((c.plan_tier as PlanTier) || 'silver');
+  const [discount, setDiscount] = useState<AppliedDiscountView | null>(props.discount ?? null);
+  const [discountCode, setDiscountCode] = useState('');
+  const [discountError, setDiscountError] = useState('');
+  const [discountBusy, setDiscountBusy] = useState(false);
   const [billingNote, setBillingNote] = useState('');
   const [billingError, setBillingError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,6 +78,52 @@ export function SetupBoard(props: {
       setCreditOpen(false);
     }
   }, [credit.message, closedCreditMessage]);
+  useEffect(() => {
+    setDiscount(props.discount ?? null);
+  }, [props.discount]);
+
+  async function applyDiscount() {
+    setDiscountBusy(true);
+    setDiscountError('');
+    try {
+      const res = await fetch('/api/portal/setup/discount', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: discountCode }),
+      });
+      const data = (await res.json()) as { discount?: AppliedDiscountView; error?: string };
+      if (!res.ok || !data.discount) {
+        setDiscountError(data.error || 'Discount code not recognised');
+        return;
+      }
+      setDiscount(data.discount);
+      setDiscountCode('');
+      router.refresh();
+    } catch {
+      setDiscountError('Discount code not recognised');
+    } finally {
+      setDiscountBusy(false);
+    }
+  }
+
+  async function removeDiscount() {
+    setDiscountBusy(true);
+    setDiscountError('');
+    try {
+      const res = await fetch('/api/portal/setup/discount', { method: 'DELETE' });
+      if (!res.ok) {
+        setDiscountError('Could not remove the discount code.');
+        return;
+      }
+      setDiscount(null);
+      setDiscountCode('');
+      router.refresh();
+    } catch {
+      setDiscountError('Could not remove the discount code.');
+    } finally {
+      setDiscountBusy(false);
+    }
+  }
 
   async function startBilling(kind: 'checkout' | 'portal') {
     setBusy(true);
@@ -87,7 +141,8 @@ export function SetupBoard(props: {
         return;
       }
       if (data.message) setBillingNote(data.message);
-      if (data.url) window.location.href = data.url;
+      if (data.url && !data.url.startsWith('/portal/setup?billing=success')) window.location.href = data.url;
+      else if (data.url) router.refresh();
     } catch {
       setBillingError('Could not open Stripe.');
     } finally {
@@ -179,10 +234,37 @@ export function SetupBoard(props: {
           <p><b>4 weeks’ notice</b> to cancel from the notice date.</p>
         </div>
         <p className="plan-guarantee">{PLAN_GUARANTEE}</p>
+        <div className="lab">Plans / Pricing</div>
+        <div className="discount-box">
+          <label className="fld" htmlFor="discount-code"><span>Discount code</span>
+            <div className="discount-row">
+              <input
+                id="discount-code"
+                value={discountCode}
+                onChange={(event) => setDiscountCode(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                disabled={!props.canEdit || discountBusy || !!discount}
+              />
+              {discount ? (
+                props.canEdit && <button type="button" className="btn ghost" disabled={discountBusy} onClick={() => void removeDiscount()}>Remove</button>
+              ) : (
+                props.canEdit && <button type="button" className="btn ghost" disabled={discountBusy || !discountCode.trim()} onClick={() => void applyDiscount()}>Apply</button>
+              )}
+            </div>
+          </label>
+          {discount && <span className="pill green" role="status">{discount.statusLabel}</span>}
+          {discountError && <p className="discount-error" role="alert">{discountError}</p>}
+        </div>
         <div className="plan-grid" role="radiogroup" aria-label="Subscription plan">
           {PLAN_ORDER.map((tier) => {
             const item = PLAN_TIERS[tier];
             const offer = signupOffer(tier);
+            const percent = discount?.discountPercent ?? 0;
+            const billed = discountedAmount(item.monthlyExGst, percent);
+            const incl = discountedAmount(item.monthlyIncGst, percent);
+            const billedLabel = percent >= 100 ? '$0 per 4 weeks' : percent > 0 ? `$${billed.toLocaleString('en-AU')} per 4 weeks + GST` : offer.billedLabel;
+            const gstLabel = percent >= 100 ? 'Free — 100% discount applied' : `${aud(incl)} incl. GST`;
             return (
               <button key={tier} type="button" role="radio" aria-checked={plan === tier} className={`plan-card ${tier}${offer.popular ? ' popular' : ''}`} onClick={() => setPlan(tier)}>
                 <span className="radio" aria-hidden="true" />
@@ -190,8 +272,8 @@ export function SetupBoard(props: {
                   <b>{item.label}</b>
                   {offer.popular ? <span className="plan-popular">Most Popular</span> : null}
                 </span>
-                <strong>{offer.billedLabel}</strong>
-                <em>{aud(item.monthlyIncGst)} incl. GST</em>
+                <strong>{billedLabel}</strong>
+                <em>{gstLabel}</em>
                 {item.lead ? <span className="plan-lead">{item.lead}</span> : null}
                 <ul>
                   {item.features.map((feature) => <li key={feature}>{feature}</li>)}
@@ -229,7 +311,7 @@ export function SetupBoard(props: {
         {billingError && <div className="banner err" role="alert">{billingError}</div>}
         {billingNote && <div className="banner ok">{billingNote}</div>}
         <div className="setup-actions">
-          {props.canEdit && <button type="button" className="btn orange" disabled={busy} onClick={() => startBilling('checkout')}>{c.subscription_status === 'active' ? 'Change Stripe subscription' : 'Set up Stripe subscription'}</button>}
+          {props.canEdit && <button type="button" className="btn orange" disabled={busy} onClick={() => startBilling('checkout')}>{discount?.discountPercent === 100 ? `Confirm ${PLAN_TIERS[plan].label} · $0 due` : c.subscription_status === 'active' ? 'Change Stripe subscription' : 'Set up Stripe subscription'}</button>}
           {props.canEdit && <button type="button" className="btn ghost" disabled={busy} onClick={() => startBilling('portal')}>Manage or cancel in Stripe</button>}
         </div>
         <div className="lab">Recent receipts</div>
