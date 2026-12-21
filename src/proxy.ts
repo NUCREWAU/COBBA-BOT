@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { candidatePathAllowed, normaliseHost, platformHost } from "@/lib/brand/domain";
 import { verifiedTenantForHost } from "@/lib/brand/host-tenant";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { hireDemoEnabled } from "@/lib/hire/demo-flag";
 
 const IDLE_MS = 30 * 60 * 1000;
 const MAX_MS = 12 * 60 * 60 * 1000;
@@ -60,7 +61,10 @@ export async function proxy(request: NextRequest) {
   if (hosted) return hosted;
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-request-path", request.nextUrl.pathname);
-  if (!request.nextUrl.pathname.startsWith("/app")) return NextResponse.next({ request: { headers: requestHeaders } });
+  const path = request.nextUrl.pathname;
+  const portal = path === "/portal" || path.startsWith("/portal/");
+  if (portal && hireDemoEnabled()) return NextResponse.next({ request: { headers: requestHeaders } });
+  if (!path.startsWith("/app") && !portal) return NextResponse.next({ request: { headers: requestHeaders } });
   if (!isSupabaseConfigured()) return NextResponse.next();
 
   requestHeaders.set("x-cobba-path", request.nextUrl.pathname);

@@ -1,0 +1,75 @@
+import Link from 'next/link';
+import { requireMember } from '@/lib/hire/session';
+import { getShortlist } from '@/lib/hire/data';
+import { PageHeader } from '@/components/hire/PageHeader';
+import { candidateName, stars } from '@/lib/hire/format';
+import { NotThisTimeButton } from './NotThisTimeButton';
+
+export const instant = false;
+export const metadata = { title: 'Shortlist' };
+
+function tag(s: { stage: string; flag: string | null; refs: { status: string }[] }) {
+  if (s.flag) return { t: 'Flag to review', c: 'pill orange' };
+  if (s.stage === 'interview') return { t: 'Interview', c: 'pill blue' };
+  if (s.refs.some((r) => r.status !== 'done')) return { t: 'References under way', c: 'pill orange' };
+  return { t: 'Ready to book', c: 'pill green' };
+}
+
+export default async function Shortlist({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+  const me = await requireMember();
+  const { c } = await searchParams;
+  const list = await getShortlist(me.customerId);
+  const cur = list.find((x) => x.id === c) ?? list.find((x) => x.flag) ?? list[0];
+  const refsDone = cur ? cur.refs.filter((r) => r.status === 'done').length : 0;
+
+  return (
+    <>
+      <PageHeader product="hire" title="Shortlist" sub="Everyone who meets your must-haves, form back, references under way." />
+      <div className="cols">
+        <section className="card c1" style={{ maxWidth: 340, overflow: 'hidden' }}>
+          <div className="card-h" style={{ fontSize: 14.5 }}>Shortlisted · {list.length} shown</div>
+          {list.map((s) => {
+            const t = tag(s);
+            return (
+              <Link key={s.id} href={`/portal/hire/shortlist?c=${s.id}`} className="sel" aria-current={s.id === cur?.id} style={{ flexDirection: 'column', gap: 6 }}>
+                <b>{candidateName(s.candidate)} <span className="stars">{stars(s.stars)}</span></b>
+                <small>{s.headline ?? s.vacancy.title}</small>
+                <span className={t.c} style={{ alignSelf: 'flex-start' }}>{t.t}</span>
+              </Link>
+            );
+          })}
+          {list.length === 0 && <div className="pad" style={{ color: 'var(--muted)', fontSize: 14 }}>No one shortlisted yet. You'll get an alert the moment someone is.</div>}
+        </section>
+
+        {cur && (
+          <section className="card c2 pad" style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 20 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div><div style={{ fontFamily: 'var(--font-sg)', fontSize: 22, fontWeight: 700 }}>{candidateName(cur.candidate)} <span className="stars" style={{ fontSize: 16 }}>{stars(cur.stars)}</span></div>
+                <div style={{ fontSize: 13, color: 'var(--dim)' }}>{cur.headline ?? cur.vacancy.title}</div></div>
+              {cur.stage === 'shortlisted' && (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <NotThisTimeButton id={cur.id} />
+                  <Link href={`/portal/hire/interviews?c=${cur.id}`} className="btn orange">Book interview →</Link>
+                </div>
+              )}
+            </div>
+            {cur.flag && <div className="banner warn">⚑ {cur.flag} A person reviews this. It is never an automatic no.</div>}
+            <div><div className="lab" style={{ color: 'var(--hire)' }}>Why Cobba shortlisted them</div><div className="why">{cur.why.map((w) => <span key={w}>✓ {w}</span>)}</div></div>
+            <div><div className="lab">Their branded form</div>
+              <div className="kv">{cur.form.map((q) => <div key={q.label}><span>{q.label}</span><span>{q.value}</span></div>)}</div>
+              {cur.form.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13.5, marginTop: 8 }}>Form not back yet.</div>}
+            </div>
+            <div><div className="lab">References · {refsDone} of {Math.max(cur.refs.length, 2)} done</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                {cur.refs.map((r) => (
+                  <div key={r.id} className="ref"><span>{r.referee_label}</span>
+                    <span style={{ color: r.status === 'done' ? 'var(--green)' : 'var(--orange)', fontWeight: 600 }}>{r.status === 'done' ? `Done${r.summary ? ` · ${r.summary}` : ''}` : r.status === 'sent' ? 'Sent · reminder going out' : 'Not yet given'}</span></div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+    </>
+  );
+}

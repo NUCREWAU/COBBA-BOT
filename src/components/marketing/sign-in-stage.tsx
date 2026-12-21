@@ -7,7 +7,7 @@ import { requestPasswordReset, requestSmsCode, sendMagicLink, signInStaff, verif
 
 type Mode = "login" | "inbox" | "magic" | "sms";
 
-export function SignInStage({ notice = "", start = "login" }: { notice?: string; start?: Mode }) {
+export function SignInStage({ notice = "", start = "login", next = "" }: { notice?: string; start?: Mode; next?: string }) {
   const [mode, setMode] = useState<Mode>(start);
   const [email, setEmail] = useState("");
   return (
@@ -19,7 +19,7 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
             <h2>{mode === "magic" ? "Email me a link" : mode === "sms" ? "Text me a code" : "Log in"}</h2>
             <p>Welcome back to your Cobba portal.</p>
             {notice ? <p>{notice}</p> : null}
-            {mode === "login" ? <Password email={email} setEmail={setEmail} forgot={() => setMode("inbox")} /> : null}
+            {mode === "login" ? <Password email={email} setEmail={setEmail} forgot={() => setMode("inbox")} next={next} /> : null}
             {mode === "magic" ? <Magic email={email} setEmail={setEmail} /> : null}
             {mode === "sms" ? <Sms /> : null}
             {mode === "login" ? (
@@ -43,7 +43,7 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
   );
 }
 
-function Password({ email, setEmail, forgot }: { email: string; setEmail: (value: string) => void; forgot: () => void }) {
+function Password({ email, setEmail, forgot, next = "" }: { email: string; setEmail: (value: string) => void; forgot: () => void; next?: string }) {
   const [state, action, pending] = useActionState(signInStaff, null);
   const [resetState, reset, resetting] = useActionState(requestPasswordReset, null);
   useEffect(() => {
@@ -52,6 +52,7 @@ function Password({ email, setEmail, forgot }: { email: string; setEmail: (value
   return (
     <>
       <form action={action}>
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <label htmlFor="email">Work email</label>
         <input id="email" name="email" type="email" required maxLength={200} autoComplete="username" placeholder="you@company.com.au" value={email} onChange={(event) => setEmail(event.target.value)} />
         <div className="signin-row">

@@ -1,4 +1,7 @@
 {
   "regions": ["syd1"],
-  "crons": [{ "path": "/api/engine/tick", "schedule": "0 1 * * *" }]
+  "crons": [
+    { "path": "/api/engine/tick", "schedule": "0 1 * * *" },
+    { "path": "/api/cron/interviews", "schedule": "*/10 * * * *" }
+  ]
 }

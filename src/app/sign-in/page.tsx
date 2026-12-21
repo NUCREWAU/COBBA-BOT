@@ -17,10 +17,11 @@ export const metadata: Metadata = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; reset?: string }>;
+  searchParams: Promise<{ notice?: string; reset?: string; next?: string; error?: string }>;
 }) {
   await connection();
   const params = await searchParams;
-  const notice = params.notice === "ended" ? "Your session ended. Sign in again." : "";
-  return <SignInStage notice={notice} start={params.reset === "1" ? "inbox" : "login"} />;
+  const notice = params.notice === "ended" ? "Your session ended. Sign in again." : params.error === "no-customer" ? "This login is not linked to a customer yet." : "";
+  const next = params.next === "/portal" || params.next?.startsWith("/portal/") ? params.next : "";
+  return <SignInStage notice={notice} start={params.reset === "1" ? "inbox" : "login"} next={next} />;
 }

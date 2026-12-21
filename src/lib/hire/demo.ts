@@ -1,0 +1,224 @@
+import type { Funnel, InterviewRow, ShortlistRow, Vacancy } from "./data";
+import type { Member } from "./session";
+
+export const DEMO_CUSTOMER_ID = "00000000-0000-0000-0000-0000000000a1";
+
+export const DEMO_MEMBER: Member = {
+  userId: "00000000-0000-0000-0000-0000000000d1",
+  customerId: DEMO_CUSTOMER_ID,
+  customerName: "Client A",
+  timezone: "Australia/Perth",
+  fullName: "Sam Lee",
+  email: "sam.lee@example.com",
+  mobile: null,
+  role: "admin",
+};
+
+export const DEMO_CUSTOMER = {
+  id: DEMO_CUSTOMER_ID,
+  name: "Client A",
+  abn: "12 345 678 901",
+  billing_on_file: "Visa ending 4242",
+  terms_signed_on: "2026-12-14",
+  brand_logo_url: "/brand/cobba-hire.png",
+  ms_tenant_id: "demo-outlook",
+  setup_credit_application_done: false,
+  timezone: "Australia/Perth",
+};
+
+export const DEMO_SITES = [
+  { id: "00000000-0000-0000-0000-0000000000b1", name: "Site A" },
+  { id: "00000000-0000-0000-0000-0000000000b2", name: "Site B" },
+  { id: "00000000-0000-0000-0000-0000000000b3", name: "Head office (saved)" },
+];
+
+const V_SUP = "00000000-0000-0000-0000-0000000000c1";
+const V_ELE = "00000000-0000-0000-0000-0000000000c2";
+const V_ACC = "00000000-0000-0000-0000-0000000000c3";
+const V_FIT = "00000000-0000-0000-0000-0000000000c4";
+
+export const DEMO_VACANCIES: Vacancy[] = [
+  { id: V_SUP, title: "Site Supervisor", positions: 2, status: "interview", created_at: "2026-12-18T02:00:00+08:00", pay_text: "$75 to $100/hr", roster: "2:1 FIFO", jobadder_job_id: null, sites: { name: "Site A" } },
+  { id: V_ELE, title: "Electrician", positions: 1, status: "shortlist", created_at: "2026-12-19T02:00:00+08:00", pay_text: "$55/hr", roster: "Mon to Fri", jobadder_job_id: null, sites: { name: "Site B" } },
+  { id: V_ACC, title: "Accounts Officer", positions: 1, status: "team_check", created_at: "2026-12-21T02:00:00+08:00", pay_text: "$75,000 to $85,000 + super", roster: "Standard", jobadder_job_id: null, sites: { name: "Head office" } },
+  { id: V_FIT, title: "Fitter", positions: 3, status: "hired", created_at: "2026-12-20T02:00:00+08:00", pay_text: "$60/hr", roster: "4:3 roster", jobadder_job_id: null, sites: { name: "Site A" } },
+];
+
+export const DEMO_FUNNELS: Record<string, Funnel> = {
+  [V_SUP]: { found: 558, screened: 325, contacted: 66, interested: 14, shortlisted: 6 },
+  [V_ELE]: { found: 212, screened: 138, contacted: 31, interested: 8, shortlisted: 2 },
+  [V_ACC]: { found: 0, screened: 0, contacted: 0, interested: 0, shortlisted: 0 },
+  [V_FIT]: { found: 86, screened: 40, contacted: 18, interested: 6, shortlisted: 3 },
+};
+
+export const DEMO_VACANCY_DETAIL: Record<string, string> = {
+  [V_FIT]: "1 of 3 hired · Taylor R. now in Onboard",
+};
+
+const FORM = [
+  { label: "Date of birth", value: "14/03/1984" },
+  { label: "Height / weight", value: "182 cm / 88 kg" },
+  { label: "Work rights", value: "Australian citizen" },
+  { label: "Criminal history", value: "None declared" },
+  { label: "Medical", value: "None declared" },
+  { label: "Licence", value: "HR · exp 2029" },
+];
+
+export const DEMO_SHORTLIST: ShortlistRow[] = [
+  {
+    id: "00000000-0000-0000-0000-0000000000e1",
+    stage: "shortlisted",
+    stars: 5,
+    headline: "Site Supervisor · 9 yrs · Perth WA",
+    why: ["5+ yrs supervising", "Statutory ticket", "2:1 roster", "WA based", "Right to work", "Available in 2 weeks"],
+    flag: null,
+    candidate: { id: "00000000-0000-0000-0000-0000000000f1", first_name: "Jordan", last_initial: "M", mobile: null, email: null },
+    vacancy: { id: V_SUP, title: "Site Supervisor", customer_id: DEMO_CUSTOMER_ID },
+    form: FORM,
+    refs: [
+      { id: "r1", referee_label: "Shift Manager, Company B", status: "done", summary: "strongly recommends" },
+      { id: "r2", referee_label: "Superintendent, Company C", status: "done", summary: "would rehire" },
+    ],
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000e2",
+    stage: "shortlisted",
+    stars: 5,
+    headline: "Site Supervisor · 7 yrs · Kalgoorlie WA",
+    why: ["5+ yrs supervising", "White card", "2:1 roster", "WA based", "Right to work", "Available now"],
+    flag: null,
+    candidate: { id: "00000000-0000-0000-0000-0000000000f2", first_name: "Sam", last_initial: "K", mobile: null, email: null },
+    vacancy: { id: V_SUP, title: "Site Supervisor", customer_id: DEMO_CUSTOMER_ID },
+    form: FORM,
+    refs: [
+      { id: "r3", referee_label: "Project Manager, Company D", status: "done", summary: "recommends" },
+      { id: "r4", referee_label: "Supervisor, Company E", status: "done", summary: "would rehire" },
+    ],
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000e3",
+    stage: "shortlisted",
+    stars: 4,
+    headline: "Fitter · 6 yrs · Perth WA",
+    why: ["Trade certificate", "8:6 roster", "WA based", "Right to work"],
+    flag: null,
+    candidate: { id: "00000000-0000-0000-0000-0000000000f3", first_name: "Alex", last_initial: "T", mobile: null, email: null },
+    vacancy: { id: V_FIT, title: "Fitter", customer_id: DEMO_CUSTOMER_ID },
+    form: FORM,
+    refs: [
+      { id: "r5", referee_label: "Leading Hand, Company F", status: "done", summary: null },
+      { id: "r6", referee_label: "Supervisor, Company G", status: "sent", summary: null },
+    ],
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000e4",
+    stage: "shortlisted",
+    stars: 3,
+    headline: "Site Supervisor · 5 yrs · Bunbury WA",
+    why: ["5+ yrs supervising", "2:1 roster", "Right to work"],
+    flag: "One answer needs a person to look at it.",
+    candidate: { id: "00000000-0000-0000-0000-0000000000f4", first_name: "Morgan", last_initial: "P", mobile: null, email: null },
+    vacancy: { id: V_SUP, title: "Site Supervisor", customer_id: DEMO_CUSTOMER_ID },
+    form: [
+      { label: "Date of birth", value: "11/11/1979" },
+      { label: "Height / weight", value: "170 cm / 95 kg" },
+      { label: "Work rights", value: "Australian citizen" },
+      { label: "Criminal history", value: "Declared, details given" },
+      { label: "Medical", value: "None declared" },
+      { label: "Licence", value: "C · exp 2026" },
+    ],
+    refs: [
+      { id: "r7", referee_label: "Referee 1 · Supervisor, Company H", status: "done", summary: null },
+      { id: "r8", referee_label: "Referee 2", status: "not_given", summary: null },
+    ],
+  },
+];
+
+export const DEMO_INTERVIEWS: InterviewRow[] = [
+  {
+    id: "00000000-0000-0000-0000-0000000000a8",
+    starts_at: "2026-12-28T10:00:00+08:00",
+    ends_at: "2026-12-28T10:30:00+08:00",
+    mode: "phone",
+    status: "confirmed",
+    decision: null,
+    vacancy_candidate_id: "00000000-0000-0000-0000-0000000000e8",
+    candidate: { first_name: "Casey", last_initial: "D" },
+    role: "Fitter",
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000a9",
+    starts_at: "2026-12-30T09:00:00+08:00",
+    ends_at: "2026-12-30T09:30:00+08:00",
+    mode: "teams",
+    status: "confirmed",
+    decision: null,
+    vacancy_candidate_id: "00000000-0000-0000-0000-0000000000e2",
+    candidate: { first_name: "Sam", last_initial: "K" },
+    role: "Site Supervisor",
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000aa",
+    starts_at: "2026-12-21T09:30:00+08:00",
+    ends_at: "2026-12-21T10:00:00+08:00",
+    mode: "teams",
+    status: "confirmed",
+    decision: null,
+    vacancy_candidate_id: "00000000-0000-0000-0000-0000000000e9",
+    candidate: { first_name: "Riley", last_initial: "B" },
+    role: "Site Supervisor",
+  },
+];
+
+export const DEMO_HIRED = [
+  {
+    id: "00000000-0000-0000-0000-0000000000ea",
+    hired_at: "2026-12-24T02:00:00+08:00",
+    start_date: "2027-01-11",
+    items_done: 10,
+    items_total: 27,
+    candidate: { first_name: "Riley", last_initial: "B" },
+    role: "Site Supervisor",
+    site: "Site A",
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000eb",
+    hired_at: "2026-12-20T02:00:00+08:00",
+    start_date: "2027-01-05",
+    items_done: 19,
+    items_total: 27,
+    candidate: { first_name: "Taylor", last_initial: "R" },
+    role: "Fitter",
+    site: "Site A",
+  },
+];
+
+export const DEMO_ACTIVITY = [
+  { id: 5, at: "2026-12-21T15:02:00+08:00", text: "Refined a search after strong replies", vacancy_id: V_SUP },
+  { id: 4, at: "2026-12-21T14:58:00+08:00", text: "Jordan M. replied YES, form sent", vacancy_id: V_SUP },
+  { id: 3, at: "2026-12-21T14:51:00+08:00", text: "New SEEK applicant screened: PASS ★★★★★", vacancy_id: V_SUP },
+  { id: 2, at: "2026-12-21T14:44:00+08:00", text: "Ran 3 searches, 31 new people", vacancy_id: V_SUP },
+  { id: 1, at: "2026-12-21T14:39:00+08:00", text: "Ad live on SEEK, your brand", vacancy_id: V_SUP },
+];
+
+export const DEMO_OVERVIEW_ACTIVITY = [
+  { id: 11, at: "2026-12-21T15:02:00+08:00", text: "Read 325 CVs, 14 PASS, 52 HOLD" },
+  { id: 12, at: "2026-12-21T14:58:00+08:00", text: "Sent 66 texts and emails, 14 replied YES" },
+  { id: 13, at: "2026-12-21T14:51:00+08:00", text: "Sent 6 branded forms, 4 back" },
+  { id: 14, at: "2026-12-21T14:44:00+08:00", text: "Sent 8 reference requests, 5 done" },
+];
+
+export const DEMO_DATES = [
+  { ymd: "2026-12-22", day: "Tue", dm: "22/12" },
+  { ymd: "2026-12-23", day: "Wed", dm: "23/12" },
+  { ymd: "2026-12-24", day: "Thu", dm: "24/12" },
+  { ymd: "2026-12-28", day: "Mon", dm: "28/12" },
+  { ymd: "2026-12-29", day: "Tue", dm: "29/12" },
+  { ymd: "2026-12-30", day: "Wed", dm: "30/12" },
+  { ymd: "2027-01-04", day: "Mon", dm: "04/01" },
+  { ymd: "2027-01-05", day: "Tue", dm: "05/01" },
+];
+
+export const DEMO_BUSY = ["2026-12-22 09:00", "2026-12-22 09:30", "2026-12-22 13:00"];
+
+export const JORDAN_ID = DEMO_SHORTLIST[0].id;

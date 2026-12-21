@@ -9,6 +9,7 @@ import { sendSms, smsConfigured } from "@/lib/integrations/sms";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { safePortalNext } from "@/lib/hire/demo-flag";
 import { requireUser } from "./guard";
 
 export type FormState = { message: string } | null;
@@ -58,7 +59,7 @@ export async function signInStaff(_prev: FormState, form: FormData): Promise<For
   const supabase = await createClient();
   const signed = await supabase.auth.signInWithPassword(parsed.data);
   if (signed.error) return { message: "Those details were not accepted." };
-  redirect("/app");
+  redirect(safePortalNext(String(form.get("next") ?? "")));
 }
 
 export async function signUpOwner(_prev: FormState, form: FormData): Promise<FormState> {
