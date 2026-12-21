@@ -14,7 +14,7 @@ export function parseMoney(value: string | undefined) {
 
 function aud(amount: number) {
   const digits = Number.isInteger(amount) ? 0 : 2;
-  return `AUD $${amount.toLocaleString('en-AU', { minimumFractionDigits: digits, maximumFractionDigits: 2 })}`;
+  return `$${amount.toLocaleString('en-AU', { minimumFractionDigits: digits, maximumFractionDigits: 2 })}`;
 }
 
 export function casualPayText(rate: CasualRate, hourly: number) {
@@ -24,21 +24,35 @@ export function casualPayText(rate: CasualRate, hourly: number) {
 
 export function permanentPayText(from: number, to?: number | null) {
   const range = to && to !== from ? `${aud(from)} to ${aud(to)}` : aud(from);
-  return `Permanent · Full-Time Salary · ${range} / year + Super`;
+  return `Permanent · Annual salary · ${range} / year + Super`;
 }
 
 export function vacancyPayLine(vacancy: { work_type?: string | null; pay_text: string }) {
   if (vacancy.pay_text.startsWith('Casual ·') || vacancy.pay_text.startsWith('Permanent ·')) return vacancy.pay_text;
   if (vacancy.work_type === 'casual') return `Casual · ${vacancy.pay_text}`;
-  if (vacancy.work_type === 'permanent') return `Permanent · Full-Time Salary · ${vacancy.pay_text}`;
+  if (vacancy.work_type === 'permanent') return `Permanent · Annual salary · ${vacancy.pay_text}`;
   return vacancy.pay_text;
 }
 
 export function vacancyWorkplace(vacancy: { workplace_text?: string | null; sites?: { name: string; address?: string | null } | null }) {
   const saved = vacancy.workplace_text?.trim();
-  if (saved) return saved;
-  if (vacancy.sites?.name) return siteSuggestion(vacancy.sites);
+  if (saved) return saved.replace(/\s+[—–-]\s+/g, ', ');
+  if (vacancy.sites?.name) {
+    const address = vacancy.sites.address?.trim();
+    return address ? `${vacancy.sites.name}, ${address}` : vacancy.sites.name;
+  }
   return 'Workplace to be confirmed';
+}
+
+export function vacancyRowSummary(vacancy: { workplace_text?: string | null; sites?: { name: string; address?: string | null } | null; work_type?: string | null; pay_text: string }) {
+  const pay = vacancyPayLine(vacancy)
+    .replace(/Penalty Rates/g, 'Penalty rates')
+    .replace(/Casual Flat Rate/g, 'Casual flat rate')
+    .replace(/Annual salary · /g, '')
+    .replace(/\s+\/\s+hr/g, '/hr')
+    .replace(/\s+\/\s+year \+ Super/g, '/year + Super')
+    .replace(/\$(\d[\d,]*) to \$(\d[\d,]*)\/year \+ Super/g, '$$$1–$$$2/year + Super');
+  return `${vacancyWorkplace(vacancy).replace(/\s+\(saved\)/g, '')} · ${pay}`;
 }
 
 export function payFromVacancyForm(input: {
@@ -51,13 +65,13 @@ export function payFromVacancyForm(input: {
   if (input.workType === 'casual') {
     if (input.casualRate !== 'casual-flat' && input.casualRate !== 'penalty') return { error: 'Choose Casual Flat Rate or Penalty Rates' };
     const hourly = parseMoney(input.hourlyRate);
-    if (hourly == null) return { error: 'Add the hourly rate in AUD $ / hr' };
+    if (hourly == null) return { error: 'Add the hourly rate in $ / hr' };
     return { payText: casualPayText(input.casualRate, hourly), salaryType: 'PerHour' };
   }
   const from = parseMoney(input.salaryFrom);
-  if (from == null) return { error: 'Add the full-time salary in AUD $ / year + Super' };
+  if (from == null) return { error: 'Add the annual salary in $ / year + Super' };
   const to = input.salaryTo?.trim() ? parseMoney(input.salaryTo) : null;
-  if (input.salaryTo?.trim() && to == null) return { error: 'Add the top of the salary range in AUD $ / year + Super' };
+  if (input.salaryTo?.trim() && to == null) return { error: 'Add the top of the salary range in $ / year + Super' };
   if (to != null && to < from) return { error: 'The salary range needs the lower figure first' };
   return { payText: permanentPayText(from, to), salaryType: 'PerYear' };
 }

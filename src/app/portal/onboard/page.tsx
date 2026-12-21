@@ -62,7 +62,7 @@ export default async function OnboardOverview() {
                 <span className={person.source === 'hire' ? 'pill blue' : 'pill grey'}>{person.source === 'hire' ? 'From Cobba Hire' : 'Added by you'}</span>
               </div>
             </div>
-            <span className={`pill ${person.ready ? 'green' : 'red'}`}>{person.ready ? 'READY TO START' : `NOT READY - ${person.red} red`}</span>
+            <span className={`pill ${person.ready ? 'green' : 'orange'}`}>{person.ready ? 'Ready to start' : `Working · ${person.red} to go`}</span>
           </Link>
         ))}
       </section>

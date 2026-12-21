@@ -2,6 +2,7 @@ import { resolveAssistantActor, readChatTurns } from "@/lib/assistant/actor";
 import { escalateToCobbaBot } from "@/lib/assistant/escalate";
 import { answerSectionQuestion, shouldEscalateQuestion } from "@/lib/assistant/section-reply";
 import { sectionFromPathname } from "@/lib/assistant/sections";
+import { plainStatusText } from "@/lib/hire/plain-status";
 
 export async function POST(request: Request) {
   let payload: { text?: string; pathname?: string; section?: string; messages?: unknown };
@@ -27,21 +28,22 @@ export async function POST(request: Request) {
     customerId: resolved.actor.customerId,
     history,
   });
-  if (!shouldEscalateQuestion(text, body)) {
-    return Response.json({ ok: true, section, pathname, reply: { body, cards: [] } });
+  const plain = plainStatusText(body);
+  if (!shouldEscalateQuestion(text, plain)) {
+    return Response.json({ ok: true, section, pathname, reply: { body: plain, cards: [] } });
   }
   const routed = await escalateToCobbaBot({
     section,
     pathname,
     actor: resolved.actor,
     question: text,
-    messages: [...history, { role: "user", body: text }, { role: "assistant", body }],
+    messages: [...history, { role: "user", body: text }, { role: "assistant", body: plain }],
   });
   return Response.json({
     ok: true,
     section,
     pathname,
     routed: true,
-    reply: { body: `${body} ${routed.message}`.trim(), cards: [] },
+    reply: { body: plainStatusText(`${plain} ${routed.message}`.trim()), cards: [] },
   });
 }

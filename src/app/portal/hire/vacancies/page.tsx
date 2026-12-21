@@ -3,7 +3,8 @@ import { requireMember } from '@/lib/hire/session';
 import { getVacancies, getFunnel, getActivity } from '@/lib/hire/data';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { PageHeader } from '@/components/hire/PageHeader';
-import { vacancyPayLine, vacancyWorkplace } from '@/lib/hire/vacancy-pay';
+import { fmtDate } from '@/lib/hire/format';
+import { vacancyPayLine, vacancyRowSummary, vacancyWorkplace } from '@/lib/hire/vacancy-pay';
 import { LiveFeed } from './LiveFeed';
 
 export const instant = false;
@@ -25,14 +26,14 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
     <>
       <PageHeader product="hire" title="Live vacancies" sub="Every job Cobba is searching for, right now." action={{ label: '+ Lodge a vacancy', href: '/portal/hire/lodge' }} />
       <div className="cols">
-        <section className="card c1" style={{ maxWidth: 330, overflow: 'hidden' }}>
+        <section className="card c1 vacancy-list">
           <div className="card-h" style={{ fontSize: 14.5 }}>Live vacancies</div>
           {list.map((x) => (
-            <Link key={x.id} href={`/portal/hire/vacancies?v=${x.id}`} className="sel" aria-current={x.id === cur?.id}>
+            <Link key={x.id} href={`/portal/hire/vacancies?v=${x.id}`} className="sel vacancy-row" aria-current={x.id === cur?.id}>
               <div className="grow">
                 <b>{x.title} × {x.positions}</b>
-                <small>Workplace / Site Location: {vacancyWorkplace(x)}</small>
-                <small>{[x.roster, vacancyPayLine(x)].filter(Boolean).join(' · ')}</small>
+                <small>{vacancyRowSummary(x)}</small>
+                <small>Lodged {fmtDate(x.created_at, me.timezone)}</small>
               </div>
               <span className={x.status === 'team_check' || x.status === 'lodged' ? 'pill orange' : 'pill blue'}>{x.status === 'team_check' || x.status === 'lodged' ? 'In review' : 'Live'}</span>
             </Link>
@@ -46,12 +47,8 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ fontFamily: 'var(--font-sg)', fontSize: 20, fontWeight: 700 }}>{cur.title} × {cur.positions}</div>
-                  <div className="vacancy-meta">
-                    <div><span>Workplace / Site Location</span><b>{vacancyWorkplace(cur)}</b></div>
-                    <div><span>Pay</span><b>{vacancyPayLine(cur)}</b></div>
-                    {cur.roster ? <div><span>Roster</span><b>{cur.roster}</b></div> : null}
-                    {cur.jobadder_job_id ? <div><span>Job</span><b>{cur.jobadder_job_id}</b></div> : null}
-                  </div>
+                  <p className="setup-copy">{vacancyWorkplace(cur)} · {vacancyPayLine(cur).replace(/\s+\/\s+hr/g, '/hr')}{cur.roster ? ` · ${cur.roster}` : ''}</p>
+                  <p className="setup-copy">Lodged {fmtDate(cur.created_at, me.timezone)}</p>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   {me.role !== 'viewer' && <Link href={`/portal/hire/vacancies/edit?v=${cur.id}`} className="btn ghost">Edit vacancy</Link>}

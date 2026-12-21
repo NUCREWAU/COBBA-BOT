@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { requireMember } from '@/lib/hire/session';
 import { getCustomer, getReceipts, getSites } from '@/lib/hire/data';
 import { PageHeader } from '@/components/hire/PageHeader';
@@ -15,11 +14,10 @@ export const metadata = { title: 'Customer set-up' };
 
 const PENDING_COPY = "All 6 set-up steps completed — your account is pending approval from an authorised person at hello@cobbabot.com.au. The rest of your portal stays locked until approved, and we'll email you as soon as you're live.";
 
-export default async function Setup({ searchParams }: { searchParams: Promise<{ gate?: string; billing?: string; preview?: string; previewLocked?: string }> }) {
+export default async function Setup({ searchParams }: { searchParams: Promise<{ gate?: string; billing?: string }> }) {
   const me = await requireMember();
   const query = await searchParams;
   const demo = hireDemoEnabled();
-  const previewPending = demo && (query.preview === 'pending' || query.previewLocked === '1');
   const [customer, sites, receipts, record, overlay] = await Promise.all([
     getCustomer(me.customerId),
     getSites(me.customerId),
@@ -32,22 +30,16 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const done = setupDoneCount(customer, sites.length);
   const filled = isSetupFilled(customer, sites);
   const approved = isAccountApproved(customer as SetupCustomer);
-  const pending = previewPending || customer.approval_status === 'pending_approval';
+  const pending = customer.approval_status === 'pending_approval';
   const quote = retentionQuote(overlay.retention?.planTier ?? customer.plan_tier);
   const billingSummary = overlay.retention
-    ? `20% retention rate active. ${quote.label} is AUD $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')}/mo, down from AUD $${overlay.retention.standardMonthlyExGst.toLocaleString('en-AU')}/mo, effective from ${formatAwstDay(overlay.retention.effectiveFrom)} AWST.`
+    ? `20% retention rate active. ${quote.label} is $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, down from $${overlay.retention.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, effective from ${formatAwstDay(overlay.retention.effectiveFrom)} AWST.`
     : overlay.cancellation
       ? `4 weeks’ notice is in place. Final billing date ${formatAwstDay(overlay.cancellation.finalBillingDate)} AWST. Access end date ${formatAwstDay(overlay.cancellation.accessEnd)} AWST.`
-      : `${quote.label} · AUD $${quote.standardMonthlyExGst.toLocaleString('en-AU')}/mo plus GST.`;
+      : `${quote.label} · $${quote.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST.`;
   return (
     <>
       <PageHeader kicker="Customer set-up" title="Customer set-up" sub="All 6 green ticks, then approval from hello@cobbabot.com.au, are required before the portal unlocks." />
-      {demo && (
-        <div className="lock-preview">
-          <Link className={previewPending ? 'btn ghost' : 'btn orange'} href="/portal/setup">Unlocked (Approved)</Link>
-          <Link className={previewPending ? 'btn orange' : 'btn ghost'} href="/portal/setup?preview=pending">Pending approval (Locked)</Link>
-        </div>
-      )}
       {pending && (
         <section className="card pad form-card" id="pending-approval">
           <div className="lab" style={{ color: 'var(--orange)' }}>Pending approval</div>
@@ -61,7 +53,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
       <Stats items={[
         { n: `${done}/6`, label: 'green ticks', colour: done === 6 ? 'var(--green)' : 'var(--orange)' },
         { n: sites.length, label: 'sites saved' },
-        { n: overlay.retention ? `AUD $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')}` : (customer.plan_tier ? customer.plan_tier[0].toUpperCase() + customer.plan_tier.slice(1) : '—'), label: overlay.retention ? '20% retention rate' : 'monthly plan' },
+        { n: overlay.retention ? `$${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')}` : (customer.plan_tier ? customer.plan_tier[0].toUpperCase() + customer.plan_tier.slice(1) : '—'), label: overlay.retention ? '20% retention rate' : 'plan' },
         { n: pending ? 'Pending' : approved ? 'Approved' : (customer.billing_on_file ?? '—'), label: pending || approved ? 'account' : 'on file' },
       ]} />
       <SetupBoard

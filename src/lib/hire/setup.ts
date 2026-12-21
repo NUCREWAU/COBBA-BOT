@@ -48,7 +48,7 @@ export function setupSteps(customer: SetupCustomer, siteCount: number): SetupSte
     },
     {
       key: 'billing',
-      title: 'Stripe monthly subscription & billing',
+      title: 'Subscription and billing',
       detail: billingDone ? `${customer.plan_tier} · ${customer.billing_on_file} · billed every 4 weeks` : 'Bronze, Silver or Gold, billed every 4 weeks from the sign-up date',
       done: billingDone,
     },

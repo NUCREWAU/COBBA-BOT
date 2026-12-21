@@ -51,7 +51,7 @@ export function LeaveCobba({
   const [stayed, setStayed] = useState(retentionSummary);
 
   function money(amount: number) {
-    return `AUD $${amount.toLocaleString('en-AU')}`;
+    return `$${amount.toLocaleString('en-AU')}`;
   }
 
   async function stay() {
@@ -149,9 +149,9 @@ export function LeaveCobba({
           <span className="pill orange">20% Off Retention Save Offer</span>
           <h2 className="leave-title">Stay, and we’ll drop {planLabel} by 20% from today</h2>
           <p className="setup-copy">
-            {planLabel} moves from <b>{money(standardMonthlyExGst)}</b> to <b>{money(discountedMonthlyExGst)}/mo</b> plus GST, effective from {effectiveFromLabel} AWST.
+            {planLabel} moves from <b>{money(standardMonthlyExGst)}</b> to <b>{money(discountedMonthlyExGst)} per 4 weeks</b> plus GST, effective from {effectiveFromLabel} AWST.
           </p>
-          <p className="save-figure">{money(standardMonthlyExGst)} → {money(discountedMonthlyExGst)}/mo</p>
+          <p className="save-figure">{money(standardMonthlyExGst)} → {money(discountedMonthlyExGst)} per 4 weeks</p>
           {error && <div className="banner err" role="alert">{error}</div>}
           <div className="setup-actions">
             <button type="button" className="btn orange" disabled={pending} onClick={() => void stay()}>{pending ? 'Applying…' : 'Approve 20% Off & Stay'}</button>

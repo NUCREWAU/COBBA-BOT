@@ -1,13 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BotFace } from "@/components/brand/bot-face";
+import { BotMark } from "@/components/hire/BotMark";
 import { personaForPath } from "@/lib/assistant/sections";
 
 type Message = { id: string; role: "user" | "assistant"; body: string };
 
-export function SectionAssistant() {
+function ReplyBody({ body }: { body: string }) {
+  const parts = body.split(/(\[[^\]]+\]\([^)]+\))/g);
+  return (
+    <p>
+      {parts.map((part, index) => {
+        const match = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+        if (!match) return <span key={index}>{part}</span>;
+        return <Link key={index} href={match[2]}>{match[1]}</Link>;
+      })}
+    </p>
+  );
+}
+
+export function SectionAssistant({ customerName }: { customerName: string }) {
   const pathname = usePathname() || "/portal/hire";
   const persona = personaForPath(pathname);
   const [open, setOpen] = useState(false);
@@ -19,7 +33,7 @@ export function SectionAssistant() {
   useEffect(() => {
     setMessages([]);
     setText("");
-  }, [persona?.section]);
+  }, [persona?.section, pathname]);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -56,26 +70,22 @@ export function SectionAssistant() {
 
   return (
     <>
-      {!open ? (
-        <button className="section-assist-fab" type="button" aria-label="Ask COBBA" onClick={() => setOpen(true)}>
-          <BotFace size={34} />
-        </button>
-      ) : null}
+      <button className="section-assist-fab" type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        <BotMark size={22} />
+        <span>{open ? "Close ✕" : "Ask COBBA"}</span>
+        {!open && <i className="section-assist-online" aria-hidden="true" />}
+      </button>
       {open ? (
         <aside className="section-assist" aria-label="Ask COBBA">
           <header className="section-assist-head">
-            <BotFace size={22} />
             <div>
-              <strong>Ask COBBA</strong>
-              <span><i className="section-assist-live" /> {persona.badge}</span>
+              <strong>Ask COBBA · About your account · {customerName}</strong>
             </div>
-            <button type="button" aria-label="Close assistant" onClick={() => setOpen(false)}>×</button>
           </header>
           <div className="section-assist-thread">
-            {messages.length === 0 ? <p className="section-assist-empty">{persona.greeting}</p> : null}
             {messages.map((message) => (
               <div key={message.id} className={`section-assist-msg ${message.role}`}>
-                <p>{message.body}</p>
+                {message.role === "assistant" ? <ReplyBody body={message.body} /> : <p>{message.body}</p>}
               </div>
             ))}
             {busy ? <p className="section-assist-empty">One moment…</p> : null}
@@ -88,9 +98,10 @@ export function SectionAssistant() {
                 void ask(text);
               }}
             >
-              <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Message Ask COBBA" aria-label="Message Ask COBBA" />
-              <button type="submit" disabled={busy} aria-label="Send">↑</button>
+              <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Ask about your account" aria-label="Ask about your account" />
+              <button type="submit" disabled={busy}>Send</button>
             </form>
+            <p className="section-assist-foot">Cobba can get things wrong. Check anything important in the portal.</p>
           </div>
         </aside>
       ) : null}

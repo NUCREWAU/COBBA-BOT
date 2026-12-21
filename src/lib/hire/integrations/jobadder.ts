@@ -69,7 +69,7 @@ function description(v: LodgedVacancy) {
     `PAY AND HOURS\n${v.payText}${v.hoursText ? `, ${v.hoursText}` : ''}${v.roster ? `, roster ${v.roster}` : ''}`,
     v.workplace ? `WORKPLACE\n${v.workplace}` : '',
     v.remote ? `REMOTE WORK\n${Object.entries(v.remote).map(([k, x]) => `${k}: ${x}`).join('\n')}` : '',
-    `ADVERTISING\n${{ brand: 'SEEK ad, client brand', behalf: 'SEEK ad, on behalf', none: 'Talent Search · 100k+ Database & Networks' }[v.adOption]}`,
+    `ADVERTISING\n${{ brand: 'SEEK ad, client brand', behalf: 'SEEK ad, on behalf', none: 'Talent Search · Our talent network and your own database' }[v.adOption]}`,
   ];
   return lines.filter(Boolean).join('\n\n');
 }

@@ -40,7 +40,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'Western Australia',
     payrollTaxRate: 0.055,
     payrollTaxThreshold: 1_000_000,
-    payrollTaxNote: 'WA payroll tax is 5.5% once Australia-wide wages pass AUD $1,000,000.',
+    payrollTaxNote: 'WA payroll tax is 5.5% once Australia-wide wages pass $1,000,000.',
     workersCompRate: 0.01823,
     workersCompNote: 'WorkCover WA recommended average premium rate for 2025-26: 1.823% of wages.',
   },
@@ -49,7 +49,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'Queensland',
     payrollTaxRate: 0.0475,
     payrollTaxThreshold: 1_300_000,
-    payrollTaxNote: 'QLD payroll tax is 4.75% once Australia-wide wages pass AUD $1,300,000. The rate is 4.95% above AUD $6.5 million.',
+    payrollTaxNote: 'QLD payroll tax is 4.75% once Australia-wide wages pass $1,300,000. The rate is 4.95% above $6.5 million.',
     workersCompRate: 0.01343,
     workersCompNote: 'WorkCover Queensland target average premium rate for 2025-26: 1.343% of wages.',
   },
@@ -58,7 +58,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'New South Wales',
     payrollTaxRate: 0.0545,
     payrollTaxThreshold: 1_200_000,
-    payrollTaxNote: 'NSW payroll tax is 5.45% once Australia-wide wages pass AUD $1,200,000.',
+    payrollTaxNote: 'NSW payroll tax is 5.45% once Australia-wide wages pass $1,200,000.',
     workersCompRate: 0.0187,
     workersCompNote: 'icare NSW average premium rate for 2025-26: 1.87% of wages.',
   },
@@ -67,7 +67,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'Victoria',
     payrollTaxRate: 0.0485,
     payrollTaxThreshold: 1_000_000,
-    payrollTaxNote: 'VIC payroll tax is 4.85% once Australia-wide wages pass AUD $1,000,000. Regional employers may pay 1.2125%.',
+    payrollTaxNote: 'VIC payroll tax is 4.85% once Australia-wide wages pass $1,000,000. Regional employers may pay 1.2125%.',
     workersCompRate: 0.018,
     workersCompNote: 'WorkSafe Victoria average premium rate for 2025-26: 1.80% of wages.',
   },
@@ -76,7 +76,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'South Australia',
     payrollTaxRate: 0.0495,
     payrollTaxThreshold: 1_500_000,
-    payrollTaxNote: 'SA payroll tax reaches 4.95% once Australia-wide wages pass AUD $1,500,000.',
+    payrollTaxNote: 'SA payroll tax reaches 4.95% once Australia-wide wages pass $1,500,000.',
     workersCompRate: 0.0185,
     workersCompNote: 'ReturnToWorkSA average premium rate for 2025-26: 1.85% of wages.',
   },
@@ -85,7 +85,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'Northern Territory',
     payrollTaxRate: 0.055,
     payrollTaxThreshold: 2_500_000,
-    payrollTaxNote: 'NT payroll tax is 5.5% once Australia-wide wages pass AUD $2,500,000.',
+    payrollTaxNote: 'NT payroll tax is 5.5% once Australia-wide wages pass $2,500,000.',
     workersCompRate: 0.023,
     workersCompNote: 'NT premiums are set by approved insurers. This quote uses the latest published NT average, 2.30% of wages in 2023-24.',
   },
@@ -94,7 +94,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'Tasmania',
     payrollTaxRate: 0.04,
     payrollTaxThreshold: 1_250_000,
-    payrollTaxNote: 'TAS payroll tax is 4% between AUD $1,250,000 and AUD $2,000,000, then 6.1% above AUD $2,000,000.',
+    payrollTaxNote: 'TAS payroll tax is 4% between $1,250,000 and $2,000,000, then 6.1% above $2,000,000.',
     workersCompRate: 0.0206,
     workersCompNote: 'Tasmania average premium rate for 2025-26: 2.06% of wages.',
   },
@@ -103,7 +103,7 @@ export const STATE_ON_COSTS: Record<AuState, StateOnCosts> = {
     name: 'Australian Capital Territory',
     payrollTaxRate: 0.0685,
     payrollTaxThreshold: 2_000_000,
-    payrollTaxNote: 'ACT payroll tax is 6.85% once Australia-wide wages pass AUD $2,000,000.',
+    payrollTaxNote: 'ACT payroll tax is 6.85% once Australia-wide wages pass $2,000,000.',
     workersCompRate: 0.0204,
     workersCompNote: 'ACT average premium rate for 2025-26: 2.04% of wages.',
   },
@@ -209,7 +209,7 @@ export function money(amount: number) {
 }
 
 export function audHour(amount: number) {
-  return `AUD $${amount.toFixed(2)} / hr`;
+  return `$${amount.toFixed(2)}/hr`;
 }
 
 export function hourlyRateBreakdown(hourlyRate: number, state: AuState): HourlyBreakdown {
@@ -301,9 +301,9 @@ export function calculateQuote(input: {
 }
 
 export const LOCKED_QUOTE_TERMS = [
-  'Zero markup on payroll-managed services. The quote is pure statutory on-costs only.',
-  'Clients pay the wage plus 12% Superannuation, the selected state Payroll Tax rate, and the selected state Workers’ Compensation estimate.',
+  'You approve one all-inclusive charge rate per hour + GST.',
+  'The breakdown shows the pay rate and the on-costs for the selected state.',
   'Weekly invoices go out every Wednesday.',
   'Payment terms are 7 days.',
-  'There is no sign-over period. Clients can transition workers permanently at any time with a AUD $0 transfer fee.',
+  'Move a worker to your own payroll any time, no transfer fee.',
 ] as const;

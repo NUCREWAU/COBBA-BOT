@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   } | null;
   const personId = body?.personId?.trim() ?? '';
   const provider = providerById(body?.providerId?.trim() ?? '');
-  if (!personId || !provider) return bad('Choose a candidate and a medical provider.');
+  if (!personId || !provider) return bad('Choose a candidate before requesting a medical booking.');
   const person = await personForCustomer(member.customerId, personId);
   if (!person) return bad('That candidate was not found.', 404);
   const preferredDate = body?.preferredDate?.trim() || null;
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const booking: MedicalBooking = {
     status: 'requested',
     providerId: provider.id,
-    providerName: provider.name,
+    providerName: 'Clinic',
     preferredDate,
     locationNotes: body?.locationNotes?.trim().slice(0, 200) || null,
     testType: body?.testType?.trim().slice(0, 120) || null,
@@ -98,7 +98,7 @@ export async function PATCH(request: Request) {
   const booking: MedicalBooking = {
     status: 'confirmed',
     providerId: provider.id,
-    providerName: provider.name,
+    providerName: 'Clinic',
     preferredDate: current?.preferredDate ?? null,
     locationNotes: current?.locationNotes ?? null,
     testType: current?.testType ?? null,

@@ -1,15 +1,13 @@
 import { requireMember } from '@/lib/hire/session';
-import { isNucrewAdmin } from '@/lib/hire/nucrew';
+import { requireNucrewTeam } from '@/lib/hire/team-gate';
 import { isPayPackKind } from '@/lib/hire/pay-pack';
 import { writePayMaster } from '@/lib/hire/pay-pack-store';
 import { scanTemplateForm } from '@/lib/hire/template-scan';
 
 export async function POST(request: Request) {
+  await requireNucrewTeam();
   const me = await requireMember();
   const form = await request.formData();
-  if (!isNucrewAdmin(me, String(form.get('nucrew') ?? '') === '1')) {
-    return Response.json({ error: 'Only NUCREW admin can upload Cobba Pay masters.' }, { status: 403 });
-  }
   const kind = String(form.get('kind') ?? '');
   const file = form.get('file');
   if (!isPayPackKind(kind)) return Response.json({ error: 'Pick Letter of Offer, Employment Contract, WHS Induction, or Authority to Deduct Form.' }, { status: 400 });

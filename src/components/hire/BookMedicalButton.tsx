@@ -2,12 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { MEDICAL_PROVIDERS } from '@/lib/hire/medical-providers';
 
 export function BookMedicalButton({ personId, defaultOpen = false }: { personId: string; defaultOpen?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
-  const [providerId, setProviderId] = useState(MEDICAL_PROVIDERS[0]?.id ?? '');
+  const [providerId] = useState('knight-health');
   const [preferredDate, setPreferredDate] = useState('');
   const [locationNotes, setLocationNotes] = useState('');
   const [testType, setTestType] = useState('');
@@ -39,21 +38,9 @@ export function BookMedicalButton({ personId, defaultOpen = false }: { personId:
         <div className="modal-back" role="presentation" onClick={() => setOpen(false)}>
           <div className="modal" role="dialog" aria-labelledby="book-medical-title" onClick={(event) => event.stopPropagation()}>
             <div className="lab" style={{ color: 'var(--onboard)' }}>Book Medical</div>
-            <h2 id="book-medical-title">Choose a medical provider</h2>
-            <p>COBBA BOT books the medical in the provider portal. Portal sign-in stays with the provider.</p>
-            <div className="provider-pick">
-              {MEDICAL_PROVIDERS.map((provider) => (
-                <label key={provider.id} className={providerId === provider.id ? 'provider-choice on' : 'provider-choice'}>
-                  <input type="radio" name="provider" checked={providerId === provider.id} onChange={() => setProviderId(provider.id)} />
-                  <span>
-                    <b>{provider.name}</b>
-                    {provider.portals.map((portal) => (
-                      <a key={portal.href} href={portal.href} target="_blank" rel="noreferrer">{portal.href.replace('https://', '')}</a>
-                    ))}
-                  </span>
-                </label>
-              ))}
-            </div>
+            <h2 id="book-medical-title">Request a medical booking</h2>
+            <p>Cobba books the medical. Booking links are in Settings.</p>
+            <input type="hidden" name="provider" value={providerId} />
             <label className="fld"><span>Preferred date</span><input value={preferredDate} onChange={(event) => setPreferredDate(event.target.value)} placeholder="DD/MM/YYYY" inputMode="numeric" /></label>
             <label className="fld"><span>Location notes</span><input value={locationNotes} onChange={(event) => setLocationNotes(event.target.value)} maxLength={200} placeholder="Clinic suburb or site" /></label>
             <label className="fld"><span>Test type</span><input value={testType} onChange={(event) => setTestType(event.target.value)} maxLength={120} placeholder="Pre-employment medical, Lab DAS" /></label>

@@ -152,11 +152,35 @@ export async function signTerms(_prev: SetupState, form: FormData): Promise<Setu
 export async function saveBrand(_prev: SetupState, form: FormData): Promise<SetupState> {
   const me = await requireMember();
   if (!canEdit(me.role)) return { error: 'You need manager access to update Customer Set-up.' };
-  const logo = String(form.get('brandLogo') ?? '').trim();
   const colour = String(form.get('brandColour') ?? '').trim();
-  if (!logo) return { error: 'Add a logo URL.' };
   if (!/^#[0-9a-fA-F]{6}$/.test(colour)) return { error: 'Add a brand colour as a 6-digit hex value.' };
-  if (hireDemoEnabled()) return { ok: true, message: 'Brand saved.' };
+  const file = form.get('brandLogoFile');
+  let logo = String(form.get('brandLogo') ?? '').trim();
+  if (file instanceof File && file.size > 0) {
+    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type) && !/\.(png|jpe?g|webp|svg)$/i.test(file.name)) {
+      return { error: 'Upload a PNG, JPG, WEBP or SVG logo.' };
+    }
+    if (file.size > 2_000_000) return { error: 'The logo must be under 2 MB.' };
+    const bytes = Buffer.from(await file.arrayBuffer());
+    logo = `data:${file.type || 'image/png'};base64,${bytes.toString('base64')}`;
+    if (!hireDemoEnabled()) {
+      try {
+        const path = `brand/${me.customerId}/logo`;
+        await createAdmin().storage.from('documents').upload(path, bytes, { contentType: file.type || 'image/png', upsert: true });
+        const pub = createAdmin().storage.from('documents').getPublicUrl(path);
+        if (pub.data.publicUrl) logo = pub.data.publicUrl;
+      } catch {
+        // Keep the uploaded preview if storage is not available yet.
+      }
+    }
+  }
+  if (!logo) return { error: 'Upload your logo.' };
+  if (hireDemoEnabled()) {
+    const { writeDemoBrand } = await import('./demo-brand');
+    await writeDemoBrand(me.customerId, { brand_logo_url: logo, brand_colour: colour });
+    refresh();
+    return { ok: true, message: 'Brand saved.' };
+  }
   const { error } = await createAdmin().from('customers').update({ brand_logo_url: logo, brand_colour: colour }).eq('id', me.customerId);
   if (error) return { error: 'Could not save the brand.' };
   refresh();

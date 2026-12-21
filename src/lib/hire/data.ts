@@ -4,7 +4,7 @@ import { hireDemoEnabled } from './demo-flag';
 import { DEMO_ACTIVITY, DEMO_CUSTOMER, DEMO_FUNNELS, DEMO_HIRED, DEMO_INTERVIEWS, DEMO_ONBOARD_FEED, DEMO_ONBOARD_TODAY, DEMO_OVERVIEW_ACTIVITY, DEMO_RECEIPTS, DEMO_SHORTLIST, DEMO_SITES, DEMO_VACANCIES } from './demo';
 import type { BillingReceipt, HireCustomer } from './customer';
 
-export const VACANCY_STEPS = ['Lodged', 'Team check', 'Searching', 'Shortlist', 'Interview', 'Hired'] as const;
+export const VACANCY_STEPS = ['Lodged', 'Team checks ad', 'Searching', 'Shortlist', 'Interview', 'Hired'] as const
 const STATUS_INDEX: Record<string, number> = { lodged: 0, team_check: 1, searching: 2, shortlist: 3, interview: 4, hired: 5, closed: 5 };
 export const stepIndex = (status: string) => STATUS_INDEX[status] ?? 0;
 
@@ -14,6 +14,10 @@ export type Vacancy = {
   sites: { name: string; address?: string | null } | null;
   industry?: string | null; specialty?: string | null; location_id?: number | null; hours_text?: string | null;
   must_haves?: string[] | null; ad_option?: 'brand' | 'behalf' | 'none' | null; start_date?: string | null;
+  duties?: string | null; duration?: string | null;
+  key_skills?: { label: string; need: 'must' | 'nice' }[] | null;
+  qualifications?: { label: string; kind: string; need: 'must' | 'nice' }[] | null;
+  document_name?: string | null;
 };
 export type Funnel = { found: number; screened: number; contacted: number; interested: number; shortlisted: number };
 
@@ -21,7 +25,8 @@ function one<T>(x: T | T[] | null | undefined): T | null {
   return Array.isArray(x) ? (x[0] ?? null) : (x ?? null);
 }
 
-const VACANCY_COLUMNS = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, hire_sites(name, address)';
+const VACANCY_COLUMNS = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, duties, duration, key_skills, qualifications, hire_sites(name, address)';
+const VACANCY_COLUMNS_WORKPLACE = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, hire_sites(name, address)';
 const VACANCY_COLUMNS_FALLBACK = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, hire_sites(name, address)';
 
 async function demoVacancyRows() {
@@ -43,6 +48,7 @@ export async function getVacancies(customerId: string, opts: { live?: boolean } 
     return q;
   };
   let { data, error } = await run(VACANCY_COLUMNS);
+  if (error && /key_skills|qualifications|duties|duration/i.test(error.message)) ({ data, error } = await run(VACANCY_COLUMNS_WORKPLACE));
   if (error && /workplace_text/i.test(error.message)) ({ data, error } = await run(VACANCY_COLUMNS_FALLBACK));
   if (error) throw error;
   return ((data ?? []) as unknown as Array<Vacancy & { hire_sites?: Vacancy['sites'] | Vacancy['sites'][] }>).map((v) => ({ ...v, sites: one(v.hire_sites) }));
@@ -206,7 +212,11 @@ export async function getSites(customerId: string) {
 export type { BillingReceipt, HireCustomer };
 
 export async function getCustomer(customerId: string) {
-  if (hireDemoEnabled()) return DEMO_CUSTOMER as HireCustomer;
+  if (hireDemoEnabled()) {
+    const { readDemoBrand } = await import('./demo-brand');
+    const brand = await readDemoBrand(customerId);
+    return { ...DEMO_CUSTOMER, ...brand } as HireCustomer;
+  }
   const sb = await createClient();
   const { data } = await sb.from('customers').select('*').eq('id', customerId).single();
   return data as HireCustomer | null;

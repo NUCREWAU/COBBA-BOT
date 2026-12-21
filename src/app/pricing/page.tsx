@@ -34,16 +34,14 @@ export default function PricingPage() {
                 <p>{plan.label}</p>
                 {offer.popular ? <em>Most Popular</em> : null}
               </div>
-              <s>{offer.standardLabel}</s>
               <strong>{offer.billedLabel}</strong>
-              <span>{offer.saveLabel}</span>
               {plan.lead ? <b className="pricing-lead">{plan.lead}</b> : null}
               <ul>{plan.features.map((line) => <li key={line}>{line}</li>)}</ul>
             </article>
           );
         })}
       </div>
-      <p>Sign up today and Bronze is AUD $1,500, Silver is AUD $3,000, and Gold is AUD $5,500 a month, plus GST. Bronze includes 100 SMS / month. Silver includes 500 SMS / month. Gold includes unlimited SMS. Bronze or Silver top-up and overage is billed at cost, AUD $0.08 + GST per SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
+      <p>Sign up today and Bronze is $1,500, Silver is $3,000, and Gold is $5,500 per 4 weeks + GST. Bronze includes 100 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. Bronze or Silver top-up and overage is billed at cost, $0.08 + GST per SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
       <Calculator />
       <h2>What it replaces</h2>
       <table className="stack">

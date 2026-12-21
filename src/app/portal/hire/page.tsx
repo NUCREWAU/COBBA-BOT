@@ -7,7 +7,7 @@ import { Stats } from '@/components/hire/Stats';
 import { candidateName, fmtDate } from '@/lib/hire/format';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { DEMO_VACANCY_DETAIL } from '@/lib/hire/demo';
-import { vacancyPayLine, vacancyWorkplace } from '@/lib/hire/vacancy-pay';
+import { vacancyRowSummary } from '@/lib/hire/vacancy-pay';
 
 export const metadata = { title: 'Hire overview' };
 
@@ -30,7 +30,7 @@ export default async function HireOverview() {
     ? [
         { key: 'book', title: 'Book Jordan M.', sub: 'Site Supervisor · meets 6 of 6', tag: 'Book', href: '/portal/hire/interviews' },
         { key: 'flag', title: 'Review a flag on Morgan P.', sub: 'Site Supervisor · one answer to check', tag: 'Review', href: '/portal/hire/shortlist' },
-        { key: 'live', title: 'Electrician × 1', sub: '100k+ Database & Networks', tag: 'Live', href: '/portal/hire/vacancies?v=00000000-0000-0000-0000-0000000000c2' },
+        { key: 'live', title: 'Electrician × 1', sub: 'Our talent network and your own database', tag: 'Live', href: '/portal/hire/vacancies?v=00000000-0000-0000-0000-0000000000c2' },
       ]
     : [
         ...toDecide.map((i) => ({ key: 'd' + i.id, title: `Decide on ${candidateName(i.candidate)}`, sub: `${i.role} · interview finished`, tag: 'Decide', href: `/portal/hire/interviews?decide=${i.id}` })),
@@ -60,7 +60,7 @@ export default async function HireOverview() {
             : `${f.found} found · ${f.contacted} contacted · ${f.shortlisted} shortlisted`;
           return (
             <Link key={v.id} href={`/portal/hire/vacancies?v=${v.id}`} className="pipe" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <div className="who"><b style={{ fontSize: 14.5 }}>{v.title} × {v.positions}</b><small style={{ display: 'block', fontSize: 12, color: 'var(--dim)', marginTop: 2 }}>Workplace / Site Location: {vacancyWorkplace(v)}</small><small style={{ display: 'block', fontSize: 12, color: 'var(--dim)', marginTop: 2 }}>{vacancyPayLine(v)} · lodged {fmtDate(v.created_at, me.timezone)}</small></div>
+              <div className="who"><b style={{ fontSize: 14.5 }}>{v.title} × {v.positions}</b><small style={{ display: 'block', fontSize: 12, color: 'var(--dim)', marginTop: 2 }}>{vacancyRowSummary(v)}</small><small style={{ display: 'block', fontSize: 12, color: 'var(--dim)', marginTop: 2 }}>Lodged {fmtDate(v.created_at, me.timezone)}</small></div>
               <div className="grow">
                 <div className="chips">{VACANCY_STEPS.map((s, i) => <span key={s} className={i < at ? 'chip done' : i === at ? 'chip here' : 'chip'}>{s}</span>)}</div>
                 <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 7 }}>{detail}</div>

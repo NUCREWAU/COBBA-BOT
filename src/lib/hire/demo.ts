@@ -28,7 +28,7 @@ export const DEMO_CUSTOMER = {
   mobilisation_contact_mobile: "0400 333 444",
   billing_on_file: "Visa ending 4242",
   terms_signed_on: "2026-12-14",
-  brand_logo_url: "/brand/cobba-hire.png",
+  brand_logo_url: "",
   brand_colour: "#7cc4ff",
   ms_tenant_id: "demo-outlook",
   setup_credit_application_done: true,
@@ -77,10 +77,10 @@ const V_ACC = "00000000-0000-0000-0000-0000000000c3";
 const V_FIT = "00000000-0000-0000-0000-0000000000c4";
 
 export const DEMO_VACANCIES: Vacancy[] = [
-  { id: V_SUP, title: "Site Supervisor", positions: 2, status: "interview", created_at: "2026-12-18T02:00:00+08:00", pay_text: "Casual · Penalty Rates · AUD $85 / hr", roster: "2:1 FIFO", jobadder_job_id: null, work_type: "casual", workplace_text: "Site A — Kalgoorlie WA", salary_type: "PerHour", sites: { name: "Site A", address: "Kalgoorlie WA" } },
-  { id: V_ELE, title: "Electrician", positions: 1, status: "shortlist", created_at: "2026-12-19T02:00:00+08:00", pay_text: "Casual · Casual Flat Rate · AUD $55 / hr", roster: "Mon to Fri", jobadder_job_id: null, work_type: "casual", workplace_text: "Site B — Perth WA", salary_type: "PerHour", sites: { name: "Site B", address: "Perth WA" } },
-  { id: V_ACC, title: "Accounts Officer", positions: 1, status: "team_check", created_at: "2026-12-21T02:00:00+08:00", pay_text: "Permanent · Full-Time Salary · AUD $75,000 to AUD $85,000 / year + Super", roster: "Standard", jobadder_job_id: null, work_type: "permanent", workplace_text: "Head office (saved) — Perth Metro", salary_type: "PerYear", sites: { name: "Head office", address: "Perth Metro" } },
-  { id: V_FIT, title: "Fitter", positions: 3, status: "hired", created_at: "2026-12-20T02:00:00+08:00", pay_text: "Casual · Casual Flat Rate · AUD $60 / hr", roster: "4:3 roster", jobadder_job_id: null, work_type: "casual", workplace_text: "Site A — Kalgoorlie WA", salary_type: "PerHour", sites: { name: "Site A", address: "Kalgoorlie WA" } },
+  { id: V_SUP, title: "Site Supervisor", positions: 2, status: "interview", created_at: "2026-12-18T02:00:00+08:00", pay_text: "Casual · Penalty Rates · $85 / hr", roster: "2:1 FIFO", jobadder_job_id: null, work_type: "casual", workplace_text: "Site A — Kalgoorlie WA", salary_type: "PerHour", sites: { name: "Site A", address: "Kalgoorlie WA" } },
+  { id: V_ELE, title: "Electrician", positions: 1, status: "shortlist", created_at: "2026-12-19T02:00:00+08:00", pay_text: "Casual · Casual Flat Rate · $55 / hr", roster: "Mon to Fri", jobadder_job_id: null, work_type: "casual", workplace_text: "Site B — Perth WA", salary_type: "PerHour", sites: { name: "Site B", address: "Perth WA" } },
+  { id: V_ACC, title: "Accounts Officer", positions: 1, status: "team_check", created_at: "2026-12-21T02:00:00+08:00", pay_text: "Permanent · Annual salary · $75,000 to $85,000 / year + Super", roster: "Standard", jobadder_job_id: null, work_type: "permanent", workplace_text: "Head office (saved) — Perth Metro", salary_type: "PerYear", sites: { name: "Head office", address: "Perth Metro" } },
+  { id: V_FIT, title: "Fitter", positions: 3, status: "hired", created_at: "2026-12-20T02:00:00+08:00", pay_text: "Casual · Casual Flat Rate · $60 / hr", roster: "4:3 roster", jobadder_job_id: null, work_type: "casual", workplace_text: "Site A — Kalgoorlie WA", salary_type: "PerHour", sites: { name: "Site A", address: "Kalgoorlie WA" } },
 ];
 
 export const DEMO_FUNNELS: Record<string, Funnel> = {
@@ -253,6 +253,17 @@ export const DEMO_HIRED = [
     role: "Boilermaker",
     site: "Site A",
     source: "standalone" as const,
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000ee",
+    hired_at: "2026-12-22T02:00:00+08:00",
+    start_date: "2027-01-18",
+    items_done: 27,
+    items_total: 27,
+    candidate: { first_name: "Jordan", last_initial: "M", mobile: "0400 888 111", email: "jordan.m@example.com" },
+    role: "Site Supervisor",
+    site: "Site A",
+    source: "hire" as const,
   },
 ];
 

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { hireDemoEnabled } from './demo-flag';
 import { isPlanTier, PLAN_TIERS, type PlanTier } from './plans';
 
 export type RetentionOffer = {
@@ -93,6 +94,8 @@ export async function readBillingOverlay(customerId: string): Promise<BillingOve
   } catch {
     // Fall through to shared storage.
   }
+  // Demo preview stays on the local overlay so a leftover shared cancellation cannot mark an active account as leaving.
+  if (hireDemoEnabled()) return EMPTY;
   const admin = createAdminClient();
   if (!admin) return EMPTY;
   const stored = await admin.storage.from('documents').download(`billing-overlay/${safeId(customerId)}.json`);
@@ -111,6 +114,7 @@ export async function writeBillingOverlay(customerId: string, overlay: BillingOv
   const payload = JSON.stringify(overlay);
   await mkdir('/tmp/cobba-billing-overlay', { recursive: true });
   await writeFile(diskPath(customerId), payload);
+  if (hireDemoEnabled()) return;
   const admin = createAdminClient();
   if (!admin) return;
   await admin.storage.from('documents').upload(`billing-overlay/${safeId(customerId)}.json`, payload, { contentType: 'application/json', upsert: true });

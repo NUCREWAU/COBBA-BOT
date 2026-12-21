@@ -10,6 +10,7 @@ import { fmtDate } from '@/lib/hire/format';
 import type { SetupStep } from '@/lib/hire/setup';
 import type { SetupRecord } from '@/lib/hire/setup-docs-types';
 import { SignaturePad } from '@/components/hire/SignaturePad';
+import { BrandLogoField } from '@/components/hire/BrandLogoField';
 
 function Notice({ state }: { state: SetupState }) {
   if (state.error) return <div className="banner err" role="alert">{state.error}</div>;
@@ -173,7 +174,7 @@ export function SetupBoard(props: {
       <section className="card pad form-card" id="billing">
         <div className="lab" style={{ color: 'var(--orange)' }}>03 · Subscription and billing</div>
         <div className="plan-terms">
-          <p><b>No lock-in contracts.</b> Rolling monthly subscription.</p>
+          <p><b>No lock-in contracts.</b> Rolling subscription, billed every 4 weeks.</p>
           <p><b>Billed every 4 weeks</b> from the sign-up date{c.active_since ? ` (${fmtDate(c.active_since)})` : ''}.</p>
           <p><b>4 weeks’ notice</b> to cancel from the notice date.</p>
         </div>
@@ -189,9 +190,7 @@ export function SetupBoard(props: {
                   <b>{item.label}</b>
                   {offer.popular ? <span className="plan-popular">Most Popular</span> : null}
                 </span>
-                <s className="plan-was">{offer.standardLabel}</s>
                 <strong>{offer.billedLabel}</strong>
-                <span className="plan-save">{offer.saveLabel}</span>
                 <em>{aud(item.monthlyIncGst)} incl. GST</em>
                 {item.lead ? <span className="plan-lead">{item.lead}</span> : null}
                 <ul>
@@ -206,7 +205,7 @@ export function SetupBoard(props: {
           <p className="setup-copy">These items are direct debited on top of the subscription, at cost, with zero markup.</p>
           <div className="cost-row">
             <b>Dedicated branded mobile number and SMS</b>
-            <p>Each client gets a dedicated branded mobile number. Bronze includes 100 SMS / month and Silver includes 500 SMS / month. Gold includes unlimited SMS. If Bronze or Silver goes over the monthly allowance, top-up packs and overage are billed at cost, {SMS_OVERAGE}.</p>
+            <p>Each client gets a dedicated branded mobile number. Bronze includes 100 SMS per 4 weeks and Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. If Bronze or Silver goes over the allowance, top-up packs and overage are billed at cost, {SMS_OVERAGE}.</p>
             <ul>
               {SMS_ALLOWANCES.map((row) => <li key={row.tier}>{row.tier} — {row.allowance}</li>)}
               <li>Bronze and Silver top-up or overage — {SMS_OVERAGE}</li>
@@ -251,7 +250,7 @@ export function SetupBoard(props: {
           <div>
             <div className="lab" style={{ color: 'var(--orange)' }}>04 · Terms of Business</div>
             <h2>Terms of Business</h2>
-            <p className="setup-copy">Rolling monthly subscription, billed every 4 weeks, with 4 weeks’ notice and no lock-in.</p>
+            <p className="setup-copy">Rolling subscription, billed every 4 weeks, with 4 weeks’ notice and no lock-in.</p>
           </div>
           <span className={termsSigned ? 'pill green' : 'pill orange'}>{termsSigned ? 'Signed' : 'Awaiting signature'}</span>
         </div>
@@ -269,7 +268,7 @@ export function SetupBoard(props: {
         <form action={brandAction} className="setup-stack">
           <Notice state={brand} />
           <div className="grid g2">
-            <label className="fld"><span>Logo URL</span><input name="brandLogo" required defaultValue={c.brand_logo_url ?? ''} disabled={!props.canEdit} /></label>
+            <BrandLogoField initialUrl={c.brand_logo_url ?? ''} disabled={!props.canEdit} />
             <label className="fld"><span>Brand colour</span><input name="brandColour" required defaultValue={c.brand_colour ?? '#7cc4ff'} disabled={!props.canEdit} /></label>
           </div>
           {props.canEdit && <button className="btn orange" disabled={brandPending}>{brandPending ? 'Saving…' : 'Save brand'}</button>}
@@ -290,20 +289,42 @@ export function SetupBoard(props: {
         ) : creditSigned ? (
           <p className="setup-copy">Credit application, credit check and insurance are on file.</p>
         ) : null}
+        {(creditSigned || props.record.creditPdfStored) && (
+        <div className="credit-doc">
+          <div className="credit-doc-mark">PDF</div>
+          <div className="grow">
+            <b>Credit Application</b>
+            <small>{props.record.creditPdfName || 'credit-application.pdf'}</small>
+            {props.record.credit ? (
+              <small>{props.record.credit.legalName} · ABN {props.record.credit.abnAcn} · signed {props.record.credit.signature.signedOn} · accounts {props.record.credit.accountsPhone}</small>
+            ) : (
+              <small>Signed credit application on file</small>
+            )}
+          </div>
+          {props.record.creditPdfStored ? (
+            <a className="btn ghost" href="/api/portal/setup/credit-pdf" target="_blank" rel="noreferrer">Open PDF</a>
+          ) : (
+            <span className="pill green">On file</span>
+          )}
+        </div>
+        )}
+        {creditSigned && props.record.credit ? (
+          <div className="credit-preview-card" aria-label="Credit Application preview">
+            <div className="lab">Credit Application preview</div>
+            <b>{props.record.credit.legalName}</b>
+            <span>ABN {props.record.credit.abnAcn}</span>
+            <span>{props.record.credit.businessAddress}</span>
+            <span>Accounts {props.record.credit.accountsName} · {props.record.credit.accountsEmail} · {props.record.credit.accountsPhone}</span>
+            <span>Credit limit {props.record.credit.creditLimit}</span>
+            <span>Signed {props.record.credit.signature.signedOn} by {props.record.credit.signatoryName}</span>
+          </div>
+        ) : null}
         <div className="credit-upload">
           <b>Credit Application PDF</b>
-          {props.record.creditPdfStored ? (
-            <>
-              <p className="setup-copy">Uploaded: <a href="/api/portal/setup/credit-pdf" target="_blank" rel="noreferrer">{props.record.creditPdfName || 'credit-application.pdf'}</a></p>
-              <iframe className="credit-preview" title="Credit Application PDF preview" src="/api/portal/setup/credit-pdf" />
-            </>
-          ) : (
-            <p className="setup-copy">No Credit Application PDF uploaded yet.</p>
-          )}
           {props.canUploadCredit && (
             <form action={uploadAction} className="setup-stack">
               <Notice state={upload} />
-              <label className="fld"><span>Upload Credit Application PDF</span><input name="creditPdf" type="file" accept="application/pdf,.pdf" /></label>
+              <label className="fld drop-zone"><span>Upload Credit Application PDF, or browse</span><input className="sr-file" name="creditPdf" type="file" accept="application/pdf,.pdf" /></label>
               <button className="btn ghost" disabled={uploadPending}>{uploadPending ? 'Uploading…' : 'Upload Credit Application PDF'}</button>
             </form>
           )}
@@ -370,7 +391,7 @@ export function SetupBoard(props: {
                 <label className="fld"><span>Position / title</span><input name="signatoryTitle" required defaultValue={props.record.credit?.signatoryTitle || ''} disabled={!props.canEdit} /></label>
               </div>
               <label className="fld"><span>Trade references (optional)</span><textarea name="tradeReferences" rows={2} defaultValue={props.record.credit?.tradeReferences || ''} disabled={!props.canEdit} /></label>
-              <label className="fld"><span>Requested credit limit (AUD $)</span><input name="creditLimit" required placeholder="AUD $25,000" defaultValue={props.record.credit?.creditLimit || ''} disabled={!props.canEdit} /></label>
+              <label className="fld"><span>Requested credit limit</span><input name="creditLimit" required placeholder="$25,000" defaultValue={props.record.credit?.creditLimit || ''} disabled={!props.canEdit} /></label>
               <SignaturePad disabled={!props.canEdit} />
               <p className="setup-copy">Date {signatureDate} AWST. The acceptance is timestamped when you sign.</p>
               {props.canEdit && <button className="btn orange" disabled={creditPending}>{creditPending ? 'Saving…' : 'Sign credit application'}</button>}

@@ -5,6 +5,7 @@ import { maskSensitive } from "./mask";
 import { livePortalFacts, type LivePortalFacts } from "./portal-facts";
 import { sectionFacts, sectionSystemPrompt } from "./section-prompt";
 import { ASSISTANT_PERSONAS, wantsEscalation, type AssistantSection } from "./sections";
+import { plainStatusText } from "@/lib/hire/plain-status";
 
 export type { ChatTurn };
 
@@ -22,7 +23,7 @@ function smallTalk(section: AssistantSection, question: string) {
   const q = normalise(question);
   const badge = ASSISTANT_PERSONAS[section].badge;
   const help: Record<AssistantSection, string> = {
-    setup: "I can walk you through the 6 set-up steps, the monthly plans, or why the portal is still locked.",
+    setup: "I can walk you through the 6 set-up steps, the plans billed every 4 weeks, or why the portal is still locked.",
     hire: "I can help you lodge a vacancy, read the shortlist, or book an interview.",
     onboard: "I can tell you who needs you, what's still NO, or when a Mobe Pack is ready.",
     pay: "I can check who's Ready to start, what's still open on payroll, or when timesheets are due.",
@@ -75,14 +76,14 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
   if (liveBit) return `Happy to help.${followOn} ${liveBit}`;
   if (section === "setup") {
     if (q.includes("plan") || q.includes("bronze") || q.includes("silver") || q.includes("gold") || q.includes("price")) {
-      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST. Every plan includes 100k+ Database & Networks, a dedicated branded mobile number provided, a dedicated AI agent for your business, and full access to the Powered by NUCREW team to support workforce management across your business. Bronze includes 100 SMS / month and standard support. Silver includes 500 SMS / month and faster response support. Gold includes unlimited SMS, multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support. If Bronze or Silver goes over the allowance, top-up packs and overage are billed at cost, AUD $0.08 + GST per SMS. Every plan also has zero markup on labour hire and payroll-managed services, and no sign-over period, so you can transition workers permanently anytime with a $0 fee. No lock-in. Billed every 4 weeks from the sign-up date, with 4 weeks' notice to cancel. All SEEK job ads are 30-day Branded StandOut advertisements. Approximate pricing is subject to the ad post, based on SEEK’s live rate for the role category and location at posting. SEEK ads and medicals are invoiced and direct debited at exact cost price, with zero markup.";
+      return "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. Every plan includes our talent network and your own database, a dedicated branded mobile number, a dedicated AI agent, and Powered by NUCREW team support. Bronze includes 100 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. If Bronze or Silver goes over the allowance, overage is $0.08 + GST per SMS. Zero markup on payroll-managed services. Move a worker to your own payroll any time, no transfer fee. No lock-in. Billed every 4 weeks, with 4 weeks' notice to cancel. SEEK ads are 30-day Branded StandOut advertisements, and SEEK's exact price is confirmed before charging. Open [Customer set-up](/portal/setup).";
     }
     if (q.includes("approv") || q.includes("hello@") || q.includes("lock")) {
       return "The rest of the portal stays locked until all 6 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
     }
     return live.tenant
       ? `Happy to help with Customer Set-up.${followOn} ${live.tenant}`
-      : "Happy to help with Customer Set-up. There are 6 steps: company details and contacts, sites, a Stripe monthly plan, terms, brand, then credit and insurance. After that, hello@ approves the account.";
+      : "Happy to help with Customer Set-up. There are 6 steps: company details and contacts, sites, a plan billed every 4 weeks, terms, brand, then credit and insurance. After that, hello@ approves the account.";
   }
   if (section === "hire") {
     if (q.includes("shortlist") || q.includes("star") || q.includes("scor")) {
@@ -96,14 +97,14 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
     }
     return live.tenant
       ? `Happy to help on Cobba Hire.${followOn} ${live.tenant}`
-      : "Happy to help on Cobba Hire. Lodge a vacancy with the work type, category, saved site, location, pay, roster, and must-haves. If the roster is remote, add the FIFO or DIDO travel details too.";
+      : "Happy to help on Cobba Hire. Lodge a vacancy with the work type, workplace, duties, duration, pay, and key skills. If the roster is remote, add the FIFO or DIDO travel details too. Open [Lodge a vacancy](/portal/hire/lodge).";
   }
   if (section === "onboard") {
     if (q.includes("who needs") || q.includes("needs me") || /\bno\b/.test(q) || q.includes("outstanding")) {
       return live.needs ? `Here's who needs you right now. ${live.needs}` : "Open Mobilising to see who still has a NO item. I couldn't read the live list just then.";
     }
     if (q.includes("medical") || q.includes("booking")) {
-      return live.medical ? `${live.medical} You can book from Mobilising with Knight Health, Sonic HealthPlus, Safe Work Laboratories, or Jobfit.` : "Book a medical from Mobilising. Choose Knight Health, Sonic HealthPlus, Safe Work Laboratories, or Jobfit.";
+      return live.medical ? `${live.medical} You can book from [Mobilising](/portal/onboard/mobilising). Booking links are in [Settings](/portal/settings).` : "Book a medical from [Mobilising](/portal/onboard/mobilising). Booking links are in [Settings](/portal/settings).";
     }
     if (q.includes("mobe") || q.includes("pack")) {
       return live.mobe
@@ -111,7 +112,7 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
         : "A Mobe Pack goes out when every checklist item is YES or N/A. It's emailed to the Customer Set-up address with CC: hello@cobbabot.com.au.";
     }
     if (q.includes("template") || q.includes("deploy") || q.includes("checklist") || q.includes("ticket")) {
-      return "Pick a template on Add a new hire and hit Deploy. Mobilising then shows the seven numbered sections, and each item is YES, NO or N/A. Follow-ups go by SMS and email.";
+      return "Pick a template on Add a new hire and hit Deploy. Mobilising then shows the checklist groups. Follow-ups go by SMS and email. Open [Mobilising](/portal/onboard/mobilising).";
     }
     return live.tenant
       ? `Happy to help on Cobba Onboard.${followOn} ${live.tenant}`
@@ -119,22 +120,22 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
   }
   if (section === "pay") {
     if (q.includes("receipt") || q.includes("gst") || q.includes("stripe") || q.includes("billing") || q.includes("plan")) {
-      return "Plans are Bronze AUD $1,500, Silver AUD $3,000, and Gold AUD $5,500 a month, plus GST, billed every 4 weeks. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
+      return "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
     }
     if (q.includes("invoice") || q.includes("wednesday") || q.includes("terms") || q.includes("debit")) {
-      return "Weekly invoices go to the Billing & Accounts email every Wednesday, on 7-day terms, direct debited from the bank account saved in Customer Set-up. There is zero markup, only statutory on-costs, and no sign-over period.";
+      return "Weekly invoices go to the Billing & Accounts email every Wednesday, on 7-day terms. There is zero markup, only statutory on-costs. Move a worker to your own payroll any time, no transfer fee.";
     }
     if (q.includes("timesheet") || q.includes("approv") || q.includes("quote") || q.includes("offer")) {
-      return "Confirm company and billing first, including two Timesheet Approvers. Build the quote on Cobba Pay, tick I agree to these terms, and submit it to Pending. Then open the pending quote, confirm the start date as DD/MM/YYYY, and click Accept Offer & Approve Quote. Once the quote is approved, the client’s job is done.";
+      return "Pick a worker who is Ready to start on [Enter offer](/portal/pay/offer), approve the charge rate per hour + GST, then open [Pending offers](/portal/pay/offers), confirm the start date as DD/MM/YYYY, and accept. Once the offer is accepted, your job is done.";
     }
     if (q.includes("ready") || q.includes("payroll") || q.includes("who") || q.includes("billing") || q.includes("company")) {
       return live.pay
         ? `Here's the payroll picture. ${live.pay} Once a quote is approved, the client’s job is done.`
-        : "Confirm company and billing first, then approve pending quotes. Once a quote is approved, the client’s job is done.";
+        : "Customer set-up approval unlocks Pay. Enter an offer for a Ready to start worker, then accept it on Pending offers.";
     }
     return live.pay
       ? `Happy to help on Cobba Pay.${followOn} ${live.pay}`
-      : "Happy to help on Cobba Pay. Confirm company and billing first, then approve pending quotes. Direct hires stay out of Cobba Pay.";
+      : "Happy to help on Cobba Pay. Enter an offer for a Ready to start worker, then accept it on Pending offers. Direct hires stay out of Cobba Pay.";
   }
   if (q.includes("leave") || q.includes("cancel")) {
     return "Leave COBBA BOT starts with why you're leaving, then a 20% stay offer. If you continue, 4 weeks' notice applies and we'll show the final billing date and the access end date.";
@@ -162,7 +163,7 @@ export async function answerSectionQuestion(input: {
     history: priorChatTurns(input.history, input.question),
     user: `Section: ${ASSISTANT_PERSONAS[input.section].badge}\nFacts:\n${maskSensitive(facts).slice(0, 4000)}\nQuestion: ${maskSensitive(input.question).slice(0, 800)}\nDraft reply already prepared: ${fallback}`,
   });
-  return maskSensitive(reply || fallback);
+  return plainStatusText(maskSensitive(reply || fallback));
 }
 
 export function shouldEscalateQuestion(question: string, reply: string) {

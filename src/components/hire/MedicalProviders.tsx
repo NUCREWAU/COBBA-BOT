@@ -1,33 +1,28 @@
-import { setMedicalProvider } from '@/lib/hire/medical-actions';
-import { MEDICAL_PROVIDERS, type MedicalConnections } from '@/lib/hire/medical-providers';
+import type { MedicalConnections } from '@/lib/hire/medical-providers';
 
-export function MedicalProviders({ connections, canEdit }: { connections: MedicalConnections; canEdit: boolean }) {
+const BOOKING_LINKS = [
+  { id: 'knight-health', href: 'https://knighthealth.pinga.health', label: 'Medical booking link 1' },
+  { id: 'knight-health', href: 'https://hub.knighthealth.com.au', label: 'Medical booking link 2' },
+  { id: 'sonic-healthplus', href: 'https://portal.sonichealthplus.com.au', label: 'Medical booking link 3' },
+  { id: 'safe-work-laboratories', href: 'https://webresults.safeworklaboratories.com.au', label: 'Medical results link' },
+  { id: 'jobfit', href: 'https://medimanager2.jobfit.com.au', label: 'Medical booking link 4' },
+];
+
+export function MedicalProviders({ connections }: { connections: MedicalConnections; canEdit?: boolean }) {
   return (
-    <section className="card pad form-card" id="medical-providers">
-      <div className="lab" style={{ color: 'var(--orange)' }}>Medical provider portals</div>
-      <p className="setup-copy">Choose which Australian medical portals COBBA BOT uses for bookings and results. Connection is a status only. Portal sign-in stays with the provider.</p>
+    <section className="card pad form-card" id="medical-booking">
+      <div className="lab" style={{ color: 'var(--orange)' }}>Medical booking links</div>
+      <p className="setup-copy">Use these links when you need to book a pre-employment medical. Cobba can also book from Mobilising.</p>
       <div className="provider-list">
-        {MEDICAL_PROVIDERS.map((provider) => {
-          const connected = Boolean(connections[provider.id]);
+        {BOOKING_LINKS.map((link) => {
+          const connected = Boolean(connections[link.id]);
           return (
-            <div key={provider.id} className="provider-row">
+            <div key={link.href} className="provider-row">
               <div className="grow">
-                <b>{provider.name}</b>
-                <small>{connected ? 'Connected' : 'Not connected'}</small>
-                <div className="provider-links">
-                  {provider.portals.map((portal) => (
-                    <a key={portal.href} href={portal.href} target="_blank" rel="noreferrer">Open provider portal · {portal.label}</a>
-                  ))}
-                </div>
+                <b>{link.label}</b>
+                <a href={link.href} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 4 }}>Open booking link</a>
               </div>
-              <span className={connected ? 'pill green' : 'pill grey'}>{connected ? 'Connected' : 'Not connected'}</span>
-              {canEdit && (
-                <form action={setMedicalProvider}>
-                  <input type="hidden" name="providerId" value={provider.id} />
-                  <input type="hidden" name="connected" value={connected ? '0' : '1'} />
-                  <button type="submit" className={connected ? 'btn ghost' : 'btn primary'}>{connected ? 'Disconnect' : 'Connect'}</button>
-                </form>
-              )}
+              {connected ? <span className="pill green">Connected</span> : null}
             </div>
           );
         })}

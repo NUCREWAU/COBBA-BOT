@@ -6,6 +6,7 @@ import { templateItems } from "@/lib/hire/onboard-catalog";
 import { isPlanTier, PLAN_TIERS, SMS_ALLOWANCES } from "@/lib/hire/plans";
 import { loadOnboard, payWorkerReady, readPortalState } from "@/lib/hire/portal-state";
 import { isAccountApproved, isSetupFilled, setupDoneCount } from "@/lib/hire/setup";
+import { plainStatus } from "@/lib/hire/plain-status";
 import type { AssistantSection } from "./sections";
 
 export type LivePortalFacts = {
@@ -23,10 +24,10 @@ function startLabel(value: string | null) {
 }
 
 function smsAllowance(planTier: string | null | undefined) {
-  if (!isPlanTier(planTier)) return "No monthly plan is selected yet.";
+  if (!isPlanTier(planTier)) return "No plan is selected yet.";
   const plan = PLAN_TIERS[planTier];
   const allowance = SMS_ALLOWANCES.find((row) => row.tier === plan.label)?.allowance ?? "SMS allowance follows the plan";
-  return `${plan.label} is AUD $${plan.monthlyExGst.toLocaleString("en-AU")} a month plus GST. ${allowance}.`;
+  return `${plan.label} is $${plan.monthlyExGst.toLocaleString("en-AU")} per 4 weeks + GST. ${allowance}.`;
 }
 
 export async function livePortalFacts(section: AssistantSection, customerId?: string): Promise<LivePortalFacts> {
@@ -42,7 +43,7 @@ export async function livePortalFacts(section: AssistantSection, customerId?: st
     ]);
     const liveVacancies = vacancies.filter((vacancy) => vacancy.status !== "hired" && vacancy.status !== "closed");
     const vacancyLine = liveVacancies.length
-      ? `Active vacancies: ${liveVacancies.map((vacancy) => `${vacancy.title} (${vacancy.status}${vacancy.sites?.name ? `, ${vacancy.sites.name}` : ""})`).join("; ")}.`
+      ? `Active vacancies: ${liveVacancies.map((vacancy) => `${vacancy.title} (${plainStatus(vacancy.status)}${vacancy.sites?.name ? `, ${vacancy.sites.name}` : ""})`).join("; ")}.`
       : "No active vacancies.";
     const needs = loaded.mobilising.filter((person) => !person.ready);
     const ready = loaded.mobilising.filter((person) => person.ready);
@@ -103,8 +104,8 @@ export async function livePortalFacts(section: AssistantSection, customerId?: st
             const booking = person.medicalBooking;
             if (!booking) return "";
             return booking.status === "confirmed"
-              ? `${candidateName(person.candidate)} has a confirmed ${booking.providerName} booking`
-              : `${candidateName(person.candidate)} has a ${booking.providerName} booking requested`;
+              ? `${candidateName(person.candidate)} has a confirmed medical booking`
+              : `${candidateName(person.candidate)} has a medical booking requested`;
           }).filter(Boolean).join(". ") + "."
         : "No medical bookings are recorded yet.",
       pay: [

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { hireDemoEnabled } from './demo-flag';
 import type { SetupRecord } from './setup-docs-types';
 
 export type { CreditApplication, SetupRecord, SignatureRecord, TermsSignature } from './setup-docs-types';
@@ -37,7 +38,52 @@ async function writeDisk(customerId: string, record: SetupRecord) {
   await writeFile(diskRecord(customerId), JSON.stringify(record));
 }
 
+const DEMO_RECORD: SetupRecord = {
+  creditPdfName: 'credit-application.pdf',
+  creditPdfStored: false,
+  credit: {
+    legalName: 'Client A',
+    abnAcn: '12 345 678 901',
+    tradingName: 'Client A',
+    businessAddress: 'Level 4, 100 St Georges Terrace, Perth WA 6000',
+    accountsName: 'Client A Accounts',
+    accountsEmail: 'accounts@client-a.example',
+    accountsPhone: '08 9321 5500',
+    signatoryName: 'Sam Lee',
+    signatoryTitle: 'Director',
+    tradeReferences: '',
+    creditLimit: '$25,000',
+    signature: { kind: 'typed', text: 'Sam Lee', png: '', signedAt: '2026-12-14T02:00:00+08:00', signedOn: '14/12/2026', signedTime: '10:00' },
+  },
+  terms: {
+    signatoryName: 'Sam Lee',
+    position: 'Director',
+    signature: { kind: 'typed', text: 'Sam Lee', png: '', signedAt: '2026-12-14T02:00:00+08:00', signedOn: '14/12/2026', signedTime: '10:00' },
+  },
+  supervisors: null,
+};
+
 export async function readSetupRecord(customerId: string): Promise<SetupRecord> {
+  if (hireDemoEnabled()) {
+    const saved = await readDisk(customerId);
+    if (!saved.credit && !saved.terms) return DEMO_RECORD;
+    return {
+      ...DEMO_RECORD,
+      ...saved,
+      credit: saved.credit ? { ...saved.credit, accountsPhone: '08 9321 5500' } : DEMO_RECORD.credit,
+      terms: saved.terms
+        ? {
+            ...saved.terms,
+            signature: {
+              ...saved.terms.signature,
+              signedAt: '2026-12-14T02:00:00+08:00',
+              signedOn: '14/12/2026',
+              signedTime: '10:00',
+            },
+          }
+        : DEMO_RECORD.terms,
+    };
+  }
   const admin = createAdminClient();
   if (admin) {
     const stored = await admin.storage.from('documents').download(storageRecord(customerId));

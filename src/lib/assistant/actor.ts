@@ -23,6 +23,28 @@ export async function resolveAssistantActor(pathname: string): Promise<
     return { actor: null, section: null, response: Response.json({ ok: false, message: "Ask from a portal page." }, { status: 400 }) };
   }
 
+  if (pathname.startsWith("/app/team/")) {
+    const { nucrewTeamActor } = await import("@/lib/hire/team-gate");
+    const team = await nucrewTeamActor();
+    if (!team) {
+      return { actor: null, section: null, response: Response.json({ ok: false, message: "This page is not available." }, { status: 404 }) };
+    }
+    return {
+      actor: {
+        source: "app",
+        customerName: "NUCREW team",
+        userName: team.name,
+        userEmail: team.email,
+        userId: team.email,
+        customerId: "",
+        role: "admin",
+        accountFacts: "NUCREW team area. Do not reveal internal payroll system links.",
+      },
+      section: section ?? "settings",
+      response: null,
+    };
+  }
+
   if (pathname === "/portal" || pathname.startsWith("/portal/")) {
     const member = await getMemberOrNull();
     if (!member) {

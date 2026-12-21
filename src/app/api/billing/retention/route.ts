@@ -56,12 +56,12 @@ export async function POST(request: Request) {
   });
   const billingEmail = customer.billing_email || me.email;
   const day = formatAwstDay(effectiveFrom);
-  const message = `You're staying on ${quote.label}. Your subscription is now AUD $${quote.discountedMonthlyExGst.toLocaleString('en-AU')}/mo, down from AUD $${quote.standardMonthlyExGst.toLocaleString('en-AU')}/mo, effective from ${day} AWST. The exit request has been cancelled.`;
+  const message = `You're staying on ${quote.label}. Your subscription is now $${quote.discountedMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, down from $${quote.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, effective from ${day} AWST. The exit request has been cancelled.`;
   if (!hireDemoEnabled()) {
     await sendEmail(
       { name: customer.name, email: billingEmail },
       `COBBA BOT 20% retention rate confirmed — ${quote.label}`,
-      `<p>Hello ${customer.name},</p><p>Your ${quote.label} subscription is now AUD $${quote.discountedMonthlyExGst.toLocaleString('en-AU')}/mo plus GST, effective from ${day} AWST.</p><p>The cancellation request has been cancelled, and your portal stays active.</p>`,
+      `<p>Hello ${customer.name},</p><p>Your ${quote.label} subscription is now $${quote.discountedMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, effective from ${day} AWST.</p><p>The cancellation request has been cancelled, and your portal stays active.</p>`,
     ).catch(console.error);
   }
   return Response.json({

@@ -114,6 +114,7 @@ export function sectionFromPathname(pathname: string): AssistantSection | null {
   if (pathname.startsWith("/portal/onboard")) return "onboard";
   if (pathname.startsWith("/portal/pay")) return "pay";
   if (pathname.startsWith("/portal/settings")) return "settings";
+  if (pathname.startsWith("/app/team/")) return "settings";
   if (pathname === "/app" || pathname.startsWith("/app/")) return "onboard";
   return null;
 }

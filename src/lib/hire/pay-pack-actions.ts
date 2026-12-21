@@ -6,7 +6,7 @@ import { candidateName, fmtDate } from './format';
 import { sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { safeOrigin } from '@/lib/http/origin';
-import { isNucrewAdmin } from './nucrew';
+import { requireNucrewTeam } from './team-gate';
 import { isPayPackKind, PAY_PACK_KINDS, PAY_PACK_LABELS, type PayPackKind } from './pay-pack';
 import { buildPayPackPdf } from './pay-pack-pdf';
 import { readPayMasterFile, readPayMasters, writePayPackPdf, writePayPackSend, writePaySignRecord } from './pay-pack-store';
@@ -34,8 +34,8 @@ async function contactFor(workerId: string, name: string, customerId: string) {
 }
 
 export async function savePayCandidateEmail(form: FormData): Promise<{ error: string } | { ok: true }> {
+  await requireNucrewTeam();
   const me = await requireMember();
-  if (!isNucrewAdmin(me, String(form.get('nucrew') ?? '') === '1')) return { error: 'Not allowed' };
   const workerId = String(form.get('workerId') ?? '');
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Add the candidate email.' };
@@ -118,8 +118,8 @@ async function sendOne(input: {
 }
 
 export async function generateAndSendPayPack(form: FormData): Promise<{ error: string } | { ok: true; message: string }> {
+  await requireNucrewTeam();
   const me = await requireMember();
-  if (!isNucrewAdmin(me, String(form.get('nucrew') ?? '') === '1')) return { error: 'Not allowed' };
   const workerId = String(form.get('workerId') ?? '');
   const kind = String(form.get('kind') ?? '');
   const origin = await safeOrigin();

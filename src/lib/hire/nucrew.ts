@@ -1,8 +1,11 @@
 import type { Member } from './session';
-import { hireDemoEnabled } from './demo-flag';
 
-export function isNucrewAdmin(member: Member, preview = false) {
-  const email = member.email.toLowerCase();
-  if (email.endsWith('@nucrew.com.au') || email.endsWith('@cobbabot.com.au')) return true;
-  return hireDemoEnabled() && preview;
+export function isNucrewEmail(email: string | null | undefined) {
+  const value = (email ?? '').trim().toLowerCase();
+  return value.endsWith('@nucrew.com.au') || value.endsWith('@cobbabot.com.au');
+}
+
+/** NUCREW staff only. Demo client accounts and query flags never grant this role. */
+export function isNucrewAdmin(member: Pick<Member, 'email'> | null | undefined) {
+  return isNucrewEmail(member?.email);
 }

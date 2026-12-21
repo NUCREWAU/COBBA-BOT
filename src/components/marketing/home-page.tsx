@@ -169,9 +169,7 @@ export function HomePage() {
                   <p>{plan.label}</p>
                   {offer.popular ? <em>Most Popular</em> : null}
                 </div>
-                <s className="lean-tier-was">{offer.standardLabel}</s>
-                <strong>AUD ${offer.billed.toLocaleString("en-AU")}<span> / month (+ GST)</span></strong>
-                <p className="lean-tier-save">{offer.saveLabel}</p>
+                <strong>${offer.billed.toLocaleString("en-AU")}<span> per 4 weeks + GST</span></strong>
                 {plan.lead ? <p className="lean-tier-lead">{plan.lead}</p> : null}
                 <ul>{plan.features.map((line) => <li key={line}>{line}</li>)}</ul>
                 <Link className="lean-tier-cta" href="/waitlist">Join the waitlist</Link>

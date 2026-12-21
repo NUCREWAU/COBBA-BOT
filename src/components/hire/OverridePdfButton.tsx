@@ -19,15 +19,15 @@ export function OverridePdfButton({ personId, itemId }: { personId: string; item
     const payload = await response.json().catch(() => ({})) as { error?: string };
     setBusy(false);
     if (!response.ok) {
-      setError(payload.error || 'The override PDF could not be saved.');
+      setError(payload.error || 'The file could not be saved.');
       return;
     }
     router.refresh();
   }
 
   return (
-    <label className="override-btn">
-      <span>{busy ? 'Uploading…' : 'Upload / Override PDF'}</span>
+    <label className="quiet-link">
+      <span>{busy ? 'Uploading…' : 'Upload'}</span>
       <input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={(event) => {
         const file = event.target.files?.[0];
         if (file) void upload(file);

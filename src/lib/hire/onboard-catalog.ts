@@ -47,7 +47,7 @@ export type OnboardTemplate = {
 export const DEFAULT_DOC_NAMING = 'SURNAME, Firstname - Item Title';
 
 export const SECTION_TITLES = [
-  'ONBOARDING / DD',
+  'Onboarding forms',
   'MEDICAL',
   'CLIENT SITE FORMS',
   'LICENCES & TICKETS',
@@ -81,7 +81,7 @@ export function composeTemplateName(client: string, site: string, role: string) 
 }
 
 export function templateDisplayName(template: OnboardTemplate) {
-  const composed = composeTemplateName(template.client ?? '', template.site ?? '', template.role ?? '');
+  const composed = composeTemplateName('', template.site ?? '', template.role ?? '');
   return composed || template.name;
 }
 
@@ -120,7 +120,9 @@ export function normaliseTemplate(template: OnboardTemplate): OnboardTemplate {
   const role = (template.role || (parts.length === 3 ? parts[2] : legacy.role)).trim();
   const sections = (template.sections?.length ? template.sections : defaultSections()).map((section, index) => ({
     n: section.n || index + 1,
-    title: section.n === 3 && (section.title === 'CLIENT / SITE' || !section.title) ? 'CLIENT SITE FORMS' : (section.title || SECTION_TITLES[index] || `Section ${index + 1}`),
+    title: section.n === 1 && (!section.title || /onboarding/i.test(section.title))
+      ? 'Onboarding forms'
+      : section.n === 3 && (section.title === 'CLIENT / SITE' || !section.title) ? 'CLIENT SITE FORMS' : (section.title || SECTION_TITLES[index] || `Section ${index + 1}`),
     items: (section.items ?? []).map((item) => ({
       id: item.id,
       title: item.title,

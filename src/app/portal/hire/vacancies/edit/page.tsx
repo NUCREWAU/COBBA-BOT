@@ -16,11 +16,7 @@ export default async function EditVacancy({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader product="hire" title="Edit vacancy" sub="Update the workplace, pay and ad details for this vacancy." />
-      <div className="cols">
-        <div className="c2" style={{ flexBasis: 560 }}>
-          <LodgeForm sites={sites} billing={customer?.billing_on_file ?? null} demo={hireDemoEnabled()} vacancy={vacancy} />
-        </div>
-      </div>
+      <LodgeForm sites={sites} billing={customer?.billing_on_file ?? null} demo={hireDemoEnabled()} vacancy={vacancy} />
     </>
   );
 }

@@ -33,6 +33,6 @@ export const MEDICAL_PROVIDERS: MedicalProvider[] = [
 
 export type MedicalConnections = Record<string, boolean>;
 
-export function defaultMedicalConnections(demo: boolean): MedicalConnections {
-  return Object.fromEntries(MEDICAL_PROVIDERS.map((provider) => [provider.id, demo && (provider.id === 'knight-health' || provider.id === 'sonic-healthplus')]));
+export function defaultMedicalConnections(_demo: boolean): MedicalConnections {
+  return Object.fromEntries(MEDICAL_PROVIDERS.map((provider) => [provider.id, false]));
 }

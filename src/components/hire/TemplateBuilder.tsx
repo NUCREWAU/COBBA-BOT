@@ -11,7 +11,7 @@ function cloneTemplate(template: OnboardTemplate): OnboardTemplate {
   return JSON.parse(JSON.stringify(template)) as OnboardTemplate;
 }
 
-export function TemplateBuilder({ template, canEdit }: { template: OnboardTemplate; canEdit: boolean }) {
+export function TemplateBuilder({ template, canEdit, sites = [], roles = [] }: { template: OnboardTemplate; canEdit: boolean; sites?: string[]; roles?: string[] }) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => cloneTemplate(template));
   const [note, setNote] = useState('');
@@ -20,7 +20,10 @@ export function TemplateBuilder({ template, canEdit }: { template: OnboardTempla
   const [drag, setDrag] = useState<{ section: number; itemId: string } | null>(null);
   const [scan, setScan] = useState<{ section: number; itemId: string; step: number } | null>(null);
   const [preview, setPreview] = useState<{ section: number; itemId: string; fileName: string; mode: 'esign' | 'wet-ink'; fields: TemplateFormField[] } | null>(null);
-  const title = useMemo(() => composeTemplateName(draft.client ?? '', draft.site ?? '', draft.role ?? '') || draft.name, [draft]);
+  const [openSection, setOpenSection] = useState<number | null>(template.sections[0]?.n ?? null);
+  const title = useMemo(() => composeTemplateName('', draft.site ?? '', draft.role ?? '') || draft.name, [draft]);
+  const siteOptions = [...new Set([...(draft.site ? [draft.site] : []), ...sites])];
+  const roleOptions = [...new Set([...(draft.role ? [draft.role] : []), ...roles])];
 
   function update(next: OnboardTemplate) {
     setDraft(next);
@@ -29,18 +32,6 @@ export function TemplateBuilder({ template, canEdit }: { template: OnboardTempla
 
   function patchSection(sectionNumber: number, patch: (section: TemplateSection) => TemplateSection) {
     update({ ...draft, sections: draft.sections.map((section) => section.n === sectionNumber ? patch(section) : section) });
-  }
-
-  function moveItem(sectionNumber: number, itemId: string, direction: -1 | 1) {
-    patchSection(sectionNumber, (section) => {
-      const items = [...section.items];
-      const index = items.findIndex((item) => item.id === itemId);
-      const target = index + direction;
-      if (index < 0 || target < 0 || target >= items.length) return section;
-      const [row] = items.splice(index, 1);
-      items.splice(target, 0, row);
-      return { ...section, items };
-    });
   }
 
   function dropItem(sectionNumber: number, targetId: string) {
@@ -110,40 +101,52 @@ export function TemplateBuilder({ template, canEdit }: { template: OnboardTempla
   return (
     <div className="tpl-builder">
       <section className="card pad tpl-head">
-        <div className="grid g3e">
-          <label className="fld"><span>Client</span><input value={draft.client ?? ''} disabled={!canEdit} onChange={(event) => update({ ...draft, client: event.target.value })} /></label>
-          <label className="fld"><span>Site</span><input value={draft.site ?? ''} disabled={!canEdit} onChange={(event) => update({ ...draft, site: event.target.value })} /></label>
-          <label className="fld"><span>Role</span><input value={draft.role ?? ''} disabled={!canEdit} onChange={(event) => update({ ...draft, role: event.target.value })} /></label>
+        <div className="grid g2">
+          <label className="fld"><span>Site</span>
+            <select value={draft.site ?? ''} disabled={!canEdit} onChange={(event) => update({ ...draft, site: event.target.value, client: '' })}>
+              <option value="">Choose a site</option>
+              {siteOptions.map((site) => <option key={site} value={site}>{site}</option>)}
+            </select>
+          </label>
+          <label className="fld"><span>Role</span>
+            <select value={draft.role ?? ''} disabled={!canEdit} onChange={(event) => update({ ...draft, role: event.target.value, client: '' })}>
+              <option value="">Choose a role</option>
+              {roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
+            </select>
+          </label>
         </div>
         <p className="tpl-composed">{title}</p>
-        <label className="fld">
-          <span>Document Naming Convention</span>
-          <input
-            value={draft.documentNaming ?? DEFAULT_DOC_NAMING}
-            placeholder="SURNAME, Firstname - Item Title"
-            disabled={!canEdit}
-            onChange={(event) => update({ ...draft, documentNaming: event.target.value })}
-          />
-        </label>
-        <p className="setup-copy">Example: SMITH, John - Driver&apos;s Licence.pdf. At 100%, COBBA BOT automatically PDFs each document, crops front and back copies cleanly to the NUCREW standard, names every file with this convention, and zips the Mobe Pack ready to download next to the candidate&apos;s name.</p>
-        <div className="lab">Site supervisors (optional)</div>
-        <p className="setup-copy">Leave these blank to use the Customer Set-up defaults. When filled, a Cobba Pay quote for this site pre-fills these supervisors.</p>
-        {([1, 2] as const).map((slot) => {
-          const key = slot === 1 ? 'supervisor1' : 'supervisor2';
-          const contact = draft[key] ?? { name: '', position: '', mobile: '', email: '' };
-          return (
-            <div key={key} className="grid g4">
-              <label className="fld"><span>Supervisor {slot} full name</span><input value={contact.name} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, name: event.target.value } })} /></label>
-              <label className="fld"><span>Position</span><input value={contact.position} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, position: event.target.value } })} /></label>
-              <label className="fld"><span>Mobile</span><input value={contact.mobile} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, mobile: event.target.value } })} /></label>
-              <label className="fld"><span>Email</span><input value={contact.email} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, email: event.target.value } })} /></label>
-            </div>
-          );
-        })}
-        <div className="tpl-chase">
-          <b>Missing or expired document chase</b>
-          <p>Once deployed, if a candidate submits their registration form missing a required document or with an expired certificate, COBBA BOT sends an individual SMS and email with their direct upload link. Example: “Hey John, just noticed your Fatigue Management cert is outside of 2 years — please upload a current copy using this link when you get a chance.” SMS and email only.</p>
-        </div>
+        <details className="tpl-advanced">
+          <summary>Advanced</summary>
+          <label className="fld">
+            <span>Document naming</span>
+            <input
+              value={draft.documentNaming ?? DEFAULT_DOC_NAMING}
+              placeholder="SURNAME, Firstname - Item Title"
+              disabled={!canEdit}
+              onChange={(event) => update({ ...draft, documentNaming: event.target.value })}
+            />
+          </label>
+          <p className="setup-copy">Example: SMITH, John - Driver&apos;s Licence.pdf. At 100%, COBBA BOT names every file with this convention and zips the Mobe Pack.</p>
+          <div className="lab">Site supervisors (optional)</div>
+          <p className="setup-copy">Leave these blank to use the Customer Set-up defaults. When filled, a Cobba Pay offer for this site pre-fills these supervisors.</p>
+          {([1, 2] as const).map((slot) => {
+            const key = slot === 1 ? 'supervisor1' : 'supervisor2';
+            const contact = draft[key] ?? { name: '', position: '', mobile: '', email: '' };
+            return (
+              <div key={key} className="grid g4">
+                <label className="fld"><span>Supervisor {slot} full name</span><input value={contact.name} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, name: event.target.value } })} /></label>
+                <label className="fld"><span>Position</span><input value={contact.position} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, position: event.target.value } })} /></label>
+                <label className="fld"><span>Mobile</span><input value={contact.mobile} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, mobile: event.target.value } })} /></label>
+                <label className="fld"><span>Email</span><input value={contact.email} disabled={!canEdit} onChange={(event) => update({ ...draft, [key]: { ...contact, email: event.target.value } })} /></label>
+              </div>
+            );
+          })}
+          <div className="tpl-chase">
+            <b>Missing or expired document chase</b>
+            <p>Once deployed, if a candidate submits their registration form missing a required document or with an expired certificate, COBBA BOT sends an individual SMS and email with their direct upload link. SMS and email only.</p>
+          </div>
+        </details>
         {error && <div className="banner err" role="alert">{error}</div>}
         {note && <div className="banner ok">{note}</div>}
         <div className="setup-actions">
@@ -155,8 +158,16 @@ export function TemplateBuilder({ template, canEdit }: { template: OnboardTempla
         </div>
       </section>
 
-      {draft.sections.map((section) => (
+      {draft.sections.map((section) => {
+        const expanded = openSection === section.n;
+        return (
         <section key={section.n} className="card pad tpl-section">
+          <button type="button" className="tpl-group-h" aria-expanded={expanded} onClick={() => setOpenSection(expanded ? null : section.n)}>
+            <b>{sectionLabel(section)}</b>
+            <span>{section.items.filter((item) => !item.hidden).length} items</span>
+          </button>
+          {expanded && (
+            <>
           <label className="tpl-heading">
             <span>{section.n}.</span>
             <input
@@ -175,7 +186,6 @@ export function TemplateBuilder({ template, canEdit }: { template: OnboardTempla
               onTitle={(titleValue) => patchSection(section.n, (current) => ({ ...current, items: current.items.map((row) => row.id === item.id ? { ...row, title: titleValue } : row) }))}
               onToggle={() => patchSection(section.n, (current) => ({ ...current, items: current.items.map((row) => row.id === item.id ? { ...row, candidateForm: row.candidateForm === false } : row) }))}
               onHide={() => patchSection(section.n, (current) => ({ ...current, items: current.items.map((row) => row.id === item.id ? { ...row, hidden: true } : row) }))}
-              onMove={(direction) => moveItem(section.n, item.id, direction)}
               onDragStart={() => setDrag({ section: section.n, itemId: item.id })}
               onDrop={() => dropItem(section.n, item.id)}
               onFile={(file) => void scanFile(section.n, item.id, file)}
@@ -202,23 +212,11 @@ export function TemplateBuilder({ template, canEdit }: { template: OnboardTempla
               +
             </button>
           )}
-          <FormDrop
-            label={section.n === 3 ? 'Drop a PDF or DOCX client site form into 3. CLIENT SITE FORMS' : `Attach a form to ${sectionLabel(section)}`}
-            disabled={!canEdit}
-            onFile={(file) => {
-              const target = section.items.find((item) => !item.hidden) ?? null;
-              if (!target) {
-                const id = `s${section.n}i${crypto.randomUUID().slice(0, 6)}`;
-                patchSection(section.n, (current) => ({ ...current, items: [...current.items, { id, title: file.name.replace(/\.(pdf|docx)$/i, ''), hidden: false, candidateForm: true, form: null }] }));
-                void scanFile(section.n, id, file);
-                return;
-              }
-              const empty = section.items.find((item) => !item.hidden && !item.form);
-              void scanFile(section.n, empty?.id ?? target.id, file);
-            }}
-          />
+            </>
+          )}
         </section>
-      ))}
+        );
+      })}
 
       {preview && (
         <div className="modal-back" role="presentation" onClick={() => setPreview(null)}>
@@ -266,7 +264,6 @@ function TemplateCell(props: {
   onTitle: (value: string) => void;
   onToggle: () => void;
   onHide: () => void;
-  onMove: (direction: -1 | 1) => void;
   onDragStart: () => void;
   onDrop: () => void;
   onFile: (file: File) => void;
@@ -275,17 +272,13 @@ function TemplateCell(props: {
   return (
     <div className="tpl-cell" onDragOver={(event) => event.preventDefault()} onDrop={props.onDrop}>
       <button type="button" className="tpl-handle" draggable={props.canEdit} onDragStart={props.onDragStart} aria-label="Drag to reorder">⋮⋮</button>
-      <div className="tpl-move">
-        <button type="button" disabled={!props.canEdit} onClick={() => props.onMove(-1)} aria-label="Move up">↑</button>
-        <button type="button" disabled={!props.canEdit} onClick={() => props.onMove(1)} aria-label="Move down">↓</button>
-      </div>
       <div className="grow">
         <input value={props.item.title} disabled={!props.canEdit} maxLength={160} onChange={(event) => props.onTitle(event.target.value)} />
         {props.item.form && <small>{props.item.form.mode === 'wet-ink' ? 'Wet-Ink · Download → Complete → Upload' : `E-sign · ${props.item.form.fileName}`}</small>}
         {props.scanning && <small className="tpl-scan">{props.scanning}</small>}
-        <FormDrop label="Drop form" disabled={!props.canEdit} compact onFile={props.onFile} />
+        <FormDrop label="+ Attach form" disabled={!props.canEdit} compact onFile={props.onFile} />
       </div>
-      <button type="button" className={on ? 'tpl-switch on' : 'tpl-switch'} disabled={!props.canEdit} aria-pressed={on} onClick={props.onToggle}>{on ? 'ON' : 'OFF'}</button>
+      <button type="button" className={on ? 'tpl-switch on' : 'tpl-switch'} disabled={!props.canEdit} aria-pressed={on} onClick={props.onToggle} aria-label={on ? 'On' : 'Off'}><i /></button>
       <button type="button" className="tpl-remove" disabled={!props.canEdit} onClick={props.onHide} aria-label={`Remove ${props.item.title}`}>−</button>
     </div>
   );
@@ -303,7 +296,7 @@ function FormDrop({ label, disabled, compact, onFile }: { label: string; disable
       }}
     >
       <span>{label}</span>
-      <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={disabled} onChange={(event) => {
+      <input className="sr-file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={disabled} onChange={(event) => {
         const file = event.target.files?.[0];
         if (file) onFile(file);
         event.target.value = '';

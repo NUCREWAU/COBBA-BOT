@@ -8,8 +8,8 @@ import { readPortalState, writePortalState, type MedicalBooking } from './portal
 import { hireDemoEnabled } from './demo-flag';
 
 export function bookingNote(booking: MedicalBooking) {
-  if (booking.status === 'confirmed') return `Confirmed · ${booking.providerName}`;
-  return `Booking requested · ${booking.providerName}`;
+  if (booking.status === 'confirmed') return 'Booking confirmed';
+  return 'Booking requested';
 }
 
 export function appointmentLabel(iso: string, tz = 'Australia/Perth') {

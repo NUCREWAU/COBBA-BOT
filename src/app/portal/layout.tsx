@@ -9,6 +9,7 @@ import { Sidebar } from '@/components/hire/Sidebar';
 import { Main } from '@/components/hire/Main';
 import { Footer } from '@/components/hire/Footer';
 import { SectionAssistant } from '@/components/hire/SectionAssistant';
+import { PortalChrome } from '@/components/hire/PortalChrome';
 import './hire-portal.css';
 
 export const instant = false;
@@ -37,24 +38,27 @@ export default async function PortalLayout({ children }: { children: React.React
   const badge = pendingPreview || (filled && !approved) ? 'pending' : approved && filled ? 'approved' : 'progress';
   return (
     <div className={path.startsWith('/portal/onboard') ? 'hire-app onboard-surface' : path.startsWith('/portal/pay') ? 'hire-app pay-surface' : 'hire-app'}>
-      <div className="shell">
-        <Sidebar
-          customerName={me.customerName}
-          userName={me.fullName}
-          role={me.role}
-          setupDone={done}
-          setupTotal={6}
-          locked={locked}
-          previewPending={pendingPreview}
-          demo={demo}
-          badge={badge}
-        />
+      <PortalChrome
+        sidebar={(
+          <Sidebar
+            customerName={me.customerName}
+            userName={me.fullName}
+            role={me.role}
+            setupDone={done}
+            setupTotal={6}
+            locked={locked}
+            previewPending={pendingPreview}
+            demo={demo}
+            badge={badge}
+          />
+        )}
+      >
         <Main>
           {children}
           <Footer />
         </Main>
-      </div>
-      <SectionAssistant />
+      </PortalChrome>
+      <SectionAssistant customerName={me.customerName} />
     </div>
   );
 }

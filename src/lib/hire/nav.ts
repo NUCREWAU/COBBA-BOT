@@ -27,7 +27,7 @@ export const PRODUCTS: Product[] = [
     key: 'onboard', name: 'Onboard', colour: BRAND.onboard, logo: '/brand/cobba-onboard.png',
     items: [
       { href: '/portal/onboard', label: 'Overview' },
-      { href: '/portal/onboard/templates', label: 'Create a new template' },
+      { href: '/portal/onboard/templates', label: 'Checklist templates' },
       { href: '/portal/onboard/add', label: 'Add a new hire' },
       { href: '/portal/onboard/mobilising', label: 'Mobilising' },
     ],
@@ -36,9 +36,10 @@ export const PRODUCTS: Product[] = [
     key: 'pay', name: 'Pay', colour: BRAND.pay, logo: '/brand/cobba-pay.png',
     items: [
       { href: '/portal/pay', label: 'Overview' },
-      { href: '/portal/pay/company', label: 'Company & billing' },
+      { href: '/portal/pay/offer', label: 'Enter offer' },
       { href: '/portal/pay/offers', label: 'Pending offers' },
-      { href: '/portal/pay/workers', label: 'Workers on payroll' },
+      { href: '/portal/pay/workers', label: 'Payroll ready' },
+      { href: '/portal/pay/timesheets', label: 'Timesheets' },
     ],
   },
 ];
@@ -68,13 +69,19 @@ export const FLOWS: Record<ProductKey, { steps: FlowStep[]; next?: { label: stri
   },
   pay: {
     steps: [
-      { label: 'Company & billing', href: '/portal/pay/company' },
-      { label: 'Pending offers', href: '/portal/pay/offers' },
-      { label: 'Workers on payroll', href: '/portal/pay/workers' },
+      { label: 'Account approved', href: '/portal/setup' },
+      { label: 'Enter offer', href: '/portal/pay/offer' },
+      { label: 'Pending', href: '/portal/pay/offers' },
+      { label: 'Payroll ready', href: '/portal/pay/workers' },
+      { label: 'Timesheets', href: '/portal/pay/timesheets' },
     ],
   },
 };
 
 export function productFor(pathname: string): Product | undefined {
   return PRODUCTS.find((p) => pathname === `/portal/${p.key}` || pathname.startsWith(`/portal/${p.key}/`));
+}
+
+export function isOverviewPath(pathname: string) {
+  return pathname === '/portal/hire' || pathname === '/portal/onboard' || pathname === '/portal/pay';
 }

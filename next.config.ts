@@ -46,7 +46,6 @@ const nextConfig: NextConfig = {
       { source: "/sign-up", destination: "/waitlist", permanent: false },
       { source: "/start-trial", destination: "/waitlist", permanent: false },
       { source: "/forgot-password", destination: "/sign-in?reset=1", permanent: false },
-      { source: "/portal/pay/timesheets", destination: "/portal/pay", permanent: false },
       { source: "/portal/pay/invoices", destination: "/portal/pay", permanent: false },
     ];
   },

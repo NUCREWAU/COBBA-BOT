@@ -3,6 +3,8 @@ import { getCustomer } from '@/lib/hire/data';
 import { PageHeader } from '@/components/hire/PageHeader';
 import { formatAwstDay, noticeWindow, readBillingOverlay, retentionQuote } from '@/lib/hire/retention';
 import { LeaveCobba } from './LeaveCobba';
+import { MedicalProviders } from '@/components/hire/MedicalProviders';
+import { readPortalState } from '@/lib/hire/portal-state';
 
 export const metadata = { title: 'Settings' };
 
@@ -12,6 +14,7 @@ export default async function Settings() {
   const overlay = c ? await readBillingOverlay(me.customerId) : { retention: null, cancellation: null };
   const quote = retentionQuote(overlay.retention?.planTier ?? c?.plan_tier);
   const notice = overlay.cancellation ?? noticeWindow(c?.active_since);
+  const state = await readPortalState();
   const rows = [
     { t: 'Users and roles', s: 'Add managers and approvers', tag: me.role === 'admin' ? 'Manage' : 'View', c: 'pill grey' },
     { t: 'Alerts', s: 'SMS, email or both', tag: 'On', c: 'pill green' },
@@ -30,13 +33,14 @@ export default async function Settings() {
         </section>
         <section className="card c1 pad"><div className="lab">Privacy</div><div className="ticks"><div>Data stored in Australia</div><div>Every action logged</div></div></section>
       </div>
+      <MedicalProviders connections={state.medicalProviders} />
       {c && (
         <section className="card pad form-card" id="billing-summary">
           <div className="lab">Billing portal summary</div>
-          <p className="setup-copy">{quote.label} · AUD ${rate.toLocaleString('en-AU')}/mo plus GST · billed every 4 weeks{c.billing_on_file ? ` · ${c.billing_on_file}` : ''}.</p>
+          <p className="setup-copy">{quote.label} · ${rate.toLocaleString('en-AU')} per 4 weeks + GST · billed every 4 weeks{c.billing_on_file ? ` · ${c.billing_on_file}` : ''}.</p>
           {overlay.retention && (
             <div className="banner ok" role="status">
-              20% retention rate active. {quote.label} is AUD ${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')}/mo, down from AUD ${overlay.retention.standardMonthlyExGst.toLocaleString('en-AU')}/mo, effective from {formatAwstDay(overlay.retention.effectiveFrom)} AWST.
+              20% retention rate active. {quote.label} is ${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, down from ${overlay.retention.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, effective from {formatAwstDay(overlay.retention.effectiveFrom)} AWST.
             </div>
           )}
           {overlay.cancellation && (
@@ -57,7 +61,7 @@ export default async function Settings() {
           finalBillingLabel={formatAwstDay(notice.finalBillingDate)}
           accessEndLabel={formatAwstDay(notice.accessEnd)}
           retentionActive={Boolean(overlay.retention)}
-          retentionSummary={overlay.retention ? `${quote.label} is on the 20% retention rate: AUD $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')}/mo from ${formatAwstDay(overlay.retention.effectiveFrom)} AWST.` : null}
+          retentionSummary={overlay.retention ? `${quote.label} is on the 20% retention rate: $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST from ${formatAwstDay(overlay.retention.effectiveFrom)} AWST.` : null}
         />
       )}
     </>

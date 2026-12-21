@@ -5,40 +5,28 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getCustomer, getOnboardPeople } from './data';
 import { candidateName } from './format';
-import { isNucrewAdmin } from './nucrew';
+import { requireNucrewTeam } from './team-gate';
 import { sendPayrollAlert } from './pay-mail';
-import { AU_STATES, PO_FREQUENCIES, audHour, awardByName, calculateQuote, cleanAwardName, hourlyRateBreakdown, isAuState, type RateStructure } from './payroll-costs';
+import { PO_FREQUENCIES, awardByName, cleanAwardName, type RateStructure } from './payroll-costs';
 import { payrollQuoteSummary } from './pay-quote-summary';
-import { paySetupComplete, readPortalState, writePortalState, type PayChecklistKey } from './portal-state';
+import { loadOnboard, readPortalState, writePortalState, type PayChecklistKey } from './portal-state';
 import { requireMember } from './session';
 import { cleanSupervisor, supervisorFilled } from './supervisors';
-
-const SetupSchema = z.object({
-  approver1Name: z.string().trim().min(1, 'Add Timesheet Approver 1 name').max(80),
-  approver1Position: z.string().trim().min(1, 'Add Timesheet Approver 1 position').max(80),
-  approver1Email: z.string().trim().email('Use the Timesheet Approver 1 email').max(200),
-  approver1Mobile: z.string().trim().min(8, 'Add Timesheet Approver 1 mobile').max(40),
-  approver2Name: z.string().trim().min(1, 'Add Timesheet Approver 2 name').max(80),
-  approver2Position: z.string().trim().min(1, 'Add Timesheet Approver 2 position').max(80),
-  approver2Email: z.string().trim().email('Use the Timesheet Approver 2 email').max(200),
-  approver2Mobile: z.string().trim().min(8, 'Add Timesheet Approver 2 mobile').max(40),
-  billingEmail: z.string().trim().email('Use the Billing & Accounts email').max(200),
-});
+import { hireDemoEnabled } from './demo-flag';
+import { isAccountApproved } from './setup';
+import { calculateCharge, chargeLabel, isAuState } from '@/lib/pay/oncosts';
+import { readRateCard } from '@/lib/pay/rate-store';
 
 const QuoteSchema = z.object({
-  workerName: z.string().trim().min(2, 'Add the worker name').max(80),
-  role: z.string().trim().min(2, 'Add the role').max(80),
+  workerId: z.string().trim().min(1, 'Pick a worker who is Ready to start'),
+  workerName: z.string().trim().min(2, 'Pick a worker who is Ready to start').max(80),
+  role: z.string().trim().min(2, 'Pick a worker who is Ready to start').max(80),
   site: z.string().trim().min(2, 'Add the site').max(80),
   startDate: z.string().trim().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use DD/MM/YYYY for the start date'),
-  state: z.enum(AU_STATES),
+  state: z.string().trim(),
   awardLabel: z.string().trim().min(2, 'Enter the Modern Award name').max(160),
   rateStructure: z.enum(['casual-flat', 'penalty']),
   hourlyRate: z.coerce.number().positive('Add the hourly pay rate'),
-  ordinaryHours: z.coerce.number().min(0).max(168),
-  overtimeHours: z.coerce.number().min(0).max(168),
-  saturdayHours: z.coerce.number().min(0).max(168),
-  sundayHours: z.coerce.number().min(0).max(168),
-  publicHolidayHours: z.coerce.number().min(0).max(168),
   supervisor1Name: z.string().trim().min(2, 'Add Supervisor 1 full name').max(80),
   supervisor1Position: z.string().trim().min(2, 'Add Supervisor 1 position').max(80),
   supervisor1Mobile: z.string().trim().min(8, 'Add Supervisor 1 mobile').max(40),
@@ -59,6 +47,7 @@ const QuoteSchema = z.object({
 const ApproveSchema = z.object({
   offerId: z.string().min(1),
   startDate: z.string().trim().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use DD/MM/YYYY for the start date'),
+  agreeCharge: z.string().optional(),
 });
 
 function refreshPay() {
@@ -73,32 +62,22 @@ function isoDate(value: string) {
 
 export type PayFormState = { error?: string; ok?: boolean };
 
-export async function savePaySetup(_prev: PayFormState, form: FormData): Promise<PayFormState> {
-  const me = await requireMember();
-  if (me.role === 'viewer') return { error: 'You need manager access to confirm Cobba Pay billing.' };
-  const parsed = SetupSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the company and billing details.' };
-  const state = await readPortalState();
-  state.paySetup = {
-    approver1: { name: parsed.data.approver1Name, position: parsed.data.approver1Position, email: parsed.data.approver1Email, mobile: parsed.data.approver1Mobile },
-    approver2: { name: parsed.data.approver2Name, position: parsed.data.approver2Position, email: parsed.data.approver2Email, mobile: parsed.data.approver2Mobile },
-    billingEmail: parsed.data.billingEmail,
-    confirmedAt: new Date().toISOString(),
-  };
-  await writePortalState(state);
-  refreshPay();
-  return { ok: true };
+async function accountApproved(customerId: string) {
+  if (hireDemoEnabled()) return true;
+  const customer = await getCustomer(customerId);
+  return Boolean(customer && isAccountApproved(customer));
 }
 
 export async function submitQuote(_prev: PayFormState, form: FormData): Promise<PayFormState> {
   const me = await requireMember();
-  if (me.role === 'viewer') return { error: 'You need manager access to submit a Cobba Pay quote.' };
+  if (me.role === 'viewer') return { error: 'You need manager access to submit a Cobba Pay offer.' };
   const parsed = QuoteSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the quote details.' };
-  if (parsed.data.agreeTerms !== 'yes') return { error: 'Tick I agree to these terms before submitting the quote.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the offer details.' };
+  if (parsed.data.agreeTerms !== 'yes') return { error: 'Tick I agree to these terms before submitting the offer.' };
   const start = isoDate(parsed.data.startDate);
   if (!start) return { error: 'Use DD/MM/YYYY for the start date.' };
   if (!isAuState(parsed.data.state)) return { error: 'Choose an Australian state.' };
+  if (!(await accountApproved(me.customerId))) return { error: 'Customer set-up must be approved before this offer can move to Pending.' };
   const poRequired = parsed.data.poRequired === 'yes';
   const poFrequency = parsed.data.poFrequency ?? '';
   if (poRequired && !PO_FREQUENCIES.includes(poFrequency as (typeof PO_FREQUENCIES)[number])) {
@@ -117,59 +96,43 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
     email: parsed.data.supervisor2Email,
   });
   if (!supervisorFilled(supervisor1) || !supervisorFilled(supervisor2)) return { error: 'Add both supervisors.' };
-  const hours = {
-    ordinary: parsed.data.ordinaryHours,
-    overtime: parsed.data.rateStructure === 'penalty' ? parsed.data.overtimeHours : 0,
-    saturday: parsed.data.rateStructure === 'penalty' ? parsed.data.saturdayHours : 0,
-    sunday: parsed.data.rateStructure === 'penalty' ? parsed.data.sundayHours : 0,
-    publicHoliday: parsed.data.rateStructure === 'penalty' ? parsed.data.publicHolidayHours : 0,
-  };
-  if (hours.ordinary + hours.overtime + hours.saturday + hours.sunday + hours.publicHoliday <= 0) {
-    return { error: 'Add the hours for this quote.' };
-  }
+  const loaded = await loadOnboard(me.customerId);
+  const worker = loaded.mobilising.find((person) => person.id === parsed.data.workerId && person.ready);
+  if (!worker) return { error: 'Pick a worker who is Ready to start (27 of 27) in Cobba Onboard.' };
   const awardName = cleanAwardName(parsed.data.awardLabel);
   if (awardName.length < 2) return { error: 'Enter the Modern Award name.' };
   const award = awardByName(awardName);
-  const calc = calculateQuote({
-    state: parsed.data.state,
-    awardName,
-    rateStructure: parsed.data.rateStructure as RateStructure,
-    hourlyRate: parsed.data.hourlyRate,
-    hours,
-  });
+  const card = await readRateCard('2026-27');
+  const charge = calculateCharge({ base: parsed.data.hourlyRate, state: parsed.data.state, card });
   const state = await readPortalState();
-  if (!paySetupComplete(state.paySetup)) return { error: 'Confirm company and billing details before submitting a quote.' };
-  const hourly = hourlyRateBreakdown(parsed.data.hourlyRate, parsed.data.state);
-  const rateLabel = parsed.data.rateStructure === 'casual-flat'
-    ? `${audHour(hourly.exGst)} + GST all-inclusive · casual flat`
-    : `${audHour(hourly.exGst)} + GST all-inclusive · penalty rates`;
   state.offers.unshift({
     id: `offer-${crypto.randomUUID()}`,
-    workerId: null,
-    name: parsed.data.workerName,
-    role: parsed.data.role,
-    site: parsed.data.site,
+    workerId: worker.id,
+    name: `${worker.candidate.first_name} ${worker.candidate.last_initial}.`,
+    role: worker.role,
+    site: worker.site || parsed.data.site,
     startDate: start,
-    rate: rateLabel,
-    roster: `${calc.hours} hours / week`,
-    email: null,
-    mobile: null,
+    rate: chargeLabel(charge),
+    roster: worker.roster || '',
+    email: worker.candidate.email,
+    mobile: worker.candidate.mobile,
     status: 'awaiting',
     timesheetApprover: { name: supervisor1.name, position: supervisor1.position, email: supervisor1.email, mobile: supervisor1.mobile },
-    accounts: { name: parsed.data.accountsName, email: parsed.data.accountsEmail, phone: parsed.data.accountsPhone, notes: 'Quote submitted' },
+    accounts: { name: parsed.data.accountsName, email: parsed.data.accountsEmail, phone: parsed.data.accountsPhone, notes: 'Offer submitted' },
     quote: {
       state: parsed.data.state,
       awardId: award.id,
       awardLabel: awardName,
-      rateStructure: parsed.data.rateStructure,
+      rateStructure: parsed.data.rateStructure as RateStructure,
       hourlyRate: parsed.data.hourlyRate,
-      hourly,
-      hours,
-      wages: calc.wages,
-      superannuation: calc.superannuation,
-      payrollTax: calc.payrollTax,
-      workersComp: calc.workersComp,
-      weeklyTotal: calc.weeklyTotal,
+      hours: { ordinary: 0, overtime: 0, saturday: 0, sunday: 0, publicHoliday: 0 },
+      wages: 0,
+      superannuation: charge.lines.find((line) => line.key === 'super')?.amount ?? 0,
+      payrollTax: charge.lines.find((line) => line.key === 'payrollTax')?.amount ?? 0,
+      workersComp: charge.lines.find((line) => line.key === 'workersComp')?.amount ?? 0,
+      weeklyTotal: 0,
+      charge,
+      rateSnapshot: charge.snapshot,
       supervisor1,
       supervisor2,
       accountsName: parsed.data.accountsName,
@@ -191,22 +154,23 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
   if (me.role === 'viewer') return { error: 'You need manager access to approve an offer.' };
   const parsed = ApproveSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the start date.' };
+  if (parsed.data.agreeCharge !== 'yes') return { error: 'Tick to approve the all-inclusive charge rate per hour + GST.' };
   const start = isoDate(parsed.data.startDate);
   if (!start) return { error: 'Use DD/MM/YYYY for the start date.' };
+  if (!(await accountApproved(me.customerId))) return { error: 'Customer set-up must be approved before accepting an offer.' };
   const state = await readPortalState();
-  if (!paySetupComplete(state.paySetup)) return { error: 'Confirm company and billing details before approving a quote.' };
   const offer = state.offers.find((row) => row.id === parsed.data.offerId);
   if (!offer) return { error: 'That offer was not found.' };
   offer.status = 'approved';
   offer.startDate = start;
   offer.timesheetApprover = offer.quote?.supervisor1
     ? { name: offer.quote.supervisor1.name, position: offer.quote.supervisor1.position, email: offer.quote.supervisor1.email, mobile: offer.quote.supervisor1.mobile }
-    : state.paySetup.approver1 ?? undefined;
+    : undefined;
   offer.accounts = {
     name: offer.quote?.accountsName || 'Billing & Accounts',
-    email: offer.quote?.accountsEmail || state.paySetup.billingEmail,
+    email: offer.quote?.accountsEmail || '',
     phone: offer.quote?.accountsPhone,
-    notes: 'Quote approved and sent to payroll',
+    notes: 'Offer accepted and sent to payroll',
   };
   const people = await getOnboardPeople(me.customerId);
   const person = people.find((row) => row.id === offer.workerId || candidateName(row.candidate) === offer.name);
@@ -229,17 +193,16 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
   await writePortalState(state);
   const customer = await getCustomer(me.customerId);
   try {
-    await sendPayrollAlert(`Quote approved · ${offer.name}`, payrollQuoteSummary(offer, customer?.name || 'Client', parsed.data.startDate));
+    await sendPayrollAlert(`Offer accepted · ${offer.name}`, payrollQuoteSummary(offer, customer?.name || 'Client', parsed.data.startDate));
   } catch {
-    // The quote stays approved if the payroll ping cannot be sent in local review.
+    // The offer stays accepted if the payroll ping cannot be sent in local review.
   }
   refreshPay();
   redirect('/portal/pay/offers?approved=1');
 }
 
 export async function togglePayStep(form: FormData) {
-  const me = await requireMember();
-  if (!isNucrewAdmin(me, String(form.get('nucrew') ?? '') === '1')) throw new Error('Not allowed');
+  await requireNucrewTeam();
   const workerId = String(form.get('workerId') ?? '');
   const key = String(form.get('key') ?? '') as PayChecklistKey;
   const state = await readPortalState();
@@ -251,8 +214,7 @@ export async function togglePayStep(form: FormData) {
 }
 
 export async function setAstuteGate(form: FormData) {
-  const me = await requireMember();
-  if (!isNucrewAdmin(me, String(form.get('nucrew') ?? '') === '1')) throw new Error('Not allowed');
+  await requireNucrewTeam();
   const workerId = String(form.get('workerId') ?? '');
   const gate = String(form.get('gate') ?? '');
   const state = await readPortalState();
