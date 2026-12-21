@@ -5,7 +5,7 @@ import { SignInStage } from "@/components/marketing/sign-in-stage";
 export const instant = false;
 
 const description =
-  "Cobba Bot chases, checks and files every onboarding document, books medicals and sends the Mobe Pack. 24/7, 365 days of the year. It never sleeps.";
+  "Log in to your Cobba portal. Cobba Bot finds your people, chases, checks and files every onboarding document, and gets them on payroll. 24/7, 365 days of the year. It never sleeps.";
 
 export const metadata: Metadata = {
   title: "Log in | Cobba Bot",

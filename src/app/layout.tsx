@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Instrument_Serif, Inter, Space_Grotesk } from "next/font/google";
+import { Instrument_Serif, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { AmbientField } from "@/components/brand/ambient-field";
 import { PublicChromeGate } from "@/components/brand/public-chrome-gate";
 import { ScrollLasers } from "@/components/brand/scroll-lasers";
@@ -29,6 +29,12 @@ const instrument = Instrument_Serif({
   weight: "400",
   style: ["normal", "italic"],
   variable: "--font-instrument",
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-jetbrains",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,7 +74,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-AU" className={`${inter.variable} ${space.variable} ${instrument.variable} h-full antialiased`}>
+    <html lang="en-AU" className={`${inter.variable} ${space.variable} ${instrument.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full">
         <AmbientField />
         <ScrollLasers />

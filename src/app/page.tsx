@@ -10,7 +10,7 @@ import { comingSoonEnabled } from "@/lib/coming-soon";
 export const instant = false;
 
 const comingSoonDescription =
-  "Cobba Bot runs every check, chases every document and gets your people site-ready, from offer to day one. 24/7. It never sleeps.";
+  "Cobba Bot finds your people, chases, checks and files every onboarding document, books medicals, sends the Mobe Pack and gets them on payroll. 24/7, 365 days of the year. It never sleeps.";
 
 async function requestHost() {
   const headerList = await headers();
@@ -33,15 +33,15 @@ export async function generateMetadata(): Promise<Metadata> {
   }
   if (!comingSoonEnabled()) return {};
   return {
-    title: "Coming Soon | Cobba Bot",
+    title: "Cobba Bot | Workforce management. On autopilot.",
     description: comingSoonDescription,
     openGraph: {
-      title: "Coming Soon | Cobba Bot",
+      title: "Cobba Bot | Workforce management. On autopilot.",
       description: comingSoonDescription,
     },
     twitter: {
       card: "summary_large_image",
-      title: "Coming Soon | Cobba Bot",
+      title: "Cobba Bot | Workforce management. On autopilot.",
       description: comingSoonDescription,
     },
   };

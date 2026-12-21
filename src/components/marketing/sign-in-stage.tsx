@@ -16,9 +16,8 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
           <Inbox email={email} again={() => setMode("login")} />
         ) : (
           <div className="signin-card">
-            <p className="lean-kicker">Portal</p>
             <h2>{mode === "magic" ? "Email me a link" : mode === "sms" ? "Text me a code" : "Log in"}</h2>
-            <p>Welcome back. Cobba Bot kept working while you were away.</p>
+            <p>Welcome back to your Cobba portal.</p>
             {notice ? <p>{notice}</p> : null}
             {mode === "login" ? <Password email={email} setEmail={setEmail} forgot={() => setMode("inbox")} /> : null}
             {mode === "magic" ? <Magic email={email} setEmail={setEmail} /> : null}
@@ -37,7 +36,9 @@ export function SignInStage({ notice = "", start = "login" }: { notice?: string;
             <p className="signin-note">Protected with 2FA</p>
           </div>
         )}
-        <Link href="/">New to Cobba Bot? Join the waitlist →</Link>
+        <p className="signin-join">
+          New to Cobba? <Link href="/">Join the waitlist</Link>
+        </p>
     </SignInShell>
   );
 }
@@ -52,12 +53,16 @@ function Password({ email, setEmail, forgot }: { email: string; setEmail: (value
     <>
       <form action={action}>
         <label htmlFor="email">Work email</label>
-        <input id="email" name="email" type="email" required maxLength={200} autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <input id="email" name="email" type="email" required maxLength={200} autoComplete="username" placeholder="you@company.com.au" value={email} onChange={(event) => setEmail(event.target.value)} />
         <div className="signin-row">
           <label htmlFor="password">Password</label>
           <button type="submit" form="reset-form" disabled={resetting || !email}>Forgot password?</button>
         </div>
-        <input id="password" name="password" type="password" required minLength={10} maxLength={200} autoComplete="current-password" />
+        <input id="password" name="password" type="password" required minLength={10} maxLength={200} autoComplete="current-password" placeholder="Your password" />
+        <label className="signin-keep">
+          <input type="checkbox" />
+          Keep me logged in on this device
+        </label>
         {state?.message ? <p>{state.message}</p> : null}
         <button className="btn" type="submit" disabled={pending}>{pending ? "Please wait" : "Log in →"}</button>
       </form>

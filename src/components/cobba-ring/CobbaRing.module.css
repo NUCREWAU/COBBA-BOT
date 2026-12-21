@@ -1,0 +1,143 @@
+/* CobbaRing (Option B). Brand: black #050505, orange #F26B1D, Space Grotesk / JetBrains Mono. */
+
+.wrap {
+  --chip-font: 12.5px;
+  --chip-max: 122px;
+  --tab-font: 13px;
+  --ring-max: 640px;
+  width: 100%;
+}
+.lg { --chip-font: 12.5px; --chip-max: 122px; --tab-font: 13px; --ring-max: 640px; }
+.md { --chip-font: 11px;   --chip-max: 98px;  --tab-font: 12px; --ring-max: 440px; }
+.sm { --chip-font: 10.5px; --chip-max: 84px;  --tab-font: 11.5px; --ring-max: 374px; }
+
+/* Phones: whatever size was asked for, use the small chips */
+@media (max-width: 640px) {
+  .lg, .md { --chip-font: 10.5px; --chip-max: 84px; --tab-font: 11.5px; --ring-max: 374px; }
+}
+
+.ring {
+  position: relative;
+  width: 100%;
+  max-width: min(var(--ring-max), var(--ring-cap, 100%));
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 107, 29, 0.3), rgba(242, 107, 29, 0.07) 42%, rgba(242, 107, 29, 0) 68%);
+}
+
+.circle { position: absolute; border-radius: 50%; box-sizing: border-box; }
+.c1 { inset: 12%; border: 1px solid #3a2414; }          /* radius 38% */
+.c2 { inset: 20.36%; border: 1px dashed #5a341a; }      /* radius 29.6% */
+.c3 { inset: 29.1%; border: 1px solid #3a2414; }        /* radius 20.9% */
+
+.spoke {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  width: 2px;
+  height: 18%;
+  margin-left: -1px;
+  transform-origin: 1px 200%;
+  background: linear-gradient(rgba(242, 107, 29, 0), rgba(242, 107, 29, 0.35));
+}
+
+.spin {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: cobba-spin 80s linear infinite, cobba-fade 0.45s ease-out;
+}
+
+.slot {
+  position: absolute;
+  width: max-content;
+  transform: translate(-50%, -50%);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: var(--chip-max);
+  padding: 0.5em 0.9em 0.5em 0.75em;
+  border-radius: 999px;
+  background: #0b0b0b;
+  border: 1px solid color-mix(in srgb, var(--pillar) 60%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--pillar) 15%, transparent);
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-weight: 500;
+  font-size: var(--chip-font);
+  line-height: 1.2;
+  color: #f2f2f2;
+  animation: cobba-unspin 80s linear infinite;
+}
+
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pillar); flex: none; }
+
+.core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 19%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 30%;
+  background: #050505;
+  border: 1px solid #3a2414;
+  box-shadow: 0 0 46px rgba(242, 107, 29, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.core svg { width: 72%; height: 72%; }
+
+.caption {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  font-size: calc(var(--tab-font) - 1px);
+  letter-spacing: 0.14em;
+  color: var(--pillar);
+}
+
+.tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 0 4px; }
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px; /* touch target */
+  padding: 7px 14px 7px 8px;
+  border-radius: 999px;
+  border: 1px solid #2e2e2e;
+  background: rgba(10, 10, 10, 0.6);
+  cursor: pointer;
+  font-family: var(--font-space), "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: var(--tab-font);
+  letter-spacing: 0.06em;
+  color: #f5f5f5;
+}
+.tab[data-selected='true'] {
+  border-color: var(--tab);
+  background: color-mix(in srgb, var(--tab) 13%, transparent);
+}
+.tab:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
+.tabLogo { width: calc(var(--tab-font) + 11px); height: calc(var(--tab-font) + 11px); }
+.tabName { color: var(--tab); }
+
+@keyframes cobba-spin { to { transform: rotate(360deg); } }
+@keyframes cobba-unspin { to { transform: rotate(-360deg); } }
+@keyframes cobba-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin, .chip { animation: none; }
+}

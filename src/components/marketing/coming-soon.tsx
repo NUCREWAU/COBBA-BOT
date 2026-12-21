@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { LogoLockup } from "@/components/brand/logo";
-import { ComingSoonOrbit } from "@/components/marketing/coming-soon-orbit";
+import CobbaRing from "@/components/cobba-ring/CobbaRing";
 import { ComingSoonStage } from "@/components/marketing/coming-soon-stage";
+import { MarketingLockup } from "@/components/marketing/marketing-lockup";
 import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { WaitlistForm } from "@/components/marketing/waitlist-form";
 import { copyrightYear, site } from "@/lib/site";
@@ -12,7 +12,7 @@ export function ComingSoonPage() {
     <div className="coming-soon coming-soon-home">
       <ComingSoonStage />
       <header className="coming-soon-top">
-        <LogoLockup size={40} />
+        <MarketingLockup size={36} />
         <div className="coming-soon-actions">
           <p className="coming-soon-status">
             <span className="coming-soon-beacon" />
@@ -29,21 +29,26 @@ export function ComingSoonPage() {
             <em>On autopilot.</em>
           </h1>
           <p className="coming-soon-copy">
-            Cobba Bot runs every check, chases every document and gets your people site-ready, from offer to day one. 24/7. It never sleeps.
+            Cobba Bot finds your people, chases, checks and files every onboarding document, books medicals, sends the Mobe Pack and gets them on payroll. 24/7, 365 days of the year. It never sleeps.
           </p>
           <Suspense fallback={<div className="m-email coming-soon-fallback" />}>
             <WaitlistForm compact hideStorage />
           </Suspense>
-          <p className="coming-soon-fine">
-            Founding customers get first access and launch pricing.
-            {" · "}
-            <span className="coming-soon-legal-label cursor-default select-none">Privacy</span>
-          </p>
+          <p className="coming-soon-fine">Founding customers get first access and launch pricing.</p>
         </div>
-        <ComingSoonOrbit />
+        <section className="coming-soon-ring" aria-label="Meet Cobba Bot">
+          <CobbaRing size="lg" />
+          <h2>
+            Meet <em>Cobba Bot.</em>
+          </h2>
+          <p>Hire, onboard and pay. One bot, start to finish.</p>
+        </section>
       </main>
       <footer className="coming-soon-foot">
-        <p>© {copyrightYear} Cobba Bot · ABN {site.abn}</p>
+        <p>
+          © {copyrightYear} Cobba Bot · ABN {site.abn}
+          <span className="coming-soon-stored"> · Data stored in Australia</span>
+        </p>
         <NucrewSignature />
         <nav aria-label="Coming soon links">
           <span className="coming-soon-legal-label cursor-default select-none">Privacy</span>
