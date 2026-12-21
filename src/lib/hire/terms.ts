@@ -9,7 +9,7 @@ export const TERMS_OF_BUSINESS = [
   },
   {
     title: '3. Plan limits',
-    body: 'Bronze covers 1–5 vacancies and 1–10 mobilisations a month, with 500 SMS/month included. Silver covers 6–15 vacancies and 11–30 mobilisations a month, with 1,500 SMS/month included. Gold covers unlimited vacancies and mobilisations, with unlimited SMS included. Each plan includes a dedicated branded mobile number provided, a dedicated AI agent for the business, and full access to the Powered by NUCREW team to support workforce management across your business.',
+    body: 'Bronze covers 1–5 vacancies and 1–10 mobilisations a month, with 500 SMS/month included. Silver covers 6–15 vacancies and 11–30 mobilisations a month, with 1,500 SMS/month included. Gold covers unlimited vacancies and mobilisations, with unlimited SMS included. Each plan includes portal access, a dedicated branded mobile number provided, a dedicated AI agent for the business, and full access to the Powered by NUCREW team to support workforce management across your business. Bronze includes standard support. Silver includes standard support with faster response times. Gold includes multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support.',
   },
   {
     title: '4. Pass-through costs',

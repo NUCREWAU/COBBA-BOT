@@ -22,7 +22,7 @@ export default function PricingPage() {
   redirectMarketingWhenComingSoon();
   return (
     <LegalPage kicker="Pricing" title="About a sixth of one employee.">
-      <p>Bronze AUD $1,500, Silver AUD $3,000, Gold AUD $5,500 a month, plus GST. Bronze includes 500 SMS/month, Silver includes 1,500 SMS/month, and Gold includes unlimited SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
+      <p>Bronze AUD $1,500, Silver AUD $3,000, Gold AUD $5,500 a month, plus GST. Every plan includes portal access, a dedicated AI agent for your business, native e-signing and full forms access, a dedicated branded mobile number, full access to the Powered by NUCREW workforce management support team, zero markup on labour hire and payroll-managed services, and no sign-over period. Bronze includes 500 SMS/month and standard support. Silver includes 1,500 SMS/month and standard support with faster response times. Gold includes unlimited SMS, multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support. <Link href="/waitlist">Join the waitlist</Link>.</p>
       <Calculator />
       <h2>What it replaces</h2>
       <table className="stack">
