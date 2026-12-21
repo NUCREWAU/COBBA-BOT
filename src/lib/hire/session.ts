@@ -17,21 +17,19 @@ export type Member = {
   role: "admin" | "manager" | "viewer";
 };
 
-/** The signed-in user and their customer. Preview uses the Client A demo. */
-export async function requireMember(): Promise<Member> {
+async function loadMember(): Promise<Member | null> {
   if (hireDemoEnabled()) return DEMO_MEMBER;
-  if (!isSupabaseConfigured()) redirect("/sign-in");
+  if (!isSupabaseConfigured()) return null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const path = (await headers()).get("x-request-path") || "/portal/hire";
-  if (!user) redirect(`/sign-in?next=${encodeURIComponent(path)}`);
+  if (!user) return null;
   const { data } = await supabase
     .from("customer_members")
     .select("customer_id, full_name, email, mobile, role, customers(name, timezone)")
     .eq("user_id", user.id)
     .limit(1)
     .single();
-  if (!data) redirect("/sign-in?error=no-customer");
+  if (!data) return null;
   const customer = (Array.isArray(data.customers) ? data.customers[0] : data.customers) as { name: string; timezone: string } | null;
   return {
     userId: user.id,
@@ -43,4 +41,24 @@ export async function requireMember(): Promise<Member> {
     mobile: data.mobile,
     role: data.role,
   };
+}
+
+/** The signed-in portal member, or null when the API should answer instead of redirecting. */
+export async function getMemberOrNull(): Promise<Member | null> {
+  return loadMember();
+}
+
+/** The signed-in user and their customer. Preview uses the Client A demo. */
+export async function requireMember(): Promise<Member> {
+  if (hireDemoEnabled()) return DEMO_MEMBER;
+  if (!isSupabaseConfigured()) redirect("/sign-in");
+  const member = await loadMember();
+  const path = (await headers()).get("x-request-path") || "/portal/hire";
+  if (!member) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) redirect(`/sign-in?next=${encodeURIComponent(path)}`);
+    redirect("/sign-in?error=no-customer");
+  }
+  return member;
 }

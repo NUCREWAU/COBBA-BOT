@@ -796,6 +796,73 @@ textarea.portal-field { height: 110px; padding: 12px 14px; }
   .tpl-save { width: 100%; }
 }
 
+/* Compact floating assistant. It stays in the corner and does not take a page column. */
+.portal:has(.assist),
+.portal.assist-docked,
+.portal.assist-full { grid-template-columns: 248px minmax(0, 1fr); }
+.assist,
+.assist.phone-open,
+.assist.is-full {
+  display: flex;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 41;
+  width: 372px;
+  max-width: calc(100vw - 24px);
+  height: min(500px, calc(100dvh - 40px));
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+.assist-fab,
+.assist-fab.is-collapsed {
+  display: inline-flex;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 48px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f26b1d;
+  color: #050505;
+  font-weight: 700;
+}
+.assist-actions { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+.assist-actions a,
+.assist-actions button {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  padding: 6px 10px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+@media (max-width: 1023px) {
+  .portal:has(.assist),
+  .portal.assist-docked { grid-template-columns: minmax(0, 1fr); }
+  .assist,
+  .assist.phone-open {
+    inset: auto;
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+    height: min(500px, calc(100dvh - 24px));
+  }
+  .assist-fab,
+  .assist-fab.is-collapsed { right: 12px; bottom: 84px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .beam::after, .live-bar, .pulse { animation: none; }
 }

@@ -7,7 +7,6 @@ export function hireDemoEnabled() {
 }
 
 export function safePortalNext(value: string | null | undefined) {
-  if (!value) return "/app";
-  if (value === "/portal" || value.startsWith("/portal/")) return value;
-  return "/app";
+  if (value === "/portal" || value?.startsWith("/portal/")) return value;
+  return "/portal/setup";
 }

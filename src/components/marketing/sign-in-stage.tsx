@@ -21,7 +21,7 @@ export function SignInStage({ notice = "", start = "login", next = "" }: { notic
             {notice ? <p>{notice}</p> : null}
             {mode === "login" ? <Password email={email} setEmail={setEmail} forgot={() => setMode("inbox")} next={next} /> : null}
             {mode === "magic" ? <Magic email={email} setEmail={setEmail} /> : null}
-            {mode === "sms" ? <Sms /> : null}
+            {mode === "sms" ? <Sms next={next} /> : null}
             {mode === "login" ? (
               <>
                 <div className="signin-or"><span /><em>or</em><span /></div>
@@ -86,7 +86,7 @@ function Magic({ email, setEmail }: { email: string; setEmail: (value: string) =
   );
 }
 
-function Sms() {
+function Sms({ next = "" }: { next?: string }) {
   const [phone, setPhone] = useState("");
   const [asked, ask, asking] = useActionState(requestSmsCode, null);
   const [checked, check, checking] = useActionState(verifySmsCode, null);
@@ -99,6 +99,7 @@ function Sms() {
         <button className="btn" type="submit" disabled={asking}>{asking ? "Please wait" : "Text me a code"}</button>
       </form>
       <form action={check}>
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <label htmlFor="code">6 digit code</label>
         <input id="code" name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} />
         <input name="phone" type="hidden" value={phone} />

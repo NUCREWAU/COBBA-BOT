@@ -8,6 +8,7 @@ import { isAccountApproved, isPortalUnlocked, isSetupFilled, portalPathIsGated, 
 import { Sidebar } from '@/components/hire/Sidebar';
 import { Main } from '@/components/hire/Main';
 import { Footer } from '@/components/hire/Footer';
+import { SectionAssistant } from '@/components/hire/SectionAssistant';
 import './hire-portal.css';
 
 export const instant = false;
@@ -53,6 +54,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <Footer />
         </Main>
       </div>
+      <SectionAssistant />
     </div>
   );
 }

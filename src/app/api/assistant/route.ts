@@ -1,6 +1,9 @@
 import { requireApiUser } from "@/lib/auth/guard";
+import { resolveAssistantActor, readChatTurns } from "@/lib/assistant/actor";
+import { escalateToCobbaBot } from "@/lib/assistant/escalate";
 import { loadAssistantHistory, saveAssistantTurn } from "@/lib/assistant/history";
 import { phraseAssistantReply } from "@/lib/assistant/model";
+import { wantsEscalation } from "@/lib/assistant/sections";
 import { answerAssistant, confirmDraft, factsForModel } from "@/lib/assistant/tools";
 
 export async function GET() {
@@ -22,9 +25,9 @@ export async function POST(request: Request) {
   if (session.profile.role === "candidate") {
     return Response.json({ ok: false, message: "This page is for the team." }, { status: 403 });
   }
-  let payload: { text?: string; draftId?: string; action?: string; body?: string };
+  let payload: { text?: string; draftId?: string; action?: string; body?: string; pathname?: string; messages?: unknown };
   try {
-    payload = (await request.json()) as { text?: string; draftId?: string; action?: string; body?: string };
+    payload = (await request.json()) as { text?: string; draftId?: string; action?: string; body?: string; pathname?: string; messages?: unknown };
   } catch {
     return Response.json({ ok: false, message: "Ask Cobba Bot a question." }, { status: 400 });
   }
@@ -33,6 +36,24 @@ export async function POST(request: Request) {
     const reply = await confirmDraft(session, payload.draftId, payload.action === "edit" ? String(payload.body ?? "") : undefined);
     await saveAssistantTurn(session.supabase, session.profile, { role: "assistant", body: reply.body, cards: reply.cards });
     return Response.json({ ok: true, reply });
+  }
+
+  const pathname = String(payload.pathname ?? "/app").trim() || "/app";
+  if (payload.action === "escalate") {
+    const resolved = await resolveAssistantActor(pathname.startsWith("/app") ? pathname : "/app");
+    if (resolved.response) return resolved.response;
+    const history = readChatTurns(payload.messages);
+    const question = String(payload.text ?? "").trim().slice(0, 1000) || history.filter((turn) => turn.role === "user").at(-1)?.body || "Please contact me about this Onboard question.";
+    const routed = await escalateToCobbaBot({
+      section: "onboard",
+      pathname,
+      actor: resolved.actor,
+      question,
+      messages: history,
+    });
+    const reply = { body: routed.message, cards: [] };
+    await saveAssistantTurn(session.supabase, session.profile, { role: "assistant", body: reply.body, cards: reply.cards });
+    return Response.json({ ok: true, routed: true, reply });
   }
 
   const text = String(payload.text ?? "").trim().slice(0, 1000);
@@ -47,7 +68,21 @@ export async function POST(request: Request) {
         fallback: structured.body,
       })
     : structured.body;
-  const reply = { body, cards: structured.cards };
+  let replyBody = body;
+  if (wantsEscalation(text)) {
+    const resolved = await resolveAssistantActor(pathname.startsWith("/app") ? pathname : "/app");
+    if (!resolved.response) {
+      const routed = await escalateToCobbaBot({
+        section: "onboard",
+        pathname,
+        actor: resolved.actor,
+        question: text,
+        messages: [...readChatTurns(payload.messages), { role: "user", body: text }, { role: "assistant", body }],
+      });
+      replyBody = `${body} ${routed.message}`.trim();
+    }
+  }
+  const reply = { body: replyBody, cards: structured.cards };
   await saveAssistantTurn(session.supabase, session.profile, { role: "assistant", body: reply.body, cards: reply.cards });
   return Response.json({ ok: true, reply });
 }

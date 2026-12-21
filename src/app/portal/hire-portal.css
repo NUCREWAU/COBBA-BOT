@@ -230,3 +230,126 @@
   .hire-app .days, .hire-app .times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hire-app .pipe .who { width: 100%; }
 }
+
+/* Compact floating assistant. The page stays usable while the card is open. */
+.hire-app .section-assist-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f26b1d;
+  color: #050505;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.hire-app .section-assist {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: 372px;
+  max-width: calc(100vw - 24px);
+  height: min(500px, calc(100dvh - 40px));
+  overflow: hidden;
+  border: 1px solid #2a2a2a;
+  border-radius: 18px;
+  background: #0b0b0c;
+  color: #fff;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+.hire-app .section-assist-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid #1f1f1f;
+}
+.hire-app .section-assist-head strong { display: block; font-size: 14px; }
+.hire-app .section-assist-head span { display: flex; align-items: center; gap: 6px; color: #a3a3a3; font-size: 12px; }
+.hire-app .section-assist-head button {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.hire-app .section-assist-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f26b1d;
+}
+.hire-app .section-assist-thread {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hire-app .section-assist-empty { margin: 0; color: #a3a3a3; font-size: 13px; line-height: 1.45; }
+.hire-app .section-assist-msg { display: flex; max-width: 92%; }
+.hire-app .section-assist-msg p { margin: 0; padding: 8px 10px; border-radius: 14px; line-height: 1.4; font-size: 13px; }
+.hire-app .section-assist-msg.user { align-self: flex-end; }
+.hire-app .section-assist-msg.user p { background: #f26b1d; color: #050505; }
+.hire-app .section-assist-msg.assistant { align-self: flex-start; }
+.hire-app .section-assist-msg.assistant p { background: rgba(255, 255, 255, 0.06); }
+.hire-app .section-assist-compose { padding: 10px 12px 12px; border-top: 1px solid #1f1f1f; }
+.hire-app .section-assist-actions,
+.hire-app .section-assist-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+.hire-app .section-assist-actions a,
+.hire-app .section-assist-actions button,
+.hire-app .section-assist-chips button {
+  flex: 0 0 auto;
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  background: transparent;
+  color: #d4d4d4;
+  padding: 6px 10px;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hire-app .section-assist-compose form { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 6px; }
+.hire-app .section-assist-compose input {
+  min-width: 0;
+  height: 40px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background: #111;
+  color: #fff;
+  padding: 0 10px;
+}
+.hire-app .section-assist-compose form button {
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: #f26b1d;
+  color: #050505;
+  cursor: pointer;
+}
+.hire-app .section-assist-foot { margin: 8px 0 0; color: #8f8f8f; font-size: 10px; letter-spacing: 0.04em; }
+
+@media (max-width: 640px) {
+  .hire-app .section-assist-fab { right: 12px; bottom: 16px; }
+  .hire-app .section-assist {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+    height: min(500px, calc(100dvh - 24px));
+  }
+}

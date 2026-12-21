@@ -9,7 +9,7 @@ import { sendSms, smsConfigured } from "@/lib/integrations/sms";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { safePortalNext } from "@/lib/hire/demo-flag";
+import { landingAfterSignIn, portalConfirmUrl } from "./landing";
 import { requireUser } from "./guard";
 
 export type FormState = { message: string } | null;
@@ -59,7 +59,7 @@ export async function signInStaff(_prev: FormState, form: FormData): Promise<For
   const supabase = await createClient();
   const signed = await supabase.auth.signInWithPassword(parsed.data);
   if (signed.error) return { message: "Those details were not accepted." };
-  redirect(safePortalNext(String(form.get("next") ?? "")));
+  redirect(await landingAfterSignIn(String(form.get("next") ?? "")));
 }
 
 export async function signUpOwner(_prev: FormState, form: FormData): Promise<FormState> {
@@ -86,7 +86,7 @@ export async function signUpOwner(_prev: FormState, form: FormData): Promise<For
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${origin}/app`,
+      emailRedirectTo: portalConfirmUrl(origin),
       data: { full_name: parsed.data.fullName, company: parsed.data.company },
     },
   });
@@ -97,7 +97,7 @@ export async function signUpOwner(_prev: FormState, form: FormData): Promise<For
   if (!created.data.session) {
     return { message: "Check your email to confirm the account, then log in. The company is stored in Sydney." };
   }
-  redirect("/app");
+  redirect(await landingAfterSignIn());
 }
 
 export async function acceptInvite(_prev: FormState, form: FormData): Promise<FormState> {
@@ -122,7 +122,7 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${origin}/app`,
+      emailRedirectTo: portalConfirmUrl(origin),
       data: { full_name: parsed.data.fullName, invite: parsed.data.token },
     },
   });
@@ -135,7 +135,7 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
   if (!created.data.session) {
     return { message: "Check your email to confirm, then log in." };
   }
-  redirect("/app");
+  redirect(await landingAfterSignIn());
 }
 
 export async function sendMagicLink(_prev: FormState, form: FormData): Promise<FormState> {
@@ -147,7 +147,7 @@ export async function sendMagicLink(_prev: FormState, form: FormData): Promise<F
   const origin = await safeOrigin();
   await supabase.auth.signInWithOtp({
     email: parsed.data,
-    options: { emailRedirectTo: `${origin}/app` },
+    options: { emailRedirectTo: portalConfirmUrl(origin) },
   });
   return { message: "If an account matches, a sign-in link is on the way." };
 }
@@ -200,7 +200,7 @@ export async function verifySmsCode(_prev: FormState, form: FormData): Promise<F
   if (!tokenHash) return { message: "That code was not accepted." };
   const verified = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
   if (verified.error) return { message: "That code was not accepted." };
-  redirect("/app");
+  redirect(await landingAfterSignIn(String(form.get("next") ?? "")));
 }
 
 export async function requestPasswordReset(_prev: FormState, form: FormData): Promise<FormState> {
@@ -221,7 +221,7 @@ export async function updatePassword(_prev: FormState, form: FormData): Promise<
   const supabase = await createClient();
   const updated = await supabase.auth.updateUser({ password: parsed.data });
   if (updated.error) return { message: "That reset link has expired. Ask for a new one from the log-in page." };
-  redirect("/app");
+  redirect(await landingAfterSignIn());
 }
 
 export async function signOut() {
@@ -255,5 +255,5 @@ export async function verifyMfa(_prev: MfaState, form: FormData): Promise<MfaSta
   if (challenge.error || !challenge.data) return { message: "That code was not accepted." };
   const verified = await session.supabase.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code });
   if (verified.error) return { message: "That code was not accepted." };
-  redirect("/app");
+  redirect(await landingAfterSignIn());
 }

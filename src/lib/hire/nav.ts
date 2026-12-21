@@ -27,6 +27,7 @@ export const PRODUCTS: Product[] = [
     key: 'onboard', name: 'Onboard', colour: BRAND.onboard, logo: '/brand/cobba-onboard.png',
     items: [
       { href: '/portal/onboard', label: 'Overview' },
+      { href: '/app', label: 'Onboard desk' },
       { href: '/portal/onboard/mobilising', label: 'Mobilising' },
       { href: '/portal/onboard/documents', label: 'Documents and checks' },
       { href: '/portal/onboard/medicals', label: 'Medicals' },

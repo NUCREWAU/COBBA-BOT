@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AssistantDock } from "@/components/portal/assistant";
 import { LiveDesk } from "@/components/portal/live";
 import { PortalShell } from "@/components/portal/shell";
 import { requireUser } from "@/lib/auth/guard";
@@ -33,7 +34,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const profile = staff ? await loadBusinessProfile(session.supabase, session.profile.tenant_id) : null;
   const gated = Boolean(profile?.ready && !profile.complete);
   if (gated && path && path !== "/app/setup/business") redirect("/app/setup/business");
-  if (path.startsWith("/app/setup/business")) return children;
+  if (path.startsWith("/app/setup/business")) {
+    return (
+      <div className="portal">
+        {children}
+        {staff ? <AssistantDock staff /> : null}
+      </div>
+    );
+  }
   const brand = await loadPortalBrand(session.supabase, session.profile.tenant_id);
   const desk = staff ? await loadDesk(session.supabase) : { needs: 0, inMobe: 0, running: 0, updatedAt: null as string | null, cards: [] };
   const at = desk.updatedAt ? formatAuTime(desk.updatedAt) : "—";
