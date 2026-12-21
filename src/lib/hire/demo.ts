@@ -222,6 +222,17 @@ export const DEMO_HIRED = [
     source: "hire" as const,
   },
   {
+    id: "00000000-0000-0000-0000-0000000000ec",
+    hired_at: "2026-12-21T03:10:00+08:00",
+    start_date: "2027-01-18",
+    items_done: 6,
+    items_total: 27,
+    candidate: { first_name: "Priya", last_initial: "S", mobile: "0400 555 101", email: "priya.s@example.com" },
+    role: "Electrician",
+    site: "Site B",
+    source: "standalone" as const,
+  },
+  {
     id: "00000000-0000-0000-0000-0000000000eb",
     hired_at: "2026-12-20T02:00:00+08:00",
     start_date: "2027-01-05",
@@ -232,6 +243,33 @@ export const DEMO_HIRED = [
     site: "Site A",
     source: "hire" as const,
   },
+  {
+    id: "00000000-0000-0000-0000-0000000000ed",
+    hired_at: "2026-12-18T02:00:00+08:00",
+    start_date: "2027-01-12",
+    items_done: 27,
+    items_total: 27,
+    candidate: { first_name: "Nathan", last_initial: "B", mobile: "0400 777 888", email: "nathan.b@example.com" },
+    role: "Boilermaker",
+    site: "Site A",
+    source: "standalone" as const,
+  },
+];
+
+export const DEMO_ONBOARD_TODAY = {
+  reminders: 8,
+  medicals: 2,
+  signatures: 5,
+  packs: 1,
+};
+
+export const DEMO_ONBOARD_FEED = [
+  { id: "f6", at: "2026-12-21T15:12:00+08:00", person: "00000000-0000-0000-0000-0000000000ea", text: "Sent Riley B. a reminder for the police check by SMS and email" },
+  { id: "f5", at: "2026-12-21T14:48:00+08:00", person: "00000000-0000-0000-0000-0000000000eb", text: "Booked Taylor R. for a pre-employment medical in Perth" },
+  { id: "f4", at: "2026-12-21T14:21:00+08:00", person: "00000000-0000-0000-0000-0000000000ec", text: "Priya S. uploaded a white card. Cobba is checking it" },
+  { id: "f3", at: "2026-12-21T13:55:00+08:00", person: "00000000-0000-0000-0000-0000000000ed", text: "Sent Nathan B. the Mobe Pack by SMS and email" },
+  { id: "f2", at: "2026-12-21T11:06:00+08:00", person: "00000000-0000-0000-0000-0000000000ea", text: "Riley B. arrived from Cobba Hire with 10 of 27 done" },
+  { id: "f1", at: "2026-12-21T09:14:00+08:00", person: "00000000-0000-0000-0000-0000000000eb", text: "Filed Taylor R. drug and alcohol results" },
 ];
 
 export const DEMO_ACTIVITY = [

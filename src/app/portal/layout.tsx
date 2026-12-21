@@ -36,7 +36,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const approved = customer ? isAccountApproved(customer) : false;
   const badge = pendingPreview || (filled && !approved) ? 'pending' : approved && filled ? 'approved' : 'progress';
   return (
-    <div className="hire-app">
+    <div className={path.startsWith('/portal/onboard') ? 'hire-app onboard-surface' : 'hire-app'}>
       <div className="shell">
         <Sidebar
           customerName={me.customerName}

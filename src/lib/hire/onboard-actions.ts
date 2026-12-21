@@ -10,14 +10,16 @@ import { hireDemoEnabled } from './demo-flag';
 import type { OnboardPerson } from './data';
 import { requireMember } from './session';
 
-export type OnboardState = { ok?: boolean; error?: string };
+export type OnboardState = { ok?: boolean; name?: string; error?: string };
 
 const NewHireSchema = z.object({
   firstName: z.string().trim().min(1, 'Add a first name').max(80),
   surname: z.string().trim().min(1, 'Add a surname').max(80),
   mobile: z.string().trim().min(8, 'Add a mobile for SMS').max(40),
   email: z.string().trim().email('Use an email address').max(200),
-  role: z.string().trim().min(2, 'Add the role').max(100),
+  role: z.string().trim().min(2, 'Add the position').max(100),
+  workType: z.enum(['permanent', 'contract', 'temp', 'casual']),
+  roster: z.string().trim().max(80).optional(),
   siteId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Pick a workplace'),
   startDate: z.string().trim().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use DD/MM/YYYY for the start date'),
 });
@@ -42,7 +44,7 @@ function refreshOnboard() {
 export async function addToOnboard(vacancyCandidateId: string) {
   const me = await requireMember();
   if (me.role === 'viewer') throw new Error('Not allowed');
-  if (hireDemoEnabled()) redirect('/portal/onboard/mobilising?carried=hire');
+  if (hireDemoEnabled()) redirect(`/portal/onboard/mobilising?c=${vacancyCandidateId}&carried=hire`);
   const db = createAdmin();
   const { data: vc } = await db.from('vacancy_candidates')
     .select('id, stage, vacancies!inner(id, customer_id, start_date, title)')
@@ -69,7 +71,7 @@ export async function addToOnboard(vacancyCandidateId: string) {
     });
   }
   refreshOnboard();
-  redirect('/portal/onboard/mobilising?carried=hire');
+  redirect(`/portal/onboard/mobilising?c=${vc.id}&carried=hire`);
 }
 
 export async function addNewHire(_prev: OnboardState, form: FormData): Promise<OnboardState> {
@@ -100,10 +102,12 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
       role: hire.role,
       site: site.name,
       source: 'standalone',
+      work_type: hire.workType,
+      roster: hire.roster || null,
     };
     jar.set('cobba_onboard_demo', JSON.stringify([person, ...extra].slice(0, 12)), { path: '/', sameSite: 'lax', httpOnly: true });
     refreshOnboard();
-    redirect('/portal/onboard/mobilising?carried=new');
+    return { ok: true, name: `${hire.firstName} ${hire.surname.slice(0, 1).toUpperCase()}.` };
   }
 
   const db = createAdmin();
@@ -115,7 +119,8 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
     site_id: site.id,
     title: hire.role,
     positions: 1,
-    work_type: 'permanent',
+    work_type: hire.workType,
+    roster: hire.roster || null,
     industry: 'Onboarding',
     specialty: 'standalone-onboard',
     pay_text: 'As agreed',
@@ -157,5 +162,5 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
     text: `${hire.firstName} ${hire.surname.slice(0, 1).toUpperCase()}. added to Cobba Onboard as ${hire.role} at ${site.name}. Cobba will chase by SMS and email.`,
   });
   refreshOnboard();
-  redirect('/portal/onboard/mobilising?carried=new');
+  return { ok: true, name: `${hire.firstName} ${hire.surname.slice(0, 1).toUpperCase()}.` };
 }

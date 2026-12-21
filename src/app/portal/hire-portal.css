@@ -210,6 +210,32 @@
 
 .hire-app .progress { height: 8px; background: #161616; border-radius: 99px; overflow: hidden; margin-top: 6px; }
 .hire-app .progress div { height: 100%; background: var(--orange); }
+.hire-app .progress.done div { background: var(--green); }
+
+/* Cobba Onboard surfaces */
+.hire-app.onboard-surface { background: #0B0B0C; --bg: #0B0B0C; --panel: #111113; --card: #111113; --field: #0B0B0C; }
+.hire-app.onboard-surface .side { background: #111113; }
+.hire-app.onboard-surface .card { background: #111113; }
+.hire-app .source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.hire-app .source-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; text-decoration: none; color: inherit; }
+.hire-app .source-card b.count { font-family: var(--font-sg); font-size: 32px; font-weight: 700; }
+.hire-app .starter-row { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--line-soft); text-decoration: none; color: inherit; }
+.hire-app .starter-row:last-child { border-bottom: 0; }
+.hire-app .starter-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.hire-app .starter-meta .progress { min-width: 120px; flex: 1 1 120px; }
+.hire-app .master { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.hire-app .sel.onboard[aria-current='true'] { border-left-color: var(--orange); background: #1a1613; }
+.hire-app .group-row { display: grid; grid-template-columns: 28px minmax(0, 1.4fr) minmax(80px, 1fr) 52px auto; gap: 12px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line-soft); }
+.hire-app .group-row:last-child { border-bottom: 0; }
+.hire-app .mobe-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hire-app .mobe-tile { background: #0B0B0C; border: 1px solid #1f1f1f; border-radius: 12px; padding: 14px; }
+.hire-app .mobe-tile b { display: block; color: var(--orange); font-size: 13px; margin-bottom: 6px; }
+.hire-app .mobe-tile span { display: block; font-size: 13.5px; color: var(--soft); line-height: 1.45; }
+.hire-app .btn.mint { background: var(--green); color: #050505; }
+.hire-app .collect { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.hire-app .collect div { display: flex; gap: 8px; font-size: 13.5px; color: var(--soft); }
+.hire-app .collect div::before { content: '✓'; color: var(--orange); }
+.hire-app .added-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
 /* Footer */
 .hire-app .foot { margin-top: auto; border-top: 1px solid #1c1c1c; padding-top: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; color: var(--dim); }
@@ -229,6 +255,9 @@
   .hire-app .g2, .hire-app .g3, .hire-app .g4, .hire-app .g3e, .hire-app .kv { grid-template-columns: 1fr; }
   .hire-app .days, .hire-app .times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hire-app .pipe .who { width: 100%; }
+  .hire-app .source-grid, .hire-app .master, .hire-app .mobe-grid, .hire-app .collect { grid-template-columns: 1fr; }
+  .hire-app .group-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .hire-app .group-row .progress, .hire-app .group-row .group-count { grid-column: 2 / -1; }
 }
 
 /* Compact floating assistant. The page stays usable while the card is open. */

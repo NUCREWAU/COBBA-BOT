@@ -75,9 +75,9 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
       "When is a Mobe Pack sent?",
     ],
     actions: [
-      { label: "Add a new hire", href: "/portal/onboard/new", kind: "link" },
+      { label: "Add a new hire", href: "/portal/onboard/add", kind: "link" },
       { label: "Mobilising", href: "/portal/onboard/mobilising", kind: "link" },
-      { label: "Templates", href: "/portal/onboard/templates", kind: "link" },
+      { label: "Mobe packs", href: "/portal/onboard/mobe-packs", kind: "link" },
     ],
     subjectTag: "[Cobba Onboard]",
   },

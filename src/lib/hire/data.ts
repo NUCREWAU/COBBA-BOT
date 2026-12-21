@@ -1,7 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { hireDemoEnabled } from './demo-flag';
-import { DEMO_ACTIVITY, DEMO_CUSTOMER, DEMO_FUNNELS, DEMO_HIRED, DEMO_INTERVIEWS, DEMO_OVERVIEW_ACTIVITY, DEMO_RECEIPTS, DEMO_SHORTLIST, DEMO_SITES, DEMO_VACANCIES } from './demo';
+import { DEMO_ACTIVITY, DEMO_CUSTOMER, DEMO_FUNNELS, DEMO_HIRED, DEMO_INTERVIEWS, DEMO_ONBOARD_FEED, DEMO_ONBOARD_TODAY, DEMO_OVERVIEW_ACTIVITY, DEMO_RECEIPTS, DEMO_SHORTLIST, DEMO_SITES, DEMO_VACANCIES } from './demo';
 import type { BillingReceipt, HireCustomer } from './customer';
 
 export const VACANCY_STEPS = ['Lodged', 'Team check', 'Searching', 'Shortlist', 'Interview', 'Hired'] as const;
@@ -114,6 +114,8 @@ export type OnboardPerson = {
   role: string;
   site: string;
   source: 'hire' | 'standalone';
+  work_type?: string | null;
+  roster?: string | null;
 };
 
 export async function getHired(customerId: string) {
@@ -153,6 +155,26 @@ export async function getOnboardPeople(customerId: string): Promise<OnboardPerso
       source: vac.specialty === 'standalone-onboard' ? 'standalone' as const : 'hire' as const,
     };
   });
+}
+
+export async function getOnboardFeed(customerId: string, personId?: string) {
+  if (hireDemoEnabled()) {
+    const rows = personId ? DEMO_ONBOARD_FEED.filter((row) => row.person === personId) : DEMO_ONBOARD_FEED;
+    return rows;
+  }
+  const rows = await getActivity(customerId, undefined, 8);
+  return rows.map((row) => ({ id: String(row.id), at: row.at, person: personId ?? '', text: row.text }));
+}
+
+export async function getOnboardToday(customerId: string) {
+  if (hireDemoEnabled()) return DEMO_ONBOARD_TODAY;
+  const people = await getOnboardPeople(customerId);
+  return {
+    reminders: people.filter((person) => person.items_done < person.items_total).length,
+    medicals: people.filter((person) => person.items_done >= 14 && person.items_done < 27).length,
+    signatures: people.filter((person) => person.items_done >= 10).length,
+    packs: people.filter((person) => person.items_done >= 27).length,
+  };
 }
 
 export async function getSites(customerId: string) {
