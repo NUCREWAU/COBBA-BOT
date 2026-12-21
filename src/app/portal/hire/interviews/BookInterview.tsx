@@ -79,7 +79,7 @@ export function BookInterview(props: {
           <div className="banner ok" style={{ flex: '1 1 260px', color: 'var(--soft)' }}>
             <b style={{ color: 'var(--green)' }}>✓ Sent to {cand.first} by SMS and email</b><br />
             Waiting for the reply.<br />
-            <b style={{ color: 'var(--text)' }}>YES</b>: a Microsoft Teams invite goes from hello@cobbabot.com.au to {cand.first}, with you copied in. It introduces you both and holds the time, link and job details.<br />
+            <b style={{ color: 'var(--text)' }}>YES</b>: a Microsoft Teams invite goes from hello@cobbabot.com.au to {cand.first}, with you copied in. It introduces you both and holds the time, link and job details. The dashboard moves him to interview.<br />
             <b style={{ color: 'var(--text)' }}>NO</b>: {cand.first} gets a link to choose another time, and you get an alert.<br />
             Reminders go to both of you the day before and an hour before.
           </div>

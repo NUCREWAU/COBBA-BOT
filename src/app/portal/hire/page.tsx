@@ -80,7 +80,7 @@ export default async function HireOverview() {
           ))}
         </section>
         <section className="card c1 pad">
-          <div className="lab" style={{ color: 'var(--hire)' }}>What Cobba did lately</div>
+          <div className="lab" style={{ color: 'var(--hire)' }}>What Cobba did overnight</div>
           <div className="ticks">{activity.map((a) => <div key={a.id}>{a.text}</div>)}</div>
         </section>
       </div>

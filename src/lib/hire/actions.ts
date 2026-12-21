@@ -38,6 +38,14 @@ const LodgeSchema = z.object({
 
 export type LodgeState = { ok?: boolean; jobId?: string; error?: string };
 
+/** Accept DD/MM/YYYY from the lodge form and store an ISO date. */
+function isoDate(value?: string) {
+  if (!value) return null;
+  const au = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (au) return `${au[3]}-${au[2]}-${au[1]}`;
+  return value;
+}
+
 export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<LodgeState> {
   const me = await requireMember();
   if (me.role === 'viewer') return { error: 'You need manager access to lodge a vacancy.' };
@@ -63,7 +71,7 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
 
   const { data: vac, error } = await db.from('vacancies').insert({
     customer_id: me.customerId, site_id: site.id, title: f.title, positions: f.positions, work_type: f.workType,
-    industry: f.industry, specialty: f.specialty || null, start_date: f.startDate || null, duration: f.duration || null,
+    industry: f.industry, specialty: f.specialty || null, start_date: isoDate(f.startDate), duration: f.duration || null,
     pay_text: f.payText, hours_text: f.hoursText || null, roster: f.roster || null, remote_details: remote,
     duties: f.duties || null, must_haves: mustHaves, ad_option: f.adOption, status: 'team_check', lodged_by: me.userId,
   }).select('id').single();
@@ -74,7 +82,7 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
   try {
     jobId = await createJob({
       title: f.title, positions: f.positions, workType: f.workType, industry: f.industry, specialty: f.specialty,
-      workplace: site.name, startDate: f.startDate, duration: f.duration, payText: f.payText, hoursText: f.hoursText,
+      workplace: site.name, startDate: isoDate(f.startDate) ?? undefined, duration: f.duration, payText: f.payText, hoursText: f.hoursText,
       roster: f.roster, remote, duties: f.duties, mustHaves, adOption: f.adOption,
     });
     await db.from('vacancies').update({ jobadder_job_id: jobId }).eq('id', vac.id);

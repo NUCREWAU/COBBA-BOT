@@ -9,7 +9,8 @@ import { hireSchemaReady } from '@/lib/hire/admin';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 
 /**
- * Runs every 10 minutes (vercel.json).
+ * Called by a scheduler (Supabase pg_cron, or a Vercel cron on a plan that allows it).
+ * Hobby cannot run this more often than once a day, so vercel.json does not schedule it.
  * 1. Reminder the day before and an hour before, to both sides.
  * 2. When an interview ends: "How did it go? Make your decision in the portal." to the client.
  */

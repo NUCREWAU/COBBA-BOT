@@ -20,7 +20,6 @@ export default async function Shortlist({ searchParams }: { searchParams: Promis
   const { c } = await searchParams;
   const list = await getShortlist(me.customerId);
   const cur = list.find((x) => x.id === c) ?? list.find((x) => x.flag) ?? list[0];
-  const refsDone = cur ? cur.refs.filter((r) => r.status === 'done').length : 0;
 
   return (
     <>
@@ -59,7 +58,7 @@ export default async function Shortlist({ searchParams }: { searchParams: Promis
               <div className="kv">{cur.form.map((q) => <div key={q.label}><span>{q.label}</span><span>{q.value}</span></div>)}</div>
               {cur.form.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13.5, marginTop: 8 }}>Form not back yet.</div>}
             </div>
-            <div><div className="lab">References · {refsDone} of {Math.max(cur.refs.length, 2)} done</div>
+            <div><div className="lab">References</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
                 {cur.refs.map((r) => (
                   <div key={r.id} className="ref"><span>{r.referee_label}</span>

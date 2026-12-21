@@ -67,7 +67,7 @@ export function LodgeForm({ sites, billing, demo = false }: { sites: { id: strin
             <select name="siteId" required defaultValue={demo ? (sites.find((s) => s.name.startsWith('Head office'))?.id ?? '') : ''}>
               <option value="" disabled>Choose a saved site</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></label>
-          <label className="fld"><span>Start date</span><input name="startDate" type="date" defaultValue={demo ? '2027-01-11' : undefined} /></label>
+          <label className="fld"><span>Start date</span><input name="startDate" inputMode="numeric" placeholder="DD/MM/YYYY" defaultValue={demo ? '11/01/2027' : undefined} /></label>
         </div>
       </section>
 
@@ -95,6 +95,7 @@ export function LodgeForm({ sites, billing, demo = false }: { sites: { id: strin
         <div className="grid g3e" role="radiogroup" aria-label="Advertising">
           {ADS.map((a) => (
             <button key={a.v} type="button" role="radio" aria-checked={ad === a.v} className="opt" onClick={() => setAd(a.v)}>
+              <span className="radio" aria-hidden="true" />
               <b>{a.t}</b><span>{a.d}</span><em>{a.p}</em>
             </button>
           ))}

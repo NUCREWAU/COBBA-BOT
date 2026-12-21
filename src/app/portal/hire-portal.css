@@ -25,6 +25,9 @@
   --font-mono: var(--font-jetbrains), 'JetBrains Mono', monospace;
 }
 .hire-app, .hire-app * { box-sizing: border-box; }
+.hire-app { line-height: normal; }
+.hire-app button, .hire-app input, .hire-app select, .hire-app textarea { line-height: normal; }
+.hire-app ol, .hire-app ul { list-style: revert; }
 .hire-app a { color: inherit; }
 .hire-app button { font-family: inherit; }
 .hire-app :focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
@@ -63,7 +66,7 @@
 /* ---------- Header + flow ---------- */
 .hire-app .ph { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .hire-app .ph-l { display: flex; gap: 14px; align-items: center; }
-.hire-app .ph .kicker { font-size: 13px; font-weight: 600; color: var(--accent); }
+.hire-app .ph .kicker { font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); }
 .hire-app .ph h1 { margin: 2px 0 0; font-family: var(--font-sg); font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
 .hire-app .ph p { margin: 3px 0 0; font-size: 14.5px; color: var(--muted); }
 .hire-app .flow { display: flex; align-items: center; flex-wrap: wrap; row-gap: 8px; }
@@ -98,7 +101,7 @@
 .hire-app .pill.orange { background: #f26b1d22; color: var(--orange); }
 .hire-app .pill.green { background: #43d9a322; color: var(--green); }
 .hire-app .pill.grey { background: #ffffff10; color: #bdbdbd; }
-.hire-app .btn { border: 0; border-radius: 999px; padding: 11px 18px; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: none; width: auto; margin-top: 0; }
+.hire-app .btn { border: 0; border-radius: 999px; padding: 11px 18px; min-height: 0; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: none; width: auto; margin-top: 0; }
 .hire-app .btn.primary { background: var(--accent); color: #050505; }
 .hire-app .btn.orange { background: var(--orange); color: #050505; }
 .hire-app .btn.ghost { background: transparent; color: #e5e5e5; border: 1px solid #2e2e2e; }
@@ -128,10 +131,13 @@
 .hire-app .g3e { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hire-app .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .hire-app .fld > span { font-size: 12px; color: var(--dim); }
-.hire-app .fld input, .hire-app .fld select, .hire-app .fld textarea { background: var(--field); border: 1px solid #262626; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text); font-family: inherit; width: 100%; }
+.hire-app .fld input, .hire-app .fld select, .hire-app .fld textarea { background: var(--field); border: 1px solid #262626; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text); font-family: inherit; width: 100%; }
+.hire-app .fld select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #8f8f8f 50%), linear-gradient(135deg, #8f8f8f 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
 .hire-app .fld textarea { min-height: 72px; resize: vertical; }
-.hire-app .opt { text-align: left; cursor: pointer; background: #0a0a0a; border: 1.5px solid #262626; border-radius: 12px; padding: 14px; color: var(--text); display: flex; flex-direction: column; gap: 6px; }
+.hire-app .opt { position: relative; text-align: left; cursor: pointer; background: #0a0a0a; border: 1.5px solid #262626; border-radius: 12px; padding: 14px 36px 14px 14px; color: var(--text); display: flex; flex-direction: column; gap: 6px; }
 .hire-app .opt[aria-checked='true'] { border-color: var(--hire); background: #7cc4ff14; }
+.hire-app .opt .radio { position: absolute; top: 14px; right: 14px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #3a3a3a; background: transparent; }
+.hire-app .opt[aria-checked='true'] .radio { border-color: var(--hire); background: radial-gradient(circle, var(--hire) 0 4px, transparent 5px); }
 .hire-app .opt b { font-size: 14px; }
 .hire-app .opt span { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 .hire-app .opt em { font-style: normal; font-size: 12.5px; color: var(--hire); font-weight: 600; }

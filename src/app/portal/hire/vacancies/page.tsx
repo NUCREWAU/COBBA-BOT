@@ -25,7 +25,7 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
       <PageHeader product="hire" title="Live vacancies" sub="Every job Cobba is searching for, right now." action={{ label: '+ Lodge a vacancy', href: '/portal/hire/lodge' }} />
       <div className="cols">
         <section className="card c1" style={{ maxWidth: 330, overflow: 'hidden' }}>
-          <div className="card-h" style={{ fontSize: 14.5 }}>Vacancies</div>
+          <div className="card-h" style={{ fontSize: 14.5 }}>Live vacancies</div>
           {list.map((x) => (
             <Link key={x.id} href={`/portal/hire/vacancies?v=${x.id}`} className="sel" aria-current={x.id === cur?.id}>
               <div className="grow"><b>{x.title} × {x.positions}</b><small>{[x.sites?.name, x.roster, x.pay_text].filter(Boolean).join(' · ')}</small></div>
