@@ -19,7 +19,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader product="pay" title="Pending offers" sub="Step 2. Open a pending candidate, confirm the start date, review the quote, then accept. After approval, the client’s job is done." />
-      {query.approved === '1' && <div className="banner ok" role="status">Quote Approved — Sent to Payroll. Payroll and accounts have been notified.</div>}
+      {query.approved === '1' && <div className="banner ok" role="status">Quote Approved — Sent to Payroll. Payroll has been notified at payroll@nucrew.com.au.</div>}
       <section className="card">
         <div className="card-h">Pending<small>{pending.length}</small></div>
         {pending.length === 0 && <div className="pad" style={{ color: 'var(--muted)' }}>No pending quotes.</div>}

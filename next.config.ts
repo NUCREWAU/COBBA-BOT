@@ -52,8 +52,9 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/((?!api/portal/setup/credit-pdf$).*)", headers: securityHeaders("deny") },
+      { source: "/((?!api/portal/setup/credit-pdf$|api/pay/sign/.+/pdf$).*)", headers: securityHeaders("deny") },
       { source: "/api/portal/setup/credit-pdf", headers: securityHeaders("sameorigin") },
+      { source: "/api/pay/sign/:token/pdf", headers: securityHeaders("sameorigin") },
     ];
   },
   turbopack: {

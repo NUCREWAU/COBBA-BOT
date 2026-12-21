@@ -170,6 +170,13 @@
 .hire-app .tick.on { background: #43d9a322; border-color: var(--green); color: var(--green); }
 .hire-app .leave-reasons { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .hire-app .leave-reasons legend { font-size: 13px; color: var(--soft); margin-bottom: 4px; padding: 0; }
+.hire-app .leave-title { margin: 0; font-family: var(--font-sg); font-size: 28px; letter-spacing: -0.03em; }
+.hire-app .save-offer { display: flex; flex-direction: column; gap: 12px; border: 1px solid #f26b1d66; border-radius: 16px; padding: 18px; background: #16100c; }
+.hire-app .save-figure { margin: 0; font-family: var(--font-sg); font-size: 28px; font-weight: 700; color: var(--orange); }
+.hire-app .notice-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hire-app .notice-dates div { border: 1px solid #2a2a2a; border-radius: 12px; padding: 12px; }
+.hire-app .notice-dates span { display: block; color: var(--dim); font-size: 12px; margin-bottom: 4px; }
+.hire-app .notice-dates b { font-size: 20px; }
 
 /* Selectable list (vacancies, shortlist) */
 .hire-app .sel { display: flex; gap: 12px; width: 100%; border: 0; border-left: 3px solid transparent; text-align: left; color: var(--text); padding: 13px 16px; border-bottom: 1px solid var(--line-soft); text-decoration: none; background: transparent; }
@@ -316,6 +323,14 @@
 .hire-app .provider-links a { color: var(--accent); font-size: 13px; }
 .hire-app .provider-quick p { margin: 0; color: var(--soft); font-size: 14px; }
 .hire-app .booking-confirm { color: var(--green) !important; }
+.hire-app .pay-masters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px 20px; }
+.hire-app .pay-master { display: flex; flex-direction: column; gap: 6px; border: 1px dashed #3a3a3a; border-radius: 12px; padding: 14px; cursor: pointer; }
+.hire-app .pay-master small { color: var(--dim); }
+.hire-app .pay-master input { font-size: 12px; }
+.hire-app .pay-pack { border-top: 1px solid var(--line-soft); }
+.hire-app .pay-sign { color: #f4f4f4; }
+.hire-app .pay-sign-form { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.hire-app .pay-sign-pdf { height: 420px; margin: 16px 0; }
 .hire-app .astute-gate { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line-soft); }
 .hire-app .astute-gate .check-row { padding-left: 0; padding-right: 0; }
 .hire-app .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.62); z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
@@ -355,6 +370,9 @@
   .hire-app .main { padding-bottom: 96px; }
   .hire-app .deploy-row { flex-direction: column; align-items: stretch; }
   .hire-app .deploy-row .grow, .hire-app .deploy-row .fld, .hire-app .deploy-row .btn { width: 100%; flex-basis: auto; }
+  .hire-app .pay-masters { grid-template-columns: 1fr; }
+  .hire-app .notice-dates { grid-template-columns: 1fr; }
+  .hire-app .leave-title, .hire-app .save-figure { font-size: 24px; }
   .hire-app .check-row, .hire-app .provider-row { flex-direction: column; align-items: stretch; }
   .hire-app .check-row .grow, .hire-app .provider-row .grow { flex-basis: auto; width: 100%; }
   .hire-app .check-row > .btn, .hire-app .check-row form, .hire-app .check-row form .btn, .hire-app .provider-row form, .hire-app .provider-row .btn { width: 100%; }

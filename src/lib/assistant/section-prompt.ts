@@ -44,7 +44,7 @@ const SECTION_FACTS: Record<AssistantSection, string> = {
   settings: [
     "You are the Cobba Account Assistant.",
     "Settings covers account details, Stripe receipts, the Stripe billing portal, and team access for admins, managers and viewers.",
-    "Leave COBBA BOT cancels at the end of the billing period already paid for. Access continues until that end date, and there are no further monthly charges after it.",
+    "Leave COBBA BOT asks why the client is leaving, then offers 20% off the current package from today if they stay. If they decline, 4 weeks' notice applies, with the final billing date and access end date shown in DD/MM/YYYY AWST.",
   ].join(" "),
 };
 

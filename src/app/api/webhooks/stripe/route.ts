@@ -9,6 +9,7 @@ import {
   stripeGet,
 } from '@/lib/hire/integrations/stripe';
 import { PLAN_TIERS, type PlanTier } from '@/lib/hire/plans';
+import { sendAccountsRemittance } from '@/lib/hire/pay-mail';
 import { receiptEmailHtml } from '@/lib/hire/receipt-email';
 
 type StripeObject = Record<string, unknown>;
@@ -104,6 +105,19 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
+  if (event.type === 'invoice.payment_failed') {
+    const stripeCustomerId = str(object.customer);
+    const customer = await customerByStripe(db, stripeCustomerId);
+    if (customer) {
+      const invoiceNumber = str(object.number) || str(object.id) || 'invoice';
+      await sendAccountsRemittance(
+        `Stripe payment failed · ${customer.name} · ${invoiceNumber}`,
+        `<p>A Stripe payment failed for ${customer.name}.</p><p>Invoice: ${invoiceNumber}</p>`,
+      ).catch(console.error);
+    }
+    return Response.json({ ok: true });
+  }
+
   if (event.type === 'invoice.payment_succeeded') {
     const invoiceId = str(object.id);
     const stripeCustomerId = str(object.customer);
@@ -113,7 +127,6 @@ export async function POST(request: Request) {
 
     const { data: existing } = await db.from('billing_receipts').select('id, emailed_at').eq('stripe_invoice_id', invoiceId).maybeSingle();
     const recipient = await billingEmailFor(db, customer);
-    if (!recipient) return Response.json({ ok: true });
 
     const lines = object.lines as { data?: { description?: string; period?: { start?: number; end?: number } }[] } | undefined;
     const line = lines?.data?.[0];
@@ -141,7 +154,7 @@ export async function POST(request: Request) {
         total_cents: total,
         currency: 'AUD',
         paid_at: paidAt,
-        emailed_to: recipient.email,
+        emailed_to: recipient?.email ?? 'accounts@nucrew.com.au',
         stripe_hosted_invoice_url: str(object.hosted_invoice_url),
         stripe_invoice_pdf: str(object.invoice_pdf),
       });
@@ -149,28 +162,35 @@ export async function POST(request: Request) {
     }
 
     if (!existing?.emailed_at) {
+      const receiptHtml = receiptEmailHtml({
+        companyName: customer.name,
+        abn: customer.abn,
+        billingEmail: recipient?.email ?? customer.billing_email ?? 'accounts@nucrew.com.au',
+        receiptNumber,
+        paidAt,
+        description,
+        periodStart,
+        periodEnd,
+        subtotalCents: subtotal,
+        gstCents: gst,
+        totalCents: total,
+        paymentMethod: customer.billing_on_file,
+        pdfUrl: str(object.invoice_pdf),
+        hostedUrl: str(object.hosted_invoice_url),
+      });
       try {
-        await sendEmail(
-          recipient,
-          `COBBA BOT tax invoice ${receiptNumber} — paid`,
-          receiptEmailHtml({
-            companyName: customer.name,
-            abn: customer.abn,
-            billingEmail: recipient.email,
-            receiptNumber,
-            paidAt,
-            description,
-            periodStart,
-            periodEnd,
-            subtotalCents: subtotal,
-            gstCents: gst,
-            totalCents: total,
-            paymentMethod: customer.billing_on_file,
-            pdfUrl: str(object.invoice_pdf),
-            hostedUrl: str(object.hosted_invoice_url),
-          }),
+        if (recipient) {
+          await sendEmail(
+            recipient,
+            `COBBA BOT tax invoice ${receiptNumber} — paid`,
+            receiptHtml,
+          );
+        }
+        await sendAccountsRemittance(
+          `Stripe remittance · ${customer.name} · ${receiptNumber}`,
+          `<p>Payment receipt and Stripe remittance for ${customer.name}.</p>${receiptHtml}`,
         );
-        await db.from('billing_receipts').update({ emailed_at: new Date().toISOString(), emailed_to: recipient.email }).eq('stripe_invoice_id', invoiceId);
+        await db.from('billing_receipts').update({ emailed_at: new Date().toISOString(), emailed_to: recipient?.email ?? 'accounts@nucrew.com.au' }).eq('stripe_invoice_id', invoiceId);
       } catch (error) {
         console.error(error);
         return Response.json({ ok: false }, { status: 500 });

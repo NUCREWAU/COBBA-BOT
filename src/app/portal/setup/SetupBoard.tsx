@@ -32,6 +32,7 @@ export function SetupBoard(props: {
   record: SetupRecord;
   canEdit: boolean;
   canUploadCredit: boolean;
+  billingSummary?: string | null;
 }) {
   const c = props.customer;
   const [plan, setPlan] = useState<PlanTier>((c.plan_tier as PlanTier) || 'silver');
@@ -193,6 +194,7 @@ export function SetupBoard(props: {
           </div>
         </div>
         <div className="banner ok">Instant COBBA BOT-branded receipts go to {c.billing_email || 'the billing email on file'}.</div>
+        {props.billingSummary && <div className="banner ok" role="status">{props.billingSummary}</div>}
         {billingError && <div className="banner err" role="alert">{billingError}</div>}
         {billingNote && <div className="banner ok">{billingNote}</div>}
         <div className="setup-actions">

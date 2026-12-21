@@ -3,9 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { getCustomer } from './data';
-import { sendEmail } from './integrations/graph';
+import { getCustomer, getOnboardPeople } from './data';
+import { candidateName } from './format';
 import { isNucrewAdmin } from './nucrew';
+import { sendPayrollAlert } from './pay-mail';
 import { paySetupComplete, readPortalState, writePortalState, type PayChecklistKey } from './portal-state';
 import { requireMember } from './session';
 
@@ -72,6 +73,8 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
     email: state.paySetup.billingEmail,
     notes: 'Quote approved and sent to payroll',
   };
+  const people = await getOnboardPeople(me.customerId);
+  const person = people.find((row) => row.id === offer.workerId || candidateName(row.candidate) === offer.name);
   if (!state.payWorkers.some((row) => row.name === offer.name)) {
     state.payWorkers.unshift({
       id: offer.workerId ?? offer.id,
@@ -79,6 +82,10 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
       role: offer.role,
       site: offer.site,
       startDate: start,
+      email: offer.email || person?.candidate.email || null,
+      mobile: offer.mobile || person?.candidate.mobile || null,
+      rate: offer.rate,
+      roster: offer.roster,
       checklist: { jobadder: false, letter: false, contract: false, whs: false, atd: false, astute: false },
       payrollReady: false,
       super12Active: false,
@@ -86,12 +93,12 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
   }
   await writePortalState(state);
   const customer = await getCustomer(me.customerId);
-  const html = `<p>${offer.name} is Quote Approved — Sent to Payroll.</p><p>${offer.role} · ${offer.site} · start ${parsed.data.startDate}</p><p>${offer.rate} · ${offer.roster}</p>`;
   try {
-    await sendEmail({ name: 'COBBA BOT payroll', email: 'hello@cobbabot.com.au' }, `Quote approved · ${offer.name}`, html);
-    if (state.paySetup.billingEmail) {
-      await sendEmail({ name: customer?.name || 'Accounts', email: state.paySetup.billingEmail }, `Quote approved · ${offer.name}`, html);
-    }
+    await sendPayrollAlert(`Quote approved · ${offer.name}`, [
+      `${offer.name} is Quote Approved — Sent to Payroll.`,
+      `${customer?.name || 'Client'} · ${offer.role} · ${offer.site} · start ${parsed.data.startDate}`,
+      `${offer.rate} · ${offer.roster}`,
+    ]);
   } catch {
     // The quote stays approved if the payroll ping cannot be sent in local review.
   }
@@ -106,7 +113,7 @@ export async function togglePayStep(form: FormData) {
   const key = String(form.get('key') ?? '') as PayChecklistKey;
   const state = await readPortalState();
   const worker = state.payWorkers.find((row) => row.id === workerId);
-  if (!worker || !(key in worker.checklist) || key === 'astute') throw new Error('That payroll item was not found.');
+  if (!worker || key !== 'jobadder') throw new Error('That payroll item was not found.');
   worker.checklist[key] = !worker.checklist[key];
   await writePortalState(state);
   refreshPay();

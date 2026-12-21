@@ -85,6 +85,33 @@ export async function cancelSubscriptionAtPeriodEnd(subscriptionId: string) {
   );
 }
 
+export async function cancelSubscriptionAt(subscriptionId: string, cancelAtUnix: number) {
+  return stripeForm<{ id: string; status: string; cancel_at: number | null; cancel_at_period_end: boolean; current_period_end: number; canceled_at: number | null }>(
+    `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    new URLSearchParams({ cancel_at: String(cancelAtUnix), cancel_at_period_end: 'false' }),
+  );
+}
+
+export async function applyRetentionDiscount(subscriptionId: string) {
+  try {
+    await stripeGet(`/coupons/${encodeURIComponent('cobba-retention-20')}`);
+  } catch {
+    await stripeForm('/coupons', new URLSearchParams({
+      id: 'cobba-retention-20',
+      percent_off: '20',
+      duration: 'forever',
+      name: 'COBBA BOT 20% retention',
+    }));
+  }
+  return stripeForm<{ id: string; status: string }>(
+    `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    new URLSearchParams({
+      'discounts[0][coupon]': 'cobba-retention-20',
+      cancel_at_period_end: 'false',
+    }),
+  );
+}
+
 export async function createPortalSession(stripeCustomerId: string, origin: string) {
   return stripeForm<{ url: string }>('/billing_portal/sessions', new URLSearchParams({
     customer: stripeCustomerId,

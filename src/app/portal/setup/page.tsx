@@ -8,6 +8,7 @@ import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { SetupBoard } from './SetupBoard';
 import { SubmitApproval } from './SubmitApproval';
 import { readSetupRecord } from '@/lib/hire/setup-docs';
+import { formatAwstDay, readBillingOverlay, retentionQuote } from '@/lib/hire/retention';
 
 export const metadata = { title: 'Customer set-up' };
 
@@ -18,11 +19,12 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const query = await searchParams;
   const demo = hireDemoEnabled();
   const previewPending = demo && (query.preview === 'pending' || query.previewLocked === '1');
-  const [customer, sites, receipts, record] = await Promise.all([
+  const [customer, sites, receipts, record, overlay] = await Promise.all([
     getCustomer(me.customerId),
     getSites(me.customerId),
     getReceipts(me.customerId),
     readSetupRecord(me.customerId),
+    readBillingOverlay(me.customerId),
   ]);
   if (!customer) return null;
   const steps = setupSteps(customer, sites.length);
@@ -30,6 +32,12 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const filled = isSetupFilled(customer, sites);
   const approved = isAccountApproved(customer as SetupCustomer);
   const pending = previewPending || customer.approval_status === 'pending_approval';
+  const quote = retentionQuote(overlay.retention?.planTier ?? customer.plan_tier);
+  const billingSummary = overlay.retention
+    ? `20% retention rate active. ${quote.label} is AUD $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')}/mo, down from AUD $${overlay.retention.standardMonthlyExGst.toLocaleString('en-AU')}/mo, effective from ${formatAwstDay(overlay.retention.effectiveFrom)} AWST.`
+    : overlay.cancellation
+      ? `4 weeks’ notice is in place. Final billing date ${formatAwstDay(overlay.cancellation.finalBillingDate)} AWST. Access end date ${formatAwstDay(overlay.cancellation.accessEnd)} AWST.`
+      : `${quote.label} · AUD $${quote.standardMonthlyExGst.toLocaleString('en-AU')}/mo plus GST.`;
   return (
     <>
       <PageHeader kicker="Customer set-up" title="Customer set-up" sub="All 6 green ticks, then approval from hello@cobbabot.com.au, are required before the portal unlocks." />
@@ -52,7 +60,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
       <Stats items={[
         { n: `${done}/6`, label: 'green ticks', colour: done === 6 ? 'var(--green)' : 'var(--orange)' },
         { n: sites.length, label: 'sites saved' },
-        { n: customer.plan_tier ? customer.plan_tier[0].toUpperCase() + customer.plan_tier.slice(1) : '—', label: 'monthly plan' },
+        { n: overlay.retention ? `AUD $${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')}` : (customer.plan_tier ? customer.plan_tier[0].toUpperCase() + customer.plan_tier.slice(1) : '—'), label: overlay.retention ? '20% retention rate' : 'monthly plan' },
         { n: pending ? 'Pending' : approved ? 'Approved' : (customer.billing_on_file ?? '—'), label: pending || approved ? 'account' : 'on file' },
       ]} />
       <SetupBoard
@@ -63,6 +71,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         record={record}
         canEdit={me.role !== 'viewer'}
         canUploadCredit={me.role === 'admin'}
+        billingSummary={billingSummary}
       />
       {filled && !pending && !approved && me.role !== 'viewer' && <SubmitApproval />}
     </>

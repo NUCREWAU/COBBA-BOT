@@ -130,7 +130,7 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
       : "Happy to help on Cobba Pay. Confirm company and billing first, then approve pending quotes. Direct hires stay out of Cobba Pay.";
   }
   if (q.includes("leave") || q.includes("cancel")) {
-    return "Leave COBBA BOT cancels at the end of the billing period you've already paid for. You keep access until that end date, and there are no further monthly charges after it.";
+    return "Leave COBBA BOT starts with why you're leaving, then a 20% stay offer. If you continue, 4 weeks' notice applies and we'll show the final billing date and the access end date.";
   }
   if (q.includes("team") || q.includes("access") || q.includes("user")) {
     return "Team access lives in Settings. Admins and managers can update the account. Viewers can look around without changing billing or set-up.";

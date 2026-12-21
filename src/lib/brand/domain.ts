@@ -51,8 +51,10 @@ export function candidatePathAllowed(pathname: string) {
   return (
     pathname === "/" ||
     pathname.startsWith("/onboarding/") ||
+    pathname.startsWith("/pay/sign/") ||
     pathname.startsWith("/track/") ||
     pathname.startsWith("/reference/") ||
+    pathname.startsWith("/api/pay/sign/") ||
     pathname.startsWith("/api/track/") ||
     pathname.startsWith("/api/reference/") ||
     pathname === "/api/brand/host-logo" ||

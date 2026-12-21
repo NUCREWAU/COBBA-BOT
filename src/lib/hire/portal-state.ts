@@ -59,6 +59,8 @@ export type PayOffer = {
   rate: string;
   roster: string;
   status: 'awaiting' | 'approved';
+  email?: string | null;
+  mobile?: string | null;
   timesheetApprover?: { name: string; email: string; mobile: string };
   accounts?: { name: string; email: string; notes: string };
 };
@@ -71,6 +73,10 @@ export type PayWorker = {
   role: string;
   site: string;
   startDate: string | null;
+  email?: string | null;
+  mobile?: string | null;
+  rate?: string;
+  roster?: string;
   checklist: Record<PayChecklistKey, boolean>;
   payrollReady: boolean;
   super12Active: boolean;
@@ -199,6 +205,8 @@ function demoState(): PortalState {
         startDate: '2027-01-18',
         rate: 'AUD $62.00 / hour',
         roster: '2:1 FIFO',
+        email: 'jordan.m@example.com',
+        mobile: '0400 888 111',
         status: 'awaiting',
       },
     ],
@@ -209,6 +217,10 @@ function demoState(): PortalState {
         role: 'Boilermaker',
         site: 'Site A',
         startDate: '2027-01-08',
+        email: 'casey.l@example.com',
+        mobile: '0400 222 111',
+        rate: 'AUD $58.00 / hour',
+        roster: '2:1 FIFO',
         checklist: { jobadder: true, letter: true, contract: true, whs: false, atd: false, astute: false },
         payrollReady: false,
         super12Active: false,
@@ -219,6 +231,10 @@ function demoState(): PortalState {
         role: 'Site Supervisor',
         site: 'Site A',
         startDate: '2027-01-05',
+        email: 'morgan.p@example.com',
+        mobile: '0400 222 222',
+        rate: 'AUD $72.00 / hour',
+        roster: '8:6 FIFO',
         checklist: { jobadder: true, letter: true, contract: true, whs: true, atd: true, astute: true },
         payrollReady: true,
         super12Active: true,
@@ -254,7 +270,10 @@ function hydrateState(saved: Partial<PortalState> | null, base: PortalState): Po
   return {
     templates: (saved.templates?.length ? saved.templates : base.templates).map(normaliseTemplate),
     workers: { ...base.workers, ...(saved.workers ?? {}) },
-    offers: saved.offers ?? base.offers,
+    offers: (saved.offers ?? base.offers).map((offer) => {
+      const demo = base.offers.find((row) => row.id === offer.id);
+      return { ...offer, email: offer.email || demo?.email || null, mobile: offer.mobile || demo?.mobile || null };
+    }),
     payWorkers: (saved.payWorkers ?? base.payWorkers).map(normalisePayWorker),
     medicalProviders: { ...base.medicalProviders, ...(saved.medicalProviders ?? {}) },
     paySetup: { ...base.paySetup, ...(saved.paySetup ?? {}) },
@@ -390,11 +409,21 @@ export function astutePayrollUrl() {
   return configured || ASTUTE_PAYROLL_FALLBACK;
 }
 
+const DEMO_PAY_CONTACTS: Record<string, { email: string; mobile: string; rate: string; roster: string }> = {
+  'pay-casey': { email: 'casey.l@example.com', mobile: '0400 222 111', rate: 'AUD $58.00 / hour', roster: '2:1 FIFO' },
+  'pay-morgan': { email: 'morgan.p@example.com', mobile: '0400 222 222', rate: 'AUD $72.00 / hour', roster: '8:6 FIFO' },
+};
+
 export function normalisePayWorker(worker: PayWorker): PayWorker {
   const payrollReady = Boolean(worker.payrollReady);
   const super12Active = Boolean(worker.super12Active);
+  const demo = hireDemoEnabled() ? DEMO_PAY_CONTACTS[worker.id] : undefined;
   return {
     ...worker,
+    email: worker.email || demo?.email || null,
+    mobile: worker.mobile || demo?.mobile || null,
+    rate: worker.rate || demo?.rate || '',
+    roster: worker.roster || demo?.roster || '',
     payrollReady,
     super12Active,
     checklist: { ...worker.checklist, astute: payrollReady && super12Active },

@@ -5,13 +5,14 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createAdmin } from './admin';
-import { candidateName } from './format';
+import { candidateName, fmtDate } from './format';
 import { DEMO_SITES } from './demo';
 import { hireDemoEnabled } from './demo-flag';
 import type { OnboardPerson } from './data';
 import { getCustomer, getOnboardPeople } from './data';
 import { isPlanTier, planCapMessage } from './plans';
 import { sendMobePackEmail, MOBE_CC } from './mobe-pack';
+import { sendPayrollAlert } from './pay-mail';
 import { composeTemplateName, defaultSections, normaliseTemplate, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
 import { writeRegisterRecord } from './registration-store';
 import { buildMobeZip } from './mobe-zip';
@@ -369,10 +370,23 @@ export async function chooseEmployment(form: FormData) {
       role: person.role,
       site: person.site,
       startDate: person.start_date,
+      email: person.candidate.email,
+      mobile: person.candidate.mobile,
+      rate: '',
+      roster: person.roster ?? '',
       checklist: { jobadder: false, letter: true, contract: false, whs: false, atd: false, astute: false },
       payrollReady: false,
       super12Active: false,
     });
+    try {
+      await sendPayrollAlert(`New starter · ${candidateName(person.candidate)}`, [
+        `${candidateName(person.candidate)} is a new Cobba Pay starter.`,
+        `${person.role} · ${person.site}${person.start_date ? ` · start ${fmtDate(person.start_date, me.timezone)}` : ''}`,
+        person.candidate.email ? `Candidate email: ${person.candidate.email}` : 'Candidate email still to be confirmed.',
+      ]);
+    } catch {
+      // The starter stays on the payroll queue if the alert cannot be sent in local review.
+    }
   }
   if (choice === 'direct') {
     state.payWorkers = state.payWorkers.filter((row) => row.id !== personId);
