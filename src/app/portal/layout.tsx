@@ -10,7 +10,8 @@ import { StaffAccess } from '@/components/hire/StaffAccess';
 import { nucrewTeamActor } from '@/lib/hire/team-gate';
 import { Main } from '@/components/hire/Main';
 import { Footer } from '@/components/hire/Footer';
-import { SectionAssistant } from '@/components/hire/SectionAssistant';
+import { AskCobbaProvider } from '@/components/hire/SectionAssistant';
+import { isPlanTier, PLAN_TIERS } from '@/lib/hire/plans';
 import { PortalChrome } from '@/components/hire/PortalChrome';
 import './hire-portal.css';
 
@@ -39,8 +40,11 @@ export default async function PortalLayout({ children }: { children: React.React
   const approved = customer ? isAccountApproved(customer) : false;
   const badge = pendingPreview || (filled && !approved) ? 'pending' : approved && filled ? 'approved' : 'progress';
   const staff = Boolean(await nucrewTeamActor());
+  const firstName = me.fullName.trim().split(/\s+/)[0] || 'there';
+  const plan = isPlanTier(customer?.plan_tier) ? `${PLAN_TIERS[customer.plan_tier].label} Plan` : 'Silver Plan';
   return (
     <StaffAccess staff={staff}>
+    <AskCobbaProvider firstName={firstName} plan={plan}>
     <div className={path.startsWith('/portal/onboard') ? 'hire-app onboard-surface' : path.startsWith('/portal/pay') ? 'hire-app pay-surface' : 'hire-app'}>
       <PortalChrome
         sidebar={(
@@ -62,8 +66,8 @@ export default async function PortalLayout({ children }: { children: React.React
           <Footer />
         </Main>
       </PortalChrome>
-      <SectionAssistant customerName={me.customerName} />
     </div>
+    </AskCobbaProvider>
     </StaffAccess>
   );
 }
