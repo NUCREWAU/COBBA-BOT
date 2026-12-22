@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useActionState, useMemo, useState } from 'react';
 import { lodgeVacancy, updateVacancy, type LodgeState } from '@/lib/hire/actions';
+import { titlesForIndustry, withCurrentOption, type HireClassifications } from '@/lib/hire/classification-types';
 import { JOBADDER_CATEGORIES, JOBADDER_WORK_TYPES } from '@/lib/hire/jobadder-fields';
 import { SEEK_AD_PRICE, SEEK_AD_SUMMARY, TALENT_SEARCH_SUMMARY } from '@/lib/hire/seek-ads';
 import { siteSuggestion, vacancyPayDefaults, vacancyWorkplace } from '@/lib/hire/vacancy-pay';
@@ -41,7 +42,20 @@ export type LodgeVacancy = {
   key_skills?: SkillChip[] | null;
   qualifications?: { label: string; kind: string; need: 'must' | 'nice' }[] | null;
   document_name?: string | null;
+  position_title?: string | null;
+  region?: string | null;
+  pay_hourly?: number | null;
 };
+
+function demoDefaults(lists: HireClassifications) {
+  const industry = lists.industries.find((row) => lists.titles.some((title) => title.industryId === row.id)) ?? lists.industries[0];
+  return {
+    industry: industry?.name ?? '',
+    title: lists.titles.find((row) => row.industryId === industry?.id)?.name ?? '',
+    roster: lists.rosters[0] ?? '',
+    region: lists.regions[0]?.name ?? '',
+  };
+}
 
 function auDate(value?: string | null) {
   if (!value) return '';
@@ -49,16 +63,18 @@ function auDate(value?: string | null) {
   return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : value;
 }
 
-export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: LodgeSite[]; billing: string | null; demo?: boolean; vacancy?: LodgeVacancy }) {
+export function LodgeForm({ sites, billing, demo = false, vacancy, classifications }: { sites: LodgeSite[]; billing: string | null; demo?: boolean; vacancy?: LodgeVacancy; classifications: HireClassifications }) {
   const editing = Boolean(vacancy);
   const [state, action, pending] = useActionState<LodgeState, FormData>(editing ? updateVacancy : lodgeVacancy, {});
   const payDefaults = vacancyPayDefaults(vacancy?.pay_text ?? '', vacancy?.work_type);
-  const [title, setTitle] = useState(vacancy?.title ?? (demo && !vacancy ? 'Accounts Officer' : ''));
-  const [industry, setIndustry] = useState(vacancy?.industry ?? (demo && !vacancy ? 'Accounting' : ''));
-  const [specialty, setSpecialty] = useState(vacancy?.specialty ?? (demo && !vacancy ? 'Accounts Payable' : ''));
+  const seeded = demo && !vacancy ? demoDefaults(classifications) : null;
+  const [title, setTitle] = useState(vacancy?.position_title || vacancy?.title || seeded?.title || '');
+  const [industry, setIndustry] = useState(vacancy?.industry ?? seeded?.industry ?? '');
+  const [specialty, setSpecialty] = useState(vacancy?.specialty ?? '');
   const [workType, setWorkType] = useState<(typeof WORK_TYPE_KEYS)[number]>(vacancy?.work_type === 'casual' ? 'casual' : 'permanent');
   const [casualRate, setCasualRate] = useState<'casual-flat' | 'penalty'>(payDefaults.casualRate);
-  const [roster, setRoster] = useState(vacancy?.roster ?? (demo && !vacancy ? 'Standard (no remote work)' : ''));
+  const [roster, setRoster] = useState(vacancy?.roster ?? seeded?.roster ?? '');
+  const [region, setRegion] = useState(vacancy?.region ?? seeded?.region ?? '');
   const [workplace, setWorkplace] = useState(vacancy ? vacancyWorkplace(vacancy) : demo ? siteSuggestion(sites.find((site) => site.name.startsWith('Head office')) ?? sites[0] ?? { name: '' }) : '');
   const [duties, setDuties] = useState(vacancy?.duties ?? (demo && !vacancy ? 'Process supplier invoices\nReconcile the accounts payable ledger' : ''));
   const [duration, setDuration] = useState(vacancy?.duration ?? (demo && !vacancy ? 'Ongoing' : ''));
@@ -77,6 +93,12 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
   const [fileName, setFileName] = useState(vacancy?.document_name ?? '');
   const remote = ROTATING.test(roster);
   const subCategories = JOBADDER_CATEGORIES.find((category) => category.label === industry)?.subCategories ?? [];
+  const industryOptions = withCurrentOption(classifications.industries.map((row) => row.name), vacancy?.industry);
+  const currentTitle = vacancy ? (vacancy.position_title || vacancy.title) : null;
+  const keepCurrentTitle = Boolean(vacancy && ((vacancy.industry ?? '') === industry || (!vacancy.industry && !industry) || titlesForIndustry(classifications, industry).length === 0));
+  const titleOptions = withCurrentOption(titlesForIndustry(classifications, industry), keepCurrentTitle ? currentTitle : null);
+  const rosterOptions = withCurrentOption(classifications.rosters, vacancy?.roster);
+  const regionOptions = withCurrentOption(classifications.regions.map((row) => row.name), vacancy?.region);
   const workplaceDefault = workplace;
 
   const meter = useMemo(() => {
@@ -116,7 +138,11 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
         <section className="card pad form-card">
           <div className="lab" style={{ color: 'var(--hire)' }}>01 · The role</div>
           <div className="grid g3">
-            <label className="fld"><span>Position title</span><input name="title" required maxLength={100} placeholder="e.g. Site Supervisor" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+            <label className="fld"><span>Position title</span>
+              <select name="title" required value={title} onChange={(e) => setTitle(e.target.value)}>
+                <option value="" disabled>Choose</option>
+                {titleOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select></label>
             <label className="fld"><span>Positions</span><input name="positions" type="number" min={1} max={200} defaultValue={vacancy?.positions ?? 1} required /></label>
             <label className="fld"><span>Work type</span>
               <select name="workType" required value={workType} onChange={(e) => setWorkType(e.target.value as (typeof WORK_TYPE_KEYS)[number])}>
@@ -125,9 +151,15 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
           </div>
           <div className="grid g2">
             <label className="fld"><span>Industry</span>
-              <select name="industry" required value={industry} onChange={(e) => { setIndustry(e.target.value); setSpecialty(''); }}>
+              <select name="industry" required value={industry} onChange={(e) => {
+                const next = e.target.value;
+                setIndustry(next);
+                setSpecialty('');
+                const nextTitles = titlesForIndustry(classifications, next);
+                if (!nextTitles.includes(title) && !(vacancy && title === (vacancy.position_title || vacancy.title) && nextTitles.length === 0)) setTitle('');
+              }}>
                 <option value="" disabled>Choose</option>
-                {JOBADDER_CATEGORIES.map((c) => <option key={c.id} value={c.label}>{c.label}</option>)}
+                {industryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
               </select></label>
             <label className="fld"><span>Specialty</span>
               <select name="specialty" value={specialty} onChange={(e) => setSpecialty(e.target.value)} disabled={!industry}>
@@ -142,6 +174,11 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
             </datalist>
             <small>The workplace is the location. Choose a saved site, or type the workplace.</small>
           </label>
+          <label className="fld"><span>Region</span>
+            <select name="region" required={!editing || Boolean(vacancy?.region)} value={region} onChange={(e) => setRegion(e.target.value)}>
+              <option value="" disabled={Boolean(!editing || vacancy?.region)}>Choose</option>
+              {regionOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select></label>
           <div className="grid g2">
             <label className="fld"><span>Start date</span><input name="startDate" inputMode="numeric" placeholder="DD/MM/YYYY" defaultValue={vacancy ? auDate(vacancy.start_date) : demo ? '11/01/2027' : undefined} /></label>
             <label className="fld"><span>Duration</span><input name="duration" maxLength={80} placeholder="e.g. Ongoing, or 6 months" value={duration} onChange={(e) => setDuration(e.target.value)} /></label>
@@ -174,7 +211,11 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
           )}
           <div className="grid g2">
             <label className="fld"><span>Hours</span><input name="hoursText" placeholder="e.g. 12 hrs paid per day" defaultValue={vacancy?.hours_text ?? (demo && !vacancy ? 'Mon to Fri, 38 hrs' : undefined)} /></label>
-            <label className="fld"><span>Roster</span><input name="roster" value={roster} onChange={(e) => setRoster(e.target.value)} placeholder="e.g. Mon to Fri, or 2:1 FIFO" /></label>
+            <label className="fld"><span>Roster</span>
+              <select name="roster" required={!editing || Boolean(vacancy?.roster)} value={roster} onChange={(e) => setRoster(e.target.value)}>
+                <option value="" disabled={Boolean(!editing || vacancy?.roster)}>Choose</option>
+                {rosterOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select></label>
           </div>
           {remote && (
             <div className="grid g4">

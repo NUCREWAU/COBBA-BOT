@@ -61,19 +61,19 @@ export function payFromVacancyForm(input: {
   hourlyRate?: string;
   salaryFrom?: string;
   salaryTo?: string;
-}): { payText: string; salaryType: 'PerHour' | 'PerYear' } | { error: string } {
+}): { payText: string; salaryType: 'PerHour' | 'PerYear'; hourly: number | null } | { error: string } {
   if (input.workType === 'casual') {
     if (input.casualRate !== 'casual-flat' && input.casualRate !== 'penalty') return { error: 'Choose Casual Flat Rate or Penalty Rates' };
     const hourly = parseMoney(input.hourlyRate);
     if (hourly == null) return { error: 'Add the hourly rate in $ / hr' };
-    return { payText: casualPayText(input.casualRate, hourly), salaryType: 'PerHour' };
+    return { payText: casualPayText(input.casualRate, hourly), salaryType: 'PerHour', hourly };
   }
   const from = parseMoney(input.salaryFrom);
   if (from == null) return { error: 'Add the annual salary in $ / year + Super' };
   const to = input.salaryTo?.trim() ? parseMoney(input.salaryTo) : null;
   if (input.salaryTo?.trim() && to == null) return { error: 'Add the top of the salary range in $ / year + Super' };
   if (to != null && to < from) return { error: 'The salary range needs the lower figure first' };
-  return { payText: permanentPayText(from, to), salaryType: 'PerYear' };
+  return { payText: permanentPayText(from, to), salaryType: 'PerYear', hourly: null };
 }
 
 export function vacancyPayDefaults(payText: string, workType?: string | null) {

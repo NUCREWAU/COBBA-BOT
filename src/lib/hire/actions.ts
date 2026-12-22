@@ -7,6 +7,8 @@ import { createAdmin } from './admin';
 import { hireDemoEnabled } from './demo-flag';
 import { createJob } from './integrations/jobadder';
 import { findCategory, findSubCategory, JOBADDER_DEFAULT_LOCATION_ID, JOBADDER_LOCATIONS } from './jobadder-fields';
+import { classificationsReady, loadHireClassifications } from './classifications';
+import { titlesForIndustry } from './classification-types';
 import { sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { msg } from './messages';
@@ -36,6 +38,7 @@ const LodgeSchema = z.object({
   duration: z.string().trim().optional(),
   hoursText: z.string().trim().optional(),
   roster: z.string().trim().optional(),
+  region: z.string().trim().optional(),
   duties: z.string().trim().min(2, 'Add the duties, one per line'),
   mustHaves: z.string().trim().optional(),
   keySkills: z.string().optional(),
@@ -48,8 +51,7 @@ const LodgeSchema = z.object({
   remoteAirport: z.string().optional(),
   remoteAccommodation: z.string().optional(),
 }).superRefine((value, ctx) => {
-  if (!findCategory(value.industry)) ctx.addIssue({ code: 'custom', path: ['industry'], message: 'Pick an industry' });
-  if (value.specialty && !findSubCategory(value.industry, value.specialty)) {
+  if (value.specialty && findCategory(value.industry) && !findSubCategory(value.industry, value.specialty)) {
     ctx.addIssue({ code: 'custom', path: ['specialty'], message: 'Pick a specialty for that industry' });
   }
 });
@@ -103,6 +105,38 @@ function vacancyFields(form: FormData) {
   return { data: { ...parsed.data, locationId }, pay } as const;
 }
 
+async function checkClassifications(f: { title: string; industry: string; roster?: string; region?: string }, current?: Vacancy | null) {
+  let lists;
+  try {
+    lists = await loadHireClassifications();
+  } catch {
+    return 'The classification lists could not be loaded.';
+  }
+  if (!classificationsReady(lists)) return 'The classification lists could not be loaded.';
+  const industryOk = lists.industries.some((row) => row.name === f.industry) || Boolean(current && current.industry === f.industry);
+  if (!industryOk) return 'Pick an industry';
+  const titles = titlesForIndustry(lists, f.industry);
+  const currentTitle = current?.position_title || current?.title;
+  const sameIndustry = Boolean(current && (current.industry ?? '') === f.industry);
+  const titleOk = titles.includes(f.title)
+    || Boolean(sameIndustry && currentTitle === f.title)
+    || Boolean(current && currentTitle === f.title && titles.length === 0);
+  if (!titleOk) return 'Pick a position title';
+  if (f.roster) {
+    const rosterOk = lists.rosters.includes(f.roster) || Boolean(current && current.roster === f.roster);
+    if (!rosterOk) return 'Pick a roster';
+  } else if (!current || current.roster) {
+    return 'Pick a roster';
+  }
+  if (f.region) {
+    const regionOk = lists.regions.some((row) => row.name === f.region) || Boolean(current && current.region === f.region);
+    if (!regionOk) return 'Pick a region';
+  } else if (!current || current.region) {
+    return 'Pick a region';
+  }
+  return null;
+}
+
 async function saveDemoVacancy(vacancy: Vacancy) {
   const state = await readPortalState();
   const rows = state.demoVacancies ?? [];
@@ -127,6 +161,8 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
   if ('error' in checked) return { error: checked.error };
   const f = checked.data;
   const pay = checked.pay;
+  const classificationError = await checkClassifications(f);
+  if (classificationError) return { error: classificationError };
   const sites = await getSites(me.customerId);
   const site = matchSavedSite(sites, f.workplace);
   const remote = f.remoteTravel || f.remoteFlyDays || f.remoteAirport || f.remoteAccommodation
@@ -148,6 +184,7 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
       industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, hours_text: f.hoursText || null,
       must_haves: mustHaves, ad_option: f.adOption, start_date: isoDate(f.startDate),
       duties: f.duties, duration: f.duration || null, key_skills: keySkills, qualifications, document_name: documentName,
+      position_title: f.title, region: f.region || null, pay_hourly: pay.hourly,
     });
     revalidatePath('/portal/hire');
     return { ok: true, jobId: '1730999' };
@@ -160,7 +197,7 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
     start_date: isoDate(f.startDate), duration: f.duration || null, workplace_text: f.workplace,
     pay_text: pay.payText, hours_text: f.hoursText || null, roster: f.roster || null, remote_details: remote,
     duties: f.duties || null, must_haves: mustHaves, ad_option: f.adOption, status: 'team_check', lodged_by: me.userId,
-    key_skills: keySkills, qualifications,
+    key_skills: keySkills, qualifications, position_title: f.title, region: f.region || null, pay_hourly: pay.hourly,
   }).select('id').single();
   if (error && /key_skills|qualifications/i.test(error.message)) {
     const retry = await db.from('vacancies').insert({
@@ -169,6 +206,18 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
       start_date: isoDate(f.startDate), duration: f.duration || null, workplace_text: f.workplace,
       pay_text: pay.payText, hours_text: f.hoursText || null, roster: f.roster || null, remote_details: remote,
       duties: f.duties || null, must_haves: mustHaves, ad_option: f.adOption, status: 'team_check', lodged_by: me.userId,
+      position_title: f.title, region: f.region || null, pay_hourly: pay.hourly,
+    }).select('id').single();
+    if (retry.error || !retry.data) return { error: 'Could not save the vacancy. Please try again.' };
+    vac = retry.data;
+  } else if (error && /position_title|region|pay_hourly/i.test(error.message)) {
+    const retry = await db.from('vacancies').insert({
+      customer_id: me.customerId, site_id: site?.id ?? null, title: f.title, positions: f.positions, work_type: f.workType,
+      industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, salary_type: pay.salaryType,
+      start_date: isoDate(f.startDate), duration: f.duration || null, workplace_text: f.workplace,
+      pay_text: pay.payText, hours_text: f.hoursText || null, roster: f.roster || null, remote_details: remote,
+      duties: f.duties || null, must_haves: mustHaves, ad_option: f.adOption, status: 'team_check', lodged_by: me.userId,
+      key_skills: keySkills, qualifications,
     }).select('id').single();
     if (retry.error || !retry.data) return { error: 'Could not save the vacancy. Please try again.' };
     vac = retry.data;
@@ -221,6 +270,8 @@ export async function updateVacancy(_prev: LodgeState, form: FormData): Promise<
   if ('error' in checked) return { error: checked.error };
   const f = checked.data;
   const pay = checked.pay;
+  const classificationError = await checkClassifications(f, current);
+  if (classificationError) return { error: classificationError };
   const sites = await getSites(me.customerId);
   const site = matchSavedSite(sites, f.workplace);
   const keySkills = parseChips<{ label: string; need: 'must' | 'nice' }>(f.keySkills);
@@ -236,6 +287,7 @@ export async function updateVacancy(_prev: LodgeState, form: FormData): Promise<
       industry: f.industry, specialty: f.specialty || null, location_id: f.locationId,
       hours_text: f.hoursText || null, must_haves: mustHaves, ad_option: f.adOption, start_date: isoDate(f.startDate),
       duties: f.duties, duration: f.duration || null, key_skills: keySkills, qualifications,
+      position_title: f.title, region: f.region || current.region || null, pay_hourly: pay.hourly,
     });
     revalidatePath('/portal/hire');
     return { ok: true };
@@ -248,6 +300,7 @@ export async function updateVacancy(_prev: LodgeState, form: FormData): Promise<
     start_date: isoDate(f.startDate), workplace_text: f.workplace, pay_text: pay.payText,
     hours_text: f.hoursText || null, roster: f.roster || null, must_haves: mustHaves, ad_option: f.adOption,
     duties: f.duties || null, duration: f.duration || null, key_skills: keySkills, qualifications,
+    position_title: f.title, region: f.region || current.region || null, pay_hourly: pay.hourly,
   }).eq('id', vacancyId).eq('customer_id', me.customerId);
   if (error && /key_skills|qualifications|duties|duration/i.test(error.message)) {
     const retry = await db.from('vacancies').update({
@@ -255,6 +308,16 @@ export async function updateVacancy(_prev: LodgeState, form: FormData): Promise<
       industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, salary_type: pay.salaryType,
       start_date: isoDate(f.startDate), workplace_text: f.workplace, pay_text: pay.payText,
       hours_text: f.hoursText || null, roster: f.roster || null, must_haves: mustHaves, ad_option: f.adOption,
+      position_title: f.title, region: f.region || current.region || null, pay_hourly: pay.hourly,
+    }).eq('id', vacancyId).eq('customer_id', me.customerId);
+    if (retry.error) return { error: 'Could not save the vacancy. Please try again.' };
+  } else if (error && /position_title|region|pay_hourly/i.test(error.message)) {
+    const retry = await db.from('vacancies').update({
+      site_id: site?.id ?? null, title: f.title, positions: f.positions, work_type: f.workType,
+      industry: f.industry, specialty: f.specialty || null, location_id: f.locationId, salary_type: pay.salaryType,
+      start_date: isoDate(f.startDate), workplace_text: f.workplace, pay_text: pay.payText,
+      hours_text: f.hoursText || null, roster: f.roster || null, must_haves: mustHaves, ad_option: f.adOption,
+      duties: f.duties || null, duration: f.duration || null, key_skills: keySkills, qualifications,
     }).eq('id', vacancyId).eq('customer_id', me.customerId);
     if (retry.error) return { error: 'Could not save the vacancy. Please try again.' };
   } else if (error) return { error: 'Could not save the vacancy. Please try again.' };

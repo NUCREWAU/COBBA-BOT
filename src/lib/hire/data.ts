@@ -20,6 +20,7 @@ export type Vacancy = {
   key_skills?: { label: string; need: 'must' | 'nice' }[] | null;
   qualifications?: { label: string; kind: string; need: 'must' | 'nice' }[] | null;
   document_name?: string | null;
+  position_title?: string | null; region?: string | null; pay_hourly?: number | null;
 };
 export type Funnel = { found: number; screened: number; contacted: number; interested: number; shortlisted: number };
 
@@ -27,7 +28,8 @@ function one<T>(x: T | T[] | null | undefined): T | null {
   return Array.isArray(x) ? (x[0] ?? null) : (x ?? null);
 }
 
-const VACANCY_COLUMNS = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, duties, duration, key_skills, qualifications, hire_sites(name, address)';
+const VACANCY_COLUMNS = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, duties, duration, key_skills, qualifications, position_title, region, pay_hourly, hire_sites(name, address)';
+const VACANCY_COLUMNS_JOBS = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, duties, duration, key_skills, qualifications, hire_sites(name, address)';
 const VACANCY_COLUMNS_WORKPLACE = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, workplace_text, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, hire_sites(name, address)';
 const VACANCY_COLUMNS_FALLBACK = 'id, title, positions, status, created_at, pay_text, roster, jobadder_job_id, work_type, salary_type, industry, specialty, location_id, hours_text, must_haves, ad_option, start_date, hire_sites(name, address)';
 
@@ -50,6 +52,7 @@ export async function getVacancies(customerId: string, opts: { live?: boolean } 
     return q;
   };
   let { data, error } = await run(VACANCY_COLUMNS);
+  if (error && /position_title|region|pay_hourly/i.test(error.message)) ({ data, error } = await run(VACANCY_COLUMNS_JOBS));
   if (error && /key_skills|qualifications|duties|duration/i.test(error.message)) ({ data, error } = await run(VACANCY_COLUMNS_WORKPLACE));
   if (error && /workplace_text/i.test(error.message)) ({ data, error } = await run(VACANCY_COLUMNS_FALLBACK));
   if (error) throw error;
