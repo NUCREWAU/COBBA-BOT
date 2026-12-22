@@ -82,7 +82,7 @@ export function Sidebar(props: { customerName: string; userName: string; role: s
             </button>
             {isOpen && (
               <div className="sub">
-                {p.items.filter((item) => staff || item.href !== '/portal/pay/workers').map((i) => {
+                {p.items.filter((item) => staff || (item.href !== '/portal/pay/workers' && item.href !== '/portal/pay/offers')).map((i) => {
                   const active = path === i.href;
                   return (
                     <Link key={i.href} href={i.href} aria-current={active ? 'page' : undefined} style={active ? { color: p.colour } : undefined}>

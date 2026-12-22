@@ -19,7 +19,7 @@ export function ApproveOfferForm({ offerId, name, role, startDate, site }: { off
       <p style={{ margin: 0, color: 'var(--soft)' }}>Site: {site}</p>
       <label className="fld"><span>Start date</span><input name="startDate" required inputMode="numeric" placeholder="DD/MM/YYYY" defaultValue={auDate(startDate)} /></label>
       <label className="check"><input type="checkbox" name="agreeCharge" value="yes" checked={agree} onChange={(event) => setAgree(event.target.checked)} /> I approve the all-inclusive charge rate per hour + GST</label>
-      <button type="submit" className="btn primary" disabled={pending || !agree} style={{ alignSelf: 'flex-start' }}>{pending ? 'Approving…' : 'Accept'}</button>
+      <button type="submit" className="btn primary" disabled={pending || !agree} style={{ alignSelf: 'flex-start' }}>{pending ? 'Approving…' : 'Approve offer'}</button>
     </form>
   );
 }

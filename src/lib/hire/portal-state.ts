@@ -40,6 +40,8 @@ export type WorkerRecord = {
   consultant: string;
   client: string;
   medicalBooking: MedicalBooking | null;
+  legalName?: string | null;
+  cvFileName?: string | null;
 };
 
 export type PayApprover = { name: string; email: string; mobile: string; position?: string };
@@ -71,6 +73,7 @@ export type PayOffer = {
 export type PayQuoteDetails = {
   state: string;
   awardId: string;
+  awardClassificationId?: string;
   awardLabel: string;
   awardCheck?: AwardAssessment;
   rateStructure: 'casual-flat' | 'penalty';
@@ -118,6 +121,7 @@ export type PayWorker = {
   mobile?: string | null;
   rate?: string;
   roster?: string;
+  awardLabel?: string;
   checklist: Record<PayChecklistKey, boolean>;
   payrollReady: boolean;
   super12Active: boolean;
@@ -569,5 +573,5 @@ export function normalisePayWorker(worker: PayWorker): PayWorker {
 }
 
 export function payWorkerReady(worker: PayWorker) {
-  return worker.payrollReady && worker.super12Active;
+  return Boolean(worker.payrollReady);
 }

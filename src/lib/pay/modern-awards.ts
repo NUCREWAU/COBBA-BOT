@@ -180,6 +180,28 @@ export function awardByCode(code: string | null | undefined) {
   return MODERN_AWARD_CATALOGUE.find((award) => award.code === key) ?? null;
 }
 
+export function searchAwards(query: string) {
+  const needle = query.trim().toLowerCase().replace(/[()]/g, ' ');
+  if (!needle.trim()) return MODERN_AWARD_CATALOGUE;
+  const parts = needle.split(/\s+/).filter(Boolean);
+  return MODERN_AWARD_CATALOGUE.filter((award) => {
+    const hay = `${award.code} ${award.title} ${award.shortName}`.toLowerCase();
+    return parts.every((part) => hay.includes(part));
+  });
+}
+
+export function awardsForRole(role: string) {
+  const matched = matchRole(role);
+  const text = role.toLowerCase();
+  const relevant = MODERN_AWARD_CATALOGUE.filter((award) => {
+    if (award.code === matched.award.code) return true;
+    const hay = `${award.title} ${award.shortName}`.toLowerCase();
+    return text.split(/\s+/).some((word) => word.length > 3 && hay.includes(word));
+  });
+  const ordered = [matched.award, ...relevant.filter((award) => award.code !== matched.award.code)];
+  return { best: matched, relevant: ordered };
+}
+
 export function assessAward(input: {
   role: string;
   payRate: number;

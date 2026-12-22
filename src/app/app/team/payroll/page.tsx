@@ -55,7 +55,7 @@ export default async function TeamPayrollPage() {
               <div className="check-row">
                 <div className="grow">
                   <b>6. Payroll system ready</b>
-                  <small>Bank, tax and super complete. Weekly timesheets due Monday 10:00am AWST.</small>
+                  <small>Astute Payroll setup opens after the worker is placed. Weekly timesheets due Monday 10:00am AWST.</small>
                   <a href={astuteUrl} target="_blank" rel="noopener noreferrer">Open payroll system</a>
                 </div>
                 <form action={setAstuteGate}>

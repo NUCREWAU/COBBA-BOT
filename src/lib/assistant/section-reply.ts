@@ -126,16 +126,16 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
       return "Weekly invoices go to the Billing & Accounts email every Wednesday, on 7-day terms. There is zero markup, only statutory on-costs. Move a worker to your own payroll any time, no transfer fee.";
     }
     if (q.includes("timesheet") || q.includes("approv") || q.includes("quote") || q.includes("offer")) {
-      return "Pick a worker who is Ready to start on [Enter offer](/portal/pay/offer), approve the charge rate per hour + GST, then open [Pending offers](/portal/pay/offers), confirm the start date as DD/MM/YYYY, and accept. Once the offer is accepted, your job is done.";
+      return "Pick a worker who is Ready to start on [Enter offer](/portal/pay/offer) and send the charge rate per hour + GST. The offer then goes to the COBBA team for approval. Once it is sent, your job is done.";
     }
     if (q.includes("ready") || q.includes("payroll") || q.includes("who") || q.includes("billing") || q.includes("company")) {
       return live.pay
         ? `Here's the payroll picture. ${live.pay} Once a quote is approved, the client’s job is done.`
-        : "Customer set-up approval unlocks Pay. Enter an offer for a Ready to start worker, then accept it on Pending offers.";
+        : "Customer set-up approval unlocks Pay. Enter an offer for a Ready to start worker. The COBBA team then approves it.";
     }
     return live.pay
       ? `Happy to help on Cobba Pay.${followOn} ${live.pay}`
-      : "Happy to help on Cobba Pay. Enter an offer for a Ready to start worker, then accept it on Pending offers. Direct hires stay out of Cobba Pay.";
+      : "Happy to help on Cobba Pay. Enter an offer for a Ready to start worker. The COBBA team then approves it. Direct hires stay out of Cobba Pay.";
   }
   if (q.includes("leave") || q.includes("cancel")) {
     return "Leave COBBA BOT starts with why you're leaving, then a 20% stay offer. If you continue, 4 weeks' notice applies and we'll show the final billing date and the access end date.";

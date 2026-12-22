@@ -8,6 +8,7 @@ import { loadOnboard, startCountdown } from '@/lib/hire/portal-state';
 import { CandidateHeadshot } from '@/components/hire/CandidateHeadshot';
 import { CopyCandidateLink } from '@/components/hire/CopyCandidateLink';
 import { MobilisingChecklist } from '@/components/hire/MobilisingChecklist';
+import { OnboardCvLink } from '@/components/hire/OnboardCvLink';
 import { ensureRegisterRecord } from '@/lib/hire/registration-store';
 
 export const metadata = { title: 'Mobilising' };
@@ -79,6 +80,7 @@ export default async function Mobilising({ searchParams }: { searchParams: Promi
                   <CandidateHeadshot first={current.candidate.first_name} last={current.candidate.last_initial} size="lg" />
                   <div>
                     <div style={{ fontFamily: 'var(--font-sg)', fontSize: 24, fontWeight: 700 }}>{candidateName(current.candidate)}</div>
+                    {current.cvFileName && <OnboardCvLink personId={current.id} name={current.legalName || candidateName(current.candidate)} />}
                     {current.ready && <a className="btn ghost" href={`/api/portal/onboard/mobe-pack?personId=${current.id}`}>Download Mobe Pack</a>}
                     <div className="meta-tags">
                       <span>{current.role}</span>

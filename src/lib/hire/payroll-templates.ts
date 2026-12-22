@@ -3,10 +3,10 @@ import 'server-only';
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import {
-  PAYROLL_DOC_KINDS,
-  PAYROLL_DOC_LABELS,
+  PAY_PACK_KINDS,
+  PAY_PACK_LABELS,
   PAYROLL_PULL_FIELDS,
-  type PayrollDocKind,
+  type PayPackKind,
 } from './pay-pack';
 import { readPayMasters, writePayMaster } from './pay-pack-store';
 
@@ -83,9 +83,9 @@ async function builtinPdf(title: string) {
 
 export async function ensurePayrollTemplates(customerId: string) {
   const masters = await readPayMasters(customerId);
-  for (const kind of PAYROLL_DOC_KINDS) {
+  for (const kind of PAY_PACK_KINDS) {
     if (masters[kind]) continue;
-    const title = PAYROLL_DOC_LABELS[kind];
+    const title = PAY_PACK_LABELS[kind];
     const bytes = await builtinPdf(title);
     const fields = await scanPayrollTemplate(`${kind}.pdf`, bytes);
     await writePayMaster(customerId, kind, bytes, {
@@ -108,6 +108,6 @@ export async function ensurePayrollTemplates(customerId: string) {
   return masters;
 }
 
-export function isPayrollDocKind(value: string): value is PayrollDocKind {
-  return (PAYROLL_DOC_KINDS as readonly string[]).includes(value);
+export function isPayrollDocKind(value: string): value is PayPackKind {
+  return (PAY_PACK_KINDS as readonly string[]).includes(value);
 }

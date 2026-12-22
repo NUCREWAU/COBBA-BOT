@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { activatePayrollTemplate, generateWorkerPayroll, setPayrollAdminGate } from '@/lib/hire/pay-pack-actions';
-import { PAYROLL_DOC_KINDS, PAYROLL_DOC_LABELS, PAYROLL_PULL_FIELDS, type PayMasterMeta, type PayPackSend, type PayrollDocKind } from '@/lib/hire/pay-pack';
+import { PAY_PACK_KINDS, PAY_PACK_LABELS, PAYROLL_PULL_FIELDS, type PayMasterMeta, type PayPackKind, type PayPackSend } from '@/lib/hire/pay-pack';
 import type { AwardAssessment } from '@/lib/pay/modern-awards';
 
 export type PayrollWorkerCard = {
@@ -13,29 +13,34 @@ export type PayrollWorkerCard = {
   site: string;
   start: string;
   rate: string;
+  email: string;
+  mobile: string;
+  awardLabel: string;
   placementConfirmed: boolean;
-  astuteReady: boolean;
   ready: boolean;
   award: AwardAssessment | null;
+  letterPreview: string;
+  contractPreview: string;
 };
 
 function docStatus(pack: PayPackSend | undefined) {
-  if (pack?.status === 'signed') return 'Signed & emailed to hello@cobbabot.com.au';
-  if (pack?.status === 'sent') return 'Sent for e-sign';
+  if (pack?.status === 'signed') return 'Signed';
+  if (pack?.status === 'sent') return 'Sent for e-sign by SMS and email';
   return 'Not sent';
 }
 
 export function PayrollReadyBoard(props: {
   workers: PayrollWorkerCard[];
-  masters: Partial<Record<PayrollDocKind, PayMasterMeta>>;
-  packs: Record<string, Partial<Record<PayrollDocKind, PayPackSend>>>;
+  masters: Partial<Record<PayPackKind, PayMasterMeta>>;
+  packs: Record<string, Partial<Record<PayPackKind, PayPackSend>>>;
+  astuteUrl: string;
 }) {
   const router = useRouter();
-  const [scan, setScan] = useState<{ kind: PayrollDocKind; note: string } | null>(null);
+  const [scan, setScan] = useState<{ kind: PayPackKind; note: string } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
 
-  async function upload(kind: PayrollDocKind, file: File) {
+  async function upload(kind: PayPackKind, file: File) {
     setError('');
     setScan({ kind, note: 'Reading the document and detecting fields…' });
     const body = new FormData();
@@ -53,7 +58,7 @@ export function PayrollReadyBoard(props: {
     router.refresh();
   }
 
-  async function save(kind: PayrollDocKind) {
+  async function save(kind: PayPackKind) {
     setError('');
     const form = new FormData();
     form.set('kind', kind);
@@ -80,10 +85,10 @@ export function PayrollReadyBoard(props: {
     router.refresh();
   }
 
-  async function toggle(workerId: string, gate: 'placementConfirmed' | 'astuteReady') {
+  async function togglePlacement(workerId: string) {
     const form = new FormData();
     form.set('workerId', workerId);
-    form.set('gate', gate);
+    form.set('gate', 'placementConfirmed');
     await setPayrollAdminGate(form);
     router.refresh();
   }
@@ -92,18 +97,27 @@ export function PayrollReadyBoard(props: {
     <div className="payroll-ready">
       <section className="card">
         <div className="card-h">
-          <div>Candidate e-sign documents<small style={{ display: 'block' }}>Drop a PDF or DOCX. The field scanner inserts the auto-pull fields, then Save activates the template.</small></div>
-          <span className="pill orange">NUCREW ADMIN ONLY</span>
+          <div>Standard e-sign templates<small style={{ display: 'block' }}>Drop a PDF or DOCX for each candidate document, then Save to activate the template.</small></div>
+          <span className="pill orange">COBBA TEAM ONLY</span>
         </div>
         <ul className="doc-builder">
-          {PAYROLL_DOC_KINDS.map((kind) => {
+          {PAY_PACK_KINDS.map((kind, index) => {
             const master = props.masters[kind];
             const active = master?.active !== false && Boolean(master);
             return (
-              <li key={kind} className="doc-builder-row">
+              <li
+                key={kind}
+                className="doc-builder-row"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const file = event.dataTransfer.files[0];
+                  if (file) void upload(kind, file);
+                }}
+              >
                 <div>
-                  <b>{PAYROLL_DOC_LABELS[kind]}</b>
-                  <small>{scan?.kind === kind ? scan.note : master ? `${master.fileName} · ${active ? 'Active template' : 'Scanned — save to activate'}` : 'Drop a PDF or DOCX'}</small>
+                  <b>{index + 1}. {PAY_PACK_LABELS[kind]}</b>
+                  <small>{scan?.kind === kind ? scan.note : master ? `${master.fileName} · ${active ? 'Active template' : 'Scanned — save to activate'}` : 'Drop a PDF or DOCX, or click Drop / replace'}</small>
                   <div className="field-pills">
                     {PAYROLL_PULL_FIELDS.map((field) => {
                       const detected = master?.fields.some((row) => row.id === field.id && row.detected !== false);
@@ -137,7 +151,7 @@ export function PayrollReadyBoard(props: {
         <section key={worker.id} className="card" style={{ marginTop: 14 }}>
           <div className="card-h">
             <div>{worker.name}<small style={{ display: 'block' }}>{worker.role} · {worker.site}{worker.start ? ` · start ${worker.start}` : ''}{worker.rate ? ` · ${worker.rate}` : ''}</small></div>
-            <span className={worker.ready ? 'pill green' : 'pill orange'}>{worker.ready ? 'Payroll ready ✓' : 'Awaiting docs'}</span>
+            <span className={worker.ready ? 'pill green' : 'pill orange'}>{worker.ready ? 'Payroll ready ✓' : 'In progress'}</span>
           </div>
           {worker.award && (
             <div className={worker.award.status === 'above' ? 'award-check ok' : 'award-check bad'}>
@@ -146,23 +160,34 @@ export function PayrollReadyBoard(props: {
               <a href={worker.award.url} target="_blank" rel="noopener noreferrer">View award ↗</a>
             </div>
           )}
-          <ul className="doc-status">
-            {PAYROLL_DOC_KINDS.map((kind) => (
-              <li key={kind}>
-                <b>{PAYROLL_DOC_LABELS[kind]}</b>
-                <span>{docStatus(props.packs[worker.id]?.[kind])}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="pad contract-preview">
+            <div className="lab">Letter of offer preview</div>
+            <p>{worker.letterPreview}</p>
+            <div className="lab">Employment contract preview</div>
+            <p>{worker.contractPreview}</p>
+          </div>
+          <ol className="payroll-steps">
+            {PAY_PACK_KINDS.map((kind, index) => {
+              const pack = props.packs[worker.id]?.[kind];
+              return (
+                <li key={kind}>
+                  <b>{index + 1}. {PAY_PACK_LABELS[kind]}</b>
+                  <span>{docStatus(pack)}</span>
+                  {pack?.token && <a href={`/api/pay/sign/${pack.token}/pdf`} target="_blank" rel="noreferrer">Preview</a>}
+                </li>
+              );
+            })}
+            <li>
+              <b>5. Placed in JobAdder ATS</b>
+              <span>{worker.placementConfirmed ? 'Placed. Astute Payroll setup is ready.' : 'COBBA recruitment team action'}</span>
+              {worker.placementConfirmed && <a href={props.astuteUrl} target="_blank" rel="noopener noreferrer">Open Astute Payroll setup</a>}
+            </li>
+          </ol>
           <div className="pad payroll-actions">
-            <button type="button" className="btn mint" disabled={busy === worker.id} onClick={() => void generate(worker.id)}>{busy === worker.id ? 'Generating…' : 'Generate'}</button>
+            <button type="button" className="btn mint" disabled={busy === worker.id} onClick={() => void generate(worker.id)}>{busy === worker.id ? 'Sending…' : 'Send e-sign documents'}</button>
             <label className="check">
-              <input type="checkbox" checked={worker.placementConfirmed} onChange={() => void toggle(worker.id, 'placementConfirmed')} />
-              Placement — JobAdder confirmed
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={worker.astuteReady} onChange={() => void toggle(worker.id, 'astuteReady')} />
-              Astute Payroll ready (12% Super added)
+              <input type="checkbox" checked={worker.placementConfirmed} onChange={() => void togglePlacement(worker.id)} />
+              Placed in JobAdder ATS
             </label>
           </div>
         </section>

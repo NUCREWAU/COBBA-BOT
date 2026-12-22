@@ -29,7 +29,7 @@ export default async function EnterOfferPage() {
   }));
   return (
     <>
-      <PageHeader product="pay" title="Enter offer" sub="Pick a worker who is Ready to start, then approve the charge rate per hour." />
+      <PageHeader product="pay" title="Enter offer" sub="Pick a worker who is Ready to start, then send the charge rate per hour + GST to the COBBA team." />
       <PayQuoteForm
         canEdit={me.role !== 'viewer'}
         accountApproved={demo || Boolean(customer && isAccountApproved(customer))}

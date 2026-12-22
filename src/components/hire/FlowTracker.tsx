@@ -33,7 +33,7 @@ export function FlowTracker() {
   if (!p) return null;
   const staff = useStaffAccess();
   const flow = FLOWS[p.key];
-  const steps = p.key === 'pay' && !staff ? flow.steps.filter((step) => step.href !== '/portal/pay/workers') : flow.steps;
+  const steps = p.key === 'pay' && !staff ? flow.steps.filter((step) => step.href !== '/portal/pay/workers' && step.href !== '/portal/pay/offers') : flow.steps;
   const at = stepIndex(path, p.key);
   const visibleAt = steps.findIndex((step) => step.label === flow.steps[at]?.label);
   const compact = visibleAt > -1 ? `Step ${visibleAt + 1} of ${steps.length}` : 'Overview';

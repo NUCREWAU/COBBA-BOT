@@ -1,4 +1,4 @@
-import { chargeLabel, hourMoney, isAuState, calculateCharge } from '@/lib/pay/oncosts';
+import { chargeLabel, isAuState, calculateCharge } from '@/lib/pay/oncosts';
 
 export function payrollQuoteSummary(
   offer: {
@@ -33,7 +33,6 @@ export function payrollQuoteSummary(
   }
   if (charge) {
     lines.push(`Charge rate you approve: ${chargeLabel(charge)}`);
-    lines.push(`${hourMoney(charge.incGst)} incl. GST`);
     lines.push('The client approved the all-inclusive charge rate per hour + GST.');
   }
   return lines;

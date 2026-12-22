@@ -14,8 +14,10 @@ import { requireMember } from './session';
 import { cleanSupervisor, supervisorFilled } from './supervisors';
 import { hireDemoEnabled } from './demo-flag';
 import { isAccountApproved } from './setup';
-import { chargeLabel, clientCharge, isAuState, money } from '@/lib/pay/oncosts';
-import { assessAward } from '@/lib/pay/modern-awards';
+import { chargeLabel, clientCharge, isPayQuoteState, money } from '@/lib/pay/oncosts';
+import { assessAward, awardByCode } from '@/lib/pay/modern-awards';
+import { sendApprovedOfferDocuments } from './pay-pack-actions';
+import { nucrewTeamActor } from './team-gate';
 
 const QuoteSchema = z.object({
   workerId: z.string().trim().min(1, 'Pick a worker who is Ready to start'),
@@ -41,6 +43,8 @@ const QuoteSchema = z.object({
   poFrequency: z.string().trim().max(40).optional(),
   poNumber: z.string().trim().max(40).optional(),
   agreeTerms: z.string().optional(),
+  awardCode: z.string().trim().min(1, 'Choose the Modern Award'),
+  awardClassificationId: z.string().trim().min(1, 'Choose the award classification'),
 });
 
 const ApproveSchema = z.object({
@@ -75,7 +79,8 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
   if (parsed.data.agreeTerms !== 'yes') return { error: 'Tick I agree to these terms before submitting the offer.' };
   const start = isoDate(parsed.data.startDate);
   if (!start) return { error: 'Use DD/MM/YYYY for the start date.' };
-  if (!isAuState(parsed.data.state)) return { error: 'Choose an Australian state.' };
+  if (!isPayQuoteState(parsed.data.state)) return { error: 'Cobba Pay quotes are available for WA and QLD. Other states are coming soon.' };
+  if (!awardByCode(parsed.data.awardCode)) return { error: 'Choose a Modern Award from the list.' };
   if (!(await accountApproved(me.customerId))) return { error: 'Customer set-up must be approved before this offer can move to Pending.' };
   const poRequired = parsed.data.poRequired === 'yes';
   const poFrequency = parsed.data.poFrequency ?? '';
@@ -98,7 +103,13 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
   const loaded = await loadOnboard(me.customerId);
   const worker = loaded.mobilising.find((person) => person.id === parsed.data.workerId && person.ready);
   if (!worker) return { error: 'Pick a worker who is Ready to start in Cobba Onboard.' };
-  const award = assessAward({ role: worker.role, payRate: parsed.data.hourlyRate, rateStructure: parsed.data.rateStructure });
+  const award = assessAward({
+    role: worker.role,
+    payRate: parsed.data.hourlyRate,
+    rateStructure: parsed.data.rateStructure,
+    code: parsed.data.awardCode,
+    classificationId: parsed.data.awardClassificationId,
+  });
   if (award.status === 'below') {
     return { error: `Pay rate is ${money(award.shortfall)}/hr below the ${award.code} minimum of ${money(award.minimum)}/hr. Raise the hourly rate before sending to Pending.` };
   }
@@ -121,6 +132,7 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
     quote: {
       state: parsed.data.state,
       awardId: award.code,
+      awardClassificationId: award.classificationId,
       awardLabel: `${award.title} · ${award.classification}`,
       awardCheck: award,
       rateStructure: parsed.data.rateStructure as RateStructure,
@@ -146,7 +158,8 @@ export async function submitQuote(_prev: PayFormState, form: FormData): Promise<
   });
   await writePortalState(state);
   refreshPay();
-  redirect('/portal/pay/offers?submitted=1');
+  const staff = Boolean(await nucrewTeamActor());
+  redirect(staff ? '/portal/pay/offers?submitted=1' : '/portal/pay?submitted=1');
 }
 
 export async function overrideOfferAward(form: FormData) {
@@ -174,6 +187,8 @@ export async function overrideOfferAward(form: FormData) {
 }
 
 export async function approveOffer(_prev: PayFormState, form: FormData): Promise<PayFormState> {
+  const actor = await nucrewTeamActor();
+  if (!actor) return { error: 'The COBBA team approves pending offers.' };
   const me = await requireMember();
   if (me.role === 'viewer') return { error: 'You need manager access to approve an offer.' };
   const parsed = ApproveSchema.safeParse(Object.fromEntries(form));
@@ -198,10 +213,12 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
   };
   const people = await getOnboardPeople(me.customerId);
   const person = people.find((row) => row.id === offer.workerId || candidateName(row.candidate) === offer.name);
-  if (!state.payWorkers.some((row) => row.name === offer.name)) {
+  const workerId = offer.workerId ?? offer.id;
+  const legalName = (offer.workerId && state.workers[offer.workerId]?.legalName) || offer.name;
+  if (!state.payWorkers.some((row) => row.id === workerId || row.name === offer.name)) {
     state.payWorkers.unshift({
-      id: offer.workerId ?? offer.id,
-      name: offer.name,
+      id: workerId,
+      name: legalName,
       role: offer.role,
       site: offer.site,
       startDate: start,
@@ -209,10 +226,20 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
       mobile: offer.mobile || person?.candidate.mobile || null,
       rate: offer.rate,
       roster: offer.roster,
+      awardLabel: offer.quote?.awardLabel,
       checklist: { placement: false, letter: false, contract: false, whs: false, atd: false, astute: false },
       payrollReady: false,
       super12Active: false,
     });
+  } else {
+    const existing = state.payWorkers.find((row) => row.id === workerId || row.name === offer.name);
+    if (existing) {
+      existing.startDate = start;
+      existing.rate = offer.rate;
+      existing.awardLabel = offer.quote?.awardLabel;
+      existing.email = existing.email || offer.email || person?.candidate.email || null;
+      existing.mobile = existing.mobile || offer.mobile || person?.candidate.mobile || null;
+    }
   }
   await writePortalState(state);
   const customer = await getCustomer(me.customerId);
@@ -221,8 +248,13 @@ export async function approveOffer(_prev: PayFormState, form: FormData): Promise
   } catch {
     // The offer stays accepted if the payroll ping cannot be sent in local review.
   }
+  try {
+    await sendApprovedOfferDocuments(me.customerId, workerId);
+  } catch {
+    // Approval still moves the worker to Payroll ready if the e-sign invite cannot be sent.
+  }
   refreshPay();
-  redirect('/portal/pay/offers?approved=1');
+  redirect('/portal/pay/workers?approved=1');
 }
 
 export async function togglePayStep(form: FormData) {

@@ -7,7 +7,7 @@ import { sendEmail } from './integrations/graph';
 import { sendSms } from './integrations/sms';
 import { safeOrigin } from '@/lib/http/origin';
 import { requireNucrewTeam } from './team-gate';
-import { isPayPackKind, PAY_PACK_KINDS, PAY_PACK_LABELS, PAYROLL_DOC_KINDS, PAYROLL_DOC_LABELS, type PayPackKind } from './pay-pack';
+import { isPayPackKind, PAY_PACK_KINDS, PAY_PACK_LABELS, type PayPackKind } from './pay-pack';
 import { ensurePayrollTemplates } from './payroll-templates';
 import { buildPayPackPdf } from './pay-pack-pdf';
 import { readPayMasterFile, readPayMasters, readPayPacks, writePayMaster, writePayPackPdf, writePayPackSend, writePaySignRecord } from './pay-pack-store';
@@ -73,6 +73,7 @@ async function sendOne(input: {
   }
   const customer = await getCustomer(input.customerId);
   const offer = state.offers.find((row) => row.workerId === worker.id || row.name === worker.name);
+  const nameParts = worker.name.trim().split(/\s+/);
   const particulars = {
     title: PAY_PACK_LABELS[input.kind],
     candidateName: worker.name,
@@ -84,6 +85,11 @@ async function sendOne(input: {
     startDate: startLabel(worker.startDate),
     rate: worker.rate || offer?.rate || 'As quoted',
     roster: worker.roster || offer?.roster || 'As quoted',
+    award: offer?.quote?.awardCheck?.title || offer?.quote?.awardLabel || worker.awardLabel || '',
+    classification: offer?.quote?.awardCheck?.classification || '',
+    mobile: mobile || '',
+    firstName: nameParts[0] || worker.name,
+    lastName: nameParts.slice(1).join(' '),
   };
   const pdf = await buildPayPackPdf(bytes, master.contentType, particulars);
   const token = crypto.randomUUID().replace(/-/g, '');
@@ -146,27 +152,40 @@ export async function generateAndSendPayPack(form: FormData): Promise<{ error: s
 }
 
 async function syncWorkerReady(customerId: string, workerId: string) {
-  const [state, packs, masters] = await Promise.all([readPortalState(), readPayPacks(customerId), readPayMasters(customerId)]);
+  const [state, packs] = await Promise.all([readPortalState(), readPayPacks(customerId)]);
   const worker = state.payWorkers.find((row) => row.id === workerId);
   if (!worker) return;
-  const required = PAYROLL_DOC_KINDS.filter((kind) => masters[kind] && masters[kind]?.active !== false);
-  const signed = required.length > 0 && required.every((kind) => packs[workerId]?.[kind]?.status === 'signed');
-  const ready = signed && Boolean(worker.placementConfirmed) && Boolean(worker.astuteReady);
+  const signed = PAY_PACK_KINDS.every((kind) => packs[workerId]?.[kind]?.status === 'signed');
+  const ready = signed && Boolean(worker.placementConfirmed);
+  worker.checklist.letter = packs[workerId]?.letter?.status === 'signed';
+  worker.checklist.contract = packs[workerId]?.contract?.status === 'signed';
+  worker.checklist.whs = packs[workerId]?.whs?.status === 'signed';
+  worker.checklist.atd = packs[workerId]?.atd?.status === 'signed';
+  worker.checklist.placement = Boolean(worker.placementConfirmed);
   worker.payrollReady = ready;
   worker.super12Active = ready;
+  worker.astuteReady = Boolean(worker.placementConfirmed);
   await writePortalState(state);
+}
+
+export async function sendApprovedOfferDocuments(customerId: string, workerId: string) {
+  await ensurePayrollTemplates(customerId);
+  const origin = await safeOrigin();
+  for (const kind of ['letter', 'contract'] as const) {
+    await sendOne({ customerId, workerId, kind, origin });
+  }
 }
 
 export async function activatePayrollTemplate(form: FormData) {
   await requireNucrewTeam();
   const me = await requireMember();
   const kind = String(form.get('kind') ?? '');
-  if (!(PAYROLL_DOC_KINDS as readonly string[]).includes(kind)) return { error: 'Choose a payroll document.' };
+  if (!isPayPackKind(kind)) return { error: 'Choose a payroll document.' };
   const masters = await readPayMasters(me.customerId);
-  const master = masters[kind as (typeof PAYROLL_DOC_KINDS)[number]];
-  const bytes = await readPayMasterFile(me.customerId, kind as (typeof PAYROLL_DOC_KINDS)[number]);
+  const master = masters[kind];
+  const bytes = await readPayMasterFile(me.customerId, kind);
   if (!master || !bytes) return { error: 'Drop the document before saving the template.' };
-  await writePayMaster(me.customerId, kind as (typeof PAYROLL_DOC_KINDS)[number], bytes, { ...master, active: true, savedAt: new Date().toISOString() });
+  await writePayMaster(me.customerId, kind, bytes, { ...master, active: true, savedAt: new Date().toISOString() });
   refreshPay();
   return { ok: true as const };
 }
@@ -176,13 +195,10 @@ export async function generateWorkerPayroll(form: FormData): Promise<{ error: st
   const me = await requireMember();
   const workerId = String(form.get('workerId') ?? '');
   await ensurePayrollTemplates(me.customerId);
-  const masters = await readPayMasters(me.customerId);
-  const ready = PAYROLL_DOC_KINDS.filter((kind) => masters[kind]?.active !== false && masters[kind]);
-  if (!ready.length) return { error: 'Save at least one payroll document template first.' };
   const origin = await safeOrigin();
   const sent: string[] = [];
-  for (const kind of ready) {
-    const result = await sendPayrollDocument({ customerId: me.customerId, workerId, kind, origin });
+  for (const kind of PAY_PACK_KINDS) {
+    const result = await sendOne({ customerId: me.customerId, workerId, kind, origin });
     if ('error' in result) return result;
     sent.push(result.title);
   }
@@ -191,77 +207,18 @@ export async function generateWorkerPayroll(form: FormData): Promise<{ error: st
   return { ok: true, message: `Sent ${sent.length} document${sent.length === 1 ? '' : 's'} for e-sign.` };
 }
 
-async function sendPayrollDocument(input: {
-  customerId: string;
-  workerId: string;
-  kind: (typeof PAYROLL_DOC_KINDS)[number];
-  origin: string;
-}): Promise<{ error: string } | { title: string }> {
-  const state = await readPortalState();
-  const worker = state.payWorkers.find((row) => row.id === input.workerId);
-  if (!worker) return { error: 'That worker was not found.' };
-  const masters = await readPayMasters(input.customerId);
-  const master = masters[input.kind];
-  const bytes = master ? await readPayMasterFile(input.customerId, input.kind) : null;
-  if (!master || !bytes || master.active === false) return { error: `Save the ${PAYROLL_DOC_LABELS[input.kind]} template first.` };
-  const lookedUp = await contactFor(worker.id, worker.name, input.customerId);
-  const email = (worker.email || lookedUp.email || '').trim();
-  if (!email) return { error: `Add ${worker.name}'s email before sending the e-sign pack.` };
-  worker.email = email;
-  worker.mobile = worker.mobile || lookedUp.mobile;
-  await writePortalState(state);
-  const customer = await getCustomer(input.customerId);
-  const offer = state.offers.find((row) => row.workerId === worker.id || row.name === worker.name);
-  const title = PAYROLL_DOC_LABELS[input.kind];
-  const particulars = {
-    title,
-    candidateName: worker.name,
-    candidateEmail: email,
-    companyName: customer?.name || 'Client',
-    companyAbn: customer?.abn || '',
-    role: worker.role,
-    site: worker.site,
-    startDate: startLabel(worker.startDate),
-    rate: worker.rate || offer?.rate || 'As quoted',
-    roster: worker.roster || offer?.roster || 'As quoted',
-  };
-  const pdf = await buildPayPackPdf(bytes, master.contentType, particulars);
-  const token = crypto.randomUUID().replace(/-/g, '');
-  const sentAt = new Date().toISOString();
-  await writePayPackPdf(input.customerId, token, pdf);
-  await writePaySignRecord({
-    token,
-    customerId: input.customerId,
-    workerId: worker.id,
-    kind: input.kind,
-    ...particulars,
-    status: 'sent',
-    sentAt,
-    signedAt: null,
-    signatureName: null,
-  });
-  await writePayPackSend(input.customerId, worker.id, input.kind, { token, status: 'sent', sentAt, signedAt: null, to: email });
-  const link = `${input.origin}/pay/sign/${token}`;
-  const html = `<p>Hi ${escapeHtml(particulars.candidateName)},</p><p>Please review and sign your ${escapeHtml(title)}.</p><p>Role: ${escapeHtml(particulars.role)}<br>Site: ${escapeHtml(particulars.site)}<br>Start date: ${escapeHtml(particulars.startDate)}<br>Pay rate: ${escapeHtml(particulars.rate)}</p><p><a href="${escapeHtml(link)}">Open and sign</a></p><p>Sent from hello@cobbabot.com.au.</p>`;
-  try {
-    await sendEmail({ name: worker.name, email }, `Please sign: ${title}`, html);
-  } catch {
-    // The signing link is still stored when mailbox delivery is unavailable.
-  }
-  return { title };
-}
-
 export async function setPayrollAdminGate(form: FormData) {
   const actor = await requireNucrewTeam();
   void actor;
   const me = await requireMember();
   const workerId = String(form.get('workerId') ?? '');
   const gate = String(form.get('gate') ?? '');
-  if (gate !== 'placementConfirmed' && gate !== 'astuteReady') throw new Error('That check was not found.');
+  if (gate !== 'placementConfirmed') throw new Error('That check was not found.');
   const state = await readPortalState();
   const worker = state.payWorkers.find((row) => row.id === workerId);
   if (!worker) throw new Error('That worker was not found.');
-  worker[gate] = !worker[gate];
+  worker.placementConfirmed = !worker.placementConfirmed;
+  worker.checklist.placement = Boolean(worker.placementConfirmed);
   await writePortalState(state);
   await syncWorkerReady(me.customerId, workerId);
   refreshPay();

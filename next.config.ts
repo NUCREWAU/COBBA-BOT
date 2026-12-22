@@ -51,9 +51,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/((?!api/portal/setup/credit-pdf$|api/portal/hire/cv$|api/pay/sign/.+/pdf$).*)", headers: securityHeaders("deny") },
+      { source: "/((?!api/portal/setup/credit-pdf$|api/portal/hire/cv$|api/portal/onboard/cv$|api/pay/sign/.+/pdf$).*)", headers: securityHeaders("deny") },
       { source: "/api/portal/setup/credit-pdf", headers: securityHeaders("sameorigin") },
       { source: "/api/portal/hire/cv", headers: securityHeaders("sameorigin") },
+      { source: "/api/portal/onboard/cv", headers: securityHeaders("sameorigin") },
       { source: "/api/pay/sign/:token/pdf", headers: securityHeaders("sameorigin") },
     ];
   },

@@ -1,6 +1,13 @@
 export const AU_STATES = ['WA', 'QLD', 'NSW', 'VIC', 'SA', 'TAS', 'NT', 'ACT'] as const;
 export type AuState = (typeof AU_STATES)[number];
 
+export const PAY_QUOTE_STATES = ['WA', 'QLD'] as const;
+export type PayQuoteState = (typeof PAY_QUOTE_STATES)[number];
+
+export function isPayQuoteState(value: string | null | undefined): value is PayQuoteState {
+  return PAY_QUOTE_STATES.includes(value as PayQuoteState);
+}
+
 export const FY_OPTIONS = ['2026-27', '2025-26'] as const;
 export type PayFy = (typeof FY_OPTIONS)[number];
 

@@ -2,18 +2,19 @@ export const PAY_PACK_KINDS = ['letter', 'contract', 'whs', 'atd'] as const;
 
 export type PayPackKind = (typeof PAY_PACK_KINDS)[number];
 
-export const PAYROLL_DOC_KINDS = ['contract', 'tfn', 'superChoice', 'bank', 'fairwork'] as const;
+export const PAYROLL_DOC_KINDS = ['letter', 'contract', 'whs', 'atd'] as const;
 
 export type PayrollDocKind = (typeof PAYROLL_DOC_KINDS)[number];
 
-export type EsignKind = PayPackKind | PayrollDocKind;
+export const LEGACY_PAYROLL_DOC_KINDS = ['tfn', 'superChoice', 'bank', 'fairwork'] as const;
+
+export type EsignKind = PayPackKind | (typeof LEGACY_PAYROLL_DOC_KINDS)[number];
 
 export const PAYROLL_DOC_LABELS: Record<PayrollDocKind, string> = {
-  contract: 'Signed employment contract',
-  tfn: 'TFN declaration',
-  superChoice: 'Super choice form',
-  bank: 'Bank details',
-  fairwork: 'Fair Work Information Statement / Casual Employment Information Statement',
+  letter: 'Letter of offer',
+  contract: 'Employment contract',
+  whs: 'WHS induction',
+  atd: 'Authority to deduct form',
 };
 
 export const PAYROLL_PULL_FIELDS = [
@@ -29,14 +30,14 @@ export const PAYROLL_PULL_FIELDS = [
 ] as const;
 
 export function isEsignKind(value: string): value is EsignKind {
-  return (PAY_PACK_KINDS as readonly string[]).includes(value) || (PAYROLL_DOC_KINDS as readonly string[]).includes(value);
+  return (PAY_PACK_KINDS as readonly string[]).includes(value) || (LEGACY_PAYROLL_DOC_KINDS as readonly string[]).includes(value);
 }
 
 export const PAY_PACK_LABELS: Record<PayPackKind, string> = {
-  letter: 'Letter of Offer',
-  contract: 'Employment Contract',
-  whs: 'WHS Induction',
-  atd: 'Authority to Deduct Form',
+  letter: 'Letter of offer',
+  contract: 'Employment contract',
+  whs: 'WHS induction',
+  atd: 'Authority to deduct form',
 };
 
 export function isPayPackKind(value: string): value is PayPackKind {
@@ -75,6 +76,11 @@ export type PaySignRecord = {
   startDate: string;
   rate: string;
   roster: string;
+  award?: string;
+  classification?: string;
+  mobile?: string;
+  firstName?: string;
+  lastName?: string;
   status: 'sent' | 'signed';
   sentAt: string;
   signedAt: string | null;

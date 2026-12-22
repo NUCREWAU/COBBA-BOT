@@ -4,7 +4,13 @@ import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import type { PaySignRecord } from './pay-pack';
 
-export type PayParticulars = Pick<PaySignRecord, 'title' | 'candidateName' | 'candidateEmail' | 'companyName' | 'companyAbn' | 'role' | 'site' | 'startDate' | 'rate' | 'roster'>;
+export type PayParticulars = Pick<PaySignRecord, 'title' | 'candidateName' | 'candidateEmail' | 'companyName' | 'companyAbn' | 'role' | 'site' | 'startDate' | 'rate' | 'roster'> & {
+  award?: string;
+  classification?: string;
+  mobile?: string;
+  firstName?: string;
+  lastName?: string;
+};
 
 function wrap(value: string, width: number) {
   const words = value.split(/\s+/).filter(Boolean);
@@ -68,15 +74,20 @@ async function appendParticulars(pdf: PDFDocument, particulars: PayParticulars, 
   y -= 28;
   const rows = [
     ['Candidate', particulars.candidateName],
+    ['First name', particulars.firstName || ''],
+    ['Last name', particulars.lastName || ''],
     ['Candidate email', particulars.candidateEmail],
+    ['Mobile', particulars.mobile || ''],
     ['Client / company', particulars.companyName],
     ['ABN', particulars.companyAbn || 'Not recorded'],
     ['Role', particulars.role],
     ['Site', particulars.site],
     ['Start date', particulars.startDate],
-    ['Approved quote', particulars.rate || 'As quoted'],
+    ['Modern Award', particulars.award || ''],
+    ['Classification', particulars.classification || ''],
+    ['Pay rate', particulars.rate || 'As quoted'],
     ['Roster', particulars.roster || 'As quoted'],
-  ];
+  ].filter((row) => row[1]);
   for (const [label, value] of rows) {
     page.drawText(label, { x: 48, y, size: 10, font, color: rgb(0.35, 0.35, 0.38) });
     y -= 16;

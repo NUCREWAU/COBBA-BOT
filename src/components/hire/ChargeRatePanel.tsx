@@ -43,8 +43,6 @@ export function ChargeRatePanel({
   const [open, setOpen] = useState<string | null>(null);
   const [penalty, setPenalty] = useState<number | null>(null);
   const shown = penalty ? clientCharge({ base: quote.base * penalty, state: quote.state }) : quote;
-  const baseShare = shown.charge > 0 ? (shown.base / shown.charge) * 100 : 0;
-  const oncostShare = shown.charge > 0 ? (shown.oncosts / shown.charge) * 100 : 0;
   const superAmount = lineAmount(shown, 'super');
   const payrollAmount = lineAmount(shown, 'payrollTax') + lineAmount(shown, 'mentalHealth') + lineAmount(shown, 'covid');
   const compAmount = lineAmount(shown, 'workersComp');
@@ -96,16 +94,7 @@ export function ChargeRatePanel({
           <b className="charge-figure">{money(shown.charge)} / hr + GST</b>
           <span className="margin-pill">✓ 0% recruitment margin applied</span>
         </div>
-        <p className="setup-copy">{money(shown.incGst)} incl. GST{penalty ? ` · ${penalty.toFixed(1)}× hour` : ''}</p>
-      </div>
-      <div className="proportion" aria-hidden="true">
-        <span style={{ width: `${baseShare}%` }} />
-        <i style={{ width: `${oncostShare}%` }} />
-      </div>
-      <div className="proportion-legend">
-        <span><i className="swatch mint" /> {baseShare.toFixed(0)}% Base wage ({money(shown.base)})</span>
-        <span><i className="swatch slate" /> {oncostShare.toFixed(0)}% On-costs ({money(shown.oncosts)})</span>
-        <span className="margin-legend">✓ 0% Recruitment margin</span>
+        {penalty ? <p className="setup-copy">{penalty.toFixed(1)}× hour</p> : null}
       </div>
       <div className="charge-grid">
         {tiles.map((tile) => (
@@ -148,7 +137,6 @@ export function ChargeRatePanel({
         <div className="charge-approve">
           <div>
             <b>{money(quote.charge)} + GST</b>
-            <small>{money(quote.incGst)} incl. GST</small>
           </div>
           <button className="btn mint" type="submit" form={formId} disabled={submitDisabled}>Send offer to Pending →</button>
         </div>

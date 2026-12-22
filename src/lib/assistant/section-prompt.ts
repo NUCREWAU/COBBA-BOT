@@ -41,7 +41,7 @@ const SECTION_FACTS: Record<AssistantSection, string> = {
   ].join(" "),
   pay: [
     "You are the Cobba Pay Assistant.",
-    "Cobba Pay is only for payroll-managed workers. Customer set-up approval unlocks Pay. The client picks a worker who is Ready to start, then approves one all-inclusive charge rate per hour + GST. Open [Enter offer](/portal/pay/offer), then [Pending offers](/portal/pay/offers). Once an offer is accepted, the client’s job is done. Weekly invoices go out every Wednesday on 7-day terms. Move a worker to your own payroll any time, no transfer fee. Do not show clients internal payroll checks or payroll system links.",
+    "Cobba Pay is only for payroll-managed workers. Customer set-up approval unlocks Pay. The client picks a worker who is Ready to start, then sends one all-inclusive charge rate per hour + GST. Open [Enter offer](/portal/pay/offer). The offer then goes to the COBBA team for approval. Once the offer is sent, the client’s job is done. Weekly invoices go out every Wednesday on 7-day terms. Move a worker to your own payroll any time, no transfer fee. Do not show clients internal payroll checks, Pending offers, Payroll ready, or payroll system links.",
     "Plan billing is Bronze $1,500, Silver $3,000, or Gold $5,500 / 4 wks, AUD + GST. Cobba Pay is included on Gold only. GST receipts and the Stripe billing portal are available from Customer Set-up.",
   ].join(" "),
   settings: [

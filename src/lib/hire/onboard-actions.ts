@@ -18,6 +18,7 @@ import { writeRegisterRecord } from './registration-store';
 import { buildMobeZip } from './mobe-zip';
 import { loadOnboard, readPortalState, writePortalState, type WorkerRecord } from './portal-state';
 import { requireMember } from './session';
+import { attachPendingCv } from './onboard-cv-store';
 
 export type OnboardState = { ok?: boolean; name?: string; error?: string };
 
@@ -181,6 +182,8 @@ export async function deployHire(form: FormData) {
     consultant: contacts.consultant,
     client: contacts.client,
     medicalBooking: state.workers[person.id]?.medicalBooking ?? null,
+    legalName: state.workers[person.id]?.legalName ?? null,
+    cvFileName: state.workers[person.id]?.cvFileName ?? null,
   };
   await writePortalState(state);
   await openRegistration(me.customerId, person, template);
@@ -296,6 +299,8 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
     });
   }
 
+  const cvUploadId = String(form.get('cvUploadId') ?? '').trim();
+  const storedCv = cvUploadId ? await attachPendingCv(me.customerId, cvUploadId, personId) : null;
   state.workers[personId] = {
     deployed: true,
     templateId: template.id,
@@ -308,6 +313,8 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
     consultant: contacts.consultant,
     client: contacts.client,
     medicalBooking: null,
+    legalName: `${hire.firstName} ${hire.surname}`.trim(),
+    cvFileName: storedCv?.fileName ?? null,
   };
   await writePortalState(state);
   await openRegistration(me.customerId, {
@@ -393,7 +400,7 @@ export async function chooseEmployment(form: FormData) {
   }
   await writePortalState(state);
   refreshOnboard();
-  redirect(choice === 'pay' ? '/portal/pay/offers' : `/portal/onboard/mobilising?c=${personId}`);
+  redirect(choice === 'pay' ? '/portal/pay/offer' : `/portal/onboard/mobilising?c=${personId}`);
 }
 
 export async function saveTemplateBuilder(templateJson: string) {

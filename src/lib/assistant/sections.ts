@@ -68,7 +68,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     actions: [
       { label: "Open billing portal", kind: "billing" },
       { label: "GST receipts", href: "/portal/setup#billing", kind: "link" },
-      { label: "Pending offers", href: "/portal/pay/offers", kind: "link" },
+      { label: "Enter offer", href: "/portal/pay/offer", kind: "link" },
     ],
     subjectTag: "[Cobba Pay]",
   },

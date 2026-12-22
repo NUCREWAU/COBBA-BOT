@@ -7,7 +7,7 @@ import { ChargeRatePanel } from '@/components/hire/ChargeRatePanel';
 
 export function PayQuoteSummary({ quote, role = '' }: { quote: PayQuoteDetails; role?: string }) {
   const charge = isAuState(quote.state) ? clientCharge({ base: quote.hourlyRate, state: quote.state }) : quote.charge ?? null;
-  const award = quote.awardCheck ?? assessAward({ role, payRate: quote.hourlyRate, rateStructure: quote.rateStructure, code: quote.awardId, classificationId: undefined });
+  const award = quote.awardCheck ?? assessAward({ role, payRate: quote.hourlyRate, rateStructure: quote.rateStructure, code: quote.awardId, classificationId: quote.awardClassificationId });
   return (
     <div className="quote-summary">
       <p className="rates-valid">{RATES_VALID_NOTICE}</p>
