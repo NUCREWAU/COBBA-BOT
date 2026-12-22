@@ -1,11 +1,13 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { hireDemoEnabled } from './demo-flag';
-import { DEMO_ACTIVITY, DEMO_CUSTOMER, DEMO_FUNNELS, DEMO_HIRED, DEMO_INTERVIEWS, DEMO_ONBOARD_FEED, DEMO_ONBOARD_TODAY, DEMO_OVERVIEW_ACTIVITY, DEMO_RECEIPTS, DEMO_SHORTLIST, DEMO_SITES, DEMO_VACANCIES } from './demo';
+import { DEMO_ACTIVITY, DEMO_CUSTOMER, DEMO_FUNNELS, DEMO_HIRED, DEMO_INTERVIEWS, DEMO_ONBOARD_FEED, DEMO_ONBOARD_TODAY, DEMO_OVERVIEW_ACTIVITY, DEMO_RECEIPTS, DEMO_SHORTLIST, DEMO_STAGE_CANDIDATES, DEMO_SITES, DEMO_VACANCIES } from './demo';
+import { createAdminClient } from '@/lib/supabase/admin';
+import type { CandidateCv } from './cv';
 import type { BillingReceipt, HireCustomer } from './customer';
 
-export const VACANCY_STEPS = ['Lodged', 'Team checks ad', 'Searching', 'Shortlist', 'Interview', 'Hired'] as const
-const STATUS_INDEX: Record<string, number> = { lodged: 0, team_check: 1, searching: 2, shortlist: 3, interview: 4, hired: 5, closed: 5 };
+export const VACANCY_STEPS = ['Lodged', 'Searching', 'Team checks ad', 'Shortlist', 'Interview', 'Hired'] as const
+const STATUS_INDEX: Record<string, number> = { lodged: 0, searching: 1, team_check: 1, shortlist: 3, interview: 4, hired: 5, closed: 5 };
 export const stepIndex = (status: string) => STATUS_INDEX[status] ?? 0;
 
 export type Vacancy = {
@@ -81,14 +83,26 @@ export async function getActivity(customerId: string, vacancyId?: string, limit 
 
 export type ShortlistRow = {
   id: string; stage: string; stars: number | null; headline: string | null; why: string[]; flag: string | null;
-  candidate: { id: string; first_name: string; last_initial: string; mobile: string | null; email: string | null };
+  candidate: { id: string; first_name: string; last_initial: string; mobile: string | null; email: string | null; location?: string | null; hasFile?: boolean };
   vacancy: { id: string; title: string; customer_id: string };
   form: { label: string; value: string }[];
   refs: { id: string; referee_label: string; status: string; summary: string | null; file_url?: string | null; file_name?: string | null; completed_at?: string | null }[];
 };
 
-const SHORTLIST_SELECT = 'id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary, completed_at)';
-const SHORTLIST_SELECT_FILES = 'id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary, completed_at, file_url, file_name)';
+export type StageCandidate = {
+  id: string;
+  stage: string;
+  headline: string | null;
+  vacancyId: string;
+  candidate: CandidateCv;
+};
+
+const SHORTLIST_SELECT = 'id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email, location), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary, completed_at)';
+const SHORTLIST_SELECT_FILES = 'id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email, location), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary, completed_at, file_url, file_name)';
+const SHORTLIST_SELECT_CV = 'id, stage, stars, headline, why, flag, shortlisted_at, hire_candidates(id, first_name, last_initial, mobile, email, location, cv_url, resume_url, cv_path), vacancies!inner(id, title, customer_id), form_answers(answers), candidate_references(id, referee_label, status, summary, completed_at, file_url, file_name)';
+const STAGE_SELECT = 'id, stage, headline, candidate_id, hire_candidates(id, first_name, last_initial, location), vacancies!inner(id, title, customer_id)';
+const STAGE_SELECT_CV = 'id, stage, headline, candidate_id, hire_candidates(id, first_name, last_initial, location, cv_url, resume_url, cv_path), vacancies!inner(id, title, customer_id)';
+const STAGE_LIST = ['shortlisted', 'interested', 'contacted'] as const;
 
 export async function getShortlist(customerId: string, stages = ['shortlisted', 'interview']): Promise<ShortlistRow[]> {
   if (hireDemoEnabled()) return DEMO_SHORTLIST.filter((row) => stages.includes(row.stage));
@@ -98,7 +112,8 @@ export async function getShortlist(customerId: string, stages = ['shortlisted', 
     .in('stage', stages)
     .eq('vacancies.customer_id', customerId)
     .order('shortlisted_at', { ascending: false });
-  let { data, error } = await query(SHORTLIST_SELECT_FILES);
+  let { data, error } = await query(SHORTLIST_SELECT_CV);
+  if (error && /cv_url|resume_url|cv_path/i.test(error.message)) ({ data, error } = await query(SHORTLIST_SELECT_FILES));
   if (error && /file_url|file_name/i.test(error.message)) {
     ({ data, error } = await query(SHORTLIST_SELECT));
   }
@@ -107,13 +122,83 @@ export async function getShortlist(customerId: string, stages = ['shortlisted', 
     id: string; stage: string; stars: number | null; headline: string | null; why: string[] | null; flag: string | null;
     hire_candidates: unknown; vacancies: unknown; form_answers: unknown; candidate_references: ShortlistRow['refs'] | null;
   }>;
-  return rows.map((r) => ({
-    id: r.id, stage: r.stage, stars: r.stars, headline: r.headline, why: r.why ?? [], flag: r.flag,
-    candidate: one(r.hire_candidates as ShortlistRow['candidate'] | ShortlistRow['candidate'][] | null)!,
-    vacancy: one(r.vacancies as ShortlistRow['vacancy'] | ShortlistRow['vacancy'][] | null)!,
-    form: ((one(r.form_answers) as { answers?: { label: string; value: string }[] } | null)?.answers) ?? [],
-    refs: (r.candidate_references ?? []) as ShortlistRow['refs'],
-  }));
+  return rows.map((r) => {
+    const candidate = one(r.hire_candidates as (ShortlistRow['candidate'] & { cv_url?: string | null; resume_url?: string | null; cv_path?: string | null }) | Array<ShortlistRow['candidate'] & { cv_url?: string | null; resume_url?: string | null; cv_path?: string | null }> | null)!;
+    return {
+      id: r.id, stage: r.stage, stars: r.stars, headline: r.headline, why: r.why ?? [], flag: r.flag,
+      candidate: {
+        id: candidate.id, first_name: candidate.first_name, last_initial: candidate.last_initial,
+        mobile: candidate.mobile, email: candidate.email, location: candidate.location ?? null,
+        hasFile: Boolean(candidate.cv_url || candidate.resume_url || candidate.cv_path),
+      },
+      vacancy: one(r.vacancies as ShortlistRow['vacancy'] | ShortlistRow['vacancy'][] | null)!,
+      form: ((one(r.form_answers) as { answers?: { label: string; value: string }[] } | null)?.answers) ?? [],
+      refs: (r.candidate_references ?? []) as ShortlistRow['refs'],
+    };
+  });
+}
+
+function stageCandidate(row: {
+  id: string; stage: string; headline: string | null; vacancyId: string;
+  candidate: { id: string; first_name: string; last_initial: string; location?: string | null; cv_url?: string | null; resume_url?: string | null; cv_path?: string | null };
+  role: string;
+  form?: { label: string; value: string }[];
+}): StageCandidate {
+  return {
+    id: row.id,
+    stage: row.stage,
+    headline: row.headline,
+    vacancyId: row.vacancyId,
+    candidate: {
+      id: row.candidate.id,
+      first_name: row.candidate.first_name,
+      last_initial: row.candidate.last_initial,
+      headline: row.headline,
+      role: row.role,
+      location: row.candidate.location ?? null,
+      hasFile: Boolean(row.candidate.cv_url || row.candidate.resume_url || row.candidate.cv_path),
+      form: row.form,
+    },
+  };
+}
+
+export async function getStageCandidates(customerId: string, vacancyId: string): Promise<StageCandidate[]> {
+  if (hireDemoEnabled()) {
+    const shortlisted = DEMO_SHORTLIST
+      .filter((row) => row.vacancy.id === vacancyId && row.stage === 'shortlisted')
+      .map((row) => stageCandidate({
+        id: row.id, stage: row.stage, headline: row.headline, vacancyId,
+        candidate: row.candidate, role: row.vacancy.title, form: row.form,
+      }));
+    return [...shortlisted, ...DEMO_STAGE_CANDIDATES.filter((row) => row.vacancyId === vacancyId)];
+  }
+  const vacancy = await getVacancy(customerId, vacancyId);
+  if (!vacancy) return [];
+  const admin = createAdminClient();
+  const sb = admin ?? await createClient();
+  const query = (columns: string) => sb.from('vacancy_candidates')
+    .select(columns)
+    .eq('vacancy_id', vacancyId)
+    .eq('vacancies.customer_id', customerId)
+    .in('stage', [...STAGE_LIST])
+    .order('updated_at', { ascending: false });
+  let { data, error } = await query(STAGE_SELECT_CV);
+  if (error && /cv_url|resume_url|cv_path/i.test(error.message)) ({ data, error } = await query(STAGE_SELECT));
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as Array<{
+    id: string; stage: string; headline: string | null;
+    hire_candidates: unknown; vacancies: unknown;
+  }>;
+  return rows.flatMap((row) => {
+    const candidate = one(row.hire_candidates as {
+      id: string; first_name: string; last_initial: string; location?: string | null;
+      cv_url?: string | null; resume_url?: string | null; cv_path?: string | null;
+    } | null);
+    if (!candidate) return [];
+    return [stageCandidate({
+      id: row.id, stage: row.stage, headline: row.headline, vacancyId, candidate, role: vacancy.title,
+    })];
+  });
 }
 
 export type InterviewRow = {

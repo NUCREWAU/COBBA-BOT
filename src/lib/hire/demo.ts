@@ -1,4 +1,4 @@
-import type { Funnel, InterviewRow, ShortlistRow, Vacancy } from "./data";
+import type { Funnel, InterviewRow, ShortlistRow, StageCandidate, Vacancy } from "./data";
 import type { Member } from "./session";
 
 export const DEMO_CUSTOMER_ID = "00000000-0000-0000-0000-0000000000a1";
@@ -310,5 +310,19 @@ export const DEMO_DATES = [
 ];
 
 export const DEMO_BUSY = ["2026-12-22 09:00", "2026-12-22 09:30", "2026-12-22 13:00"];
+
+export const DEMO_STAGE_CANDIDATES: StageCandidate[] = [
+  { id: "00000000-0000-0000-0000-0000000000s1", stage: "interested", headline: "Site Supervisor · 6 yrs · Perth WA", candidate: { id: "00000000-0000-0000-0000-0000000000g1", first_name: "Riley", last_initial: "B", headline: "Site Supervisor · 6 yrs · Perth WA", role: "Site Supervisor", location: "Perth WA" } },
+  { id: "00000000-0000-0000-0000-0000000000s2", stage: "interested", headline: "Site Supervisor · 8 yrs · Kalgoorlie WA", candidate: { id: "00000000-0000-0000-0000-0000000000g2", first_name: "Quinn", last_initial: "H", headline: "Site Supervisor · 8 yrs · Kalgoorlie WA", role: "Site Supervisor", location: "Kalgoorlie WA" } },
+  { id: "00000000-0000-0000-0000-0000000000s3", stage: "contacted", headline: "Site Supervisor · 5 yrs · Perth WA", candidate: { id: "00000000-0000-0000-0000-0000000000g3", first_name: "Avery", last_initial: "N", headline: "Site Supervisor · 5 yrs · Perth WA", role: "Site Supervisor", location: "Perth WA" } },
+  { id: "00000000-0000-0000-0000-0000000000s4", stage: "contacted", headline: "Site Supervisor · 11 yrs · Bunbury WA", candidate: { id: "00000000-0000-0000-0000-0000000000g4", first_name: "Drew", last_initial: "C", headline: "Site Supervisor · 11 yrs · Bunbury WA", role: "Site Supervisor", location: "Bunbury WA" } },
+  { id: "00000000-0000-0000-0000-0000000000s5", stage: "interested", headline: "Electrician · 7 yrs · Perth WA", candidate: { id: "00000000-0000-0000-0000-0000000000g5", first_name: "Jamie", last_initial: "L", headline: "Electrician · 7 yrs · Perth WA", role: "Electrician", location: "Perth WA" } },
+  { id: "00000000-0000-0000-0000-0000000000s6", stage: "contacted", headline: "Electrician · 4 yrs · Perth WA", candidate: { id: "00000000-0000-0000-0000-0000000000g6", first_name: "Harper", last_initial: "W", headline: "Electrician · 4 yrs · Perth WA", role: "Electrician", location: "Perth WA" } },
+  { id: "00000000-0000-0000-0000-0000000000s7", stage: "interested", headline: "Fitter · 5 yrs · Kalgoorlie WA", candidate: { id: "00000000-0000-0000-0000-0000000000g7", first_name: "Eden", last_initial: "R", headline: "Fitter · 5 yrs · Kalgoorlie WA", role: "Fitter", location: "Kalgoorlie WA" } },
+  { id: "00000000-0000-0000-0000-0000000000s8", stage: "contacted", headline: "Fitter · 9 yrs · Perth WA", candidate: { id: "00000000-0000-0000-0000-0000000000g8", first_name: "Charlie", last_initial: "D", headline: "Fitter · 9 yrs · Perth WA", role: "Fitter", location: "Perth WA" } },
+].map((row) => ({
+  ...row,
+  vacancyId: row.candidate.role === "Electrician" ? V_ELE : row.candidate.role === "Fitter" ? V_FIT : V_SUP,
+}));
 
 export const JORDAN_ID = DEMO_SHORTLIST[0].id;

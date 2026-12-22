@@ -1,5 +1,5 @@
 const STATUS_WORDS: Record<string, string> = {
-  team_check: 'our team is checking the ad',
+  team_check: 'Cobba is searching',
   lodged: 'the vacancy has been lodged',
   searching: 'Cobba is searching',
   shortlist: 'candidates are on the shortlist',

@@ -2,14 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
-import { addSite, saveBrand, saveCompany, saveCredit, saveSupervisors, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
-import type { SupervisorPair } from '@/lib/hire/supervisors';
+import { saveBrand, saveCompany, saveCredit, signTerms, uploadCreditPdf, type SetupState } from '@/lib/hire/setup-actions';
 import { PLAN_GUARANTEE, PLAN_ORDER, PLAN_TIERS, SMS_ALLOWANCES, SMS_OVERAGE, aud, audCents, signupOffer, type PlanTier } from '@/lib/hire/plans';
 import { discountedAmount, type AppliedDiscountView } from '@/lib/hire/discount-view';
 import { TERMS_OF_BUSINESS } from '@/lib/hire/terms';
 import type { BillingReceipt, HireCustomer } from '@/lib/hire/customer';
 import { fmtDate } from '@/lib/hire/format';
-import type { SetupStep } from '@/lib/hire/setup';
+import { SETUP_STEP_TOTAL, type SetupStep } from '@/lib/hire/setup';
 import type { SetupRecord } from '@/lib/hire/setup-docs-types';
 import { SignaturePad } from '@/components/hire/SignaturePad';
 import { BrandLogoField } from '@/components/hire/BrandLogoField';
@@ -30,7 +29,6 @@ function awstToday() {
 
 export function SetupBoard(props: {
   customer: HireCustomer;
-  sites: { id: string; name: string; address?: string | null }[];
   receipts: BillingReceipt[];
   steps: SetupStep[];
   record: SetupRecord;
@@ -38,7 +36,6 @@ export function SetupBoard(props: {
   canUploadCredit: boolean;
   billingSummary?: string | null;
   discount?: AppliedDiscountView | null;
-  supervisors: SupervisorPair;
 }) {
   const c = props.customer;
   const router = useRouter();
@@ -53,12 +50,10 @@ export function SetupBoard(props: {
   const [termsOpen, setTermsOpen] = useState(false);
   const [creditOpen, setCreditOpen] = useState(false);
   const [company, companyAction, companyPending] = useActionState(saveCompany, {});
-  const [site, siteAction, sitePending] = useActionState(addSite, {});
   const [terms, termsAction, termsPending] = useActionState(signTerms, {});
   const [brand, brandAction, brandPending] = useActionState(saveBrand, {});
   const [credit, creditAction, creditPending] = useActionState(saveCredit, {});
   const [upload, uploadAction, uploadPending] = useActionState(uploadCreditPdf, {});
-  const [supervisors, supervisorAction, supervisorPending] = useActionState(saveSupervisors, {});
   const done = props.steps.filter((step) => step.done).length;
   const termsSigned = !!c.terms_signed_on || !!props.record.terms;
   const creditSigned = c.setup_credit_application_done || !!props.record.credit;
@@ -153,7 +148,7 @@ export function SetupBoard(props: {
   return (
     <div className="setup-stack">
       <section className="card">
-        <div className="card-h">Set-up checklist <small>{done}/6 green ticks</small></div>
+        <div className="card-h">Set-up checklist <small>{done}/{SETUP_STEP_TOTAL} green ticks</small></div>
         {props.steps.map((step, index) => (
           <div key={step.key} className="list-row">
             <span className={step.done ? 'tick on' : 'tick'} aria-hidden="true">{step.done ? '✓' : index + 1}</span>
@@ -187,47 +182,10 @@ export function SetupBoard(props: {
           </div>
           {props.canEdit && <button className="btn orange" disabled={companyPending}>{companyPending ? 'Saving…' : 'Save company and contacts'}</button>}
         </form>
-        <form action={supervisorAction} className="setup-stack">
-          <Notice state={supervisors} />
-          <div className="lab">Default Supervisors / Timesheet Approvers</div>
-          <p className="setup-copy">These two contacts pre-fill every Cobba Pay quote. A site template can override them for that site.</p>
-          <div className="lab">Supervisor 1</div>
-          <div className="grid g4">
-            <label className="fld"><span>Full name</span><input name="supervisor1Name" required defaultValue={props.supervisors.supervisor1.name} disabled={!props.canEdit} /></label>
-            <label className="fld"><span>Position</span><input name="supervisor1Position" required defaultValue={props.supervisors.supervisor1.position} disabled={!props.canEdit} /></label>
-            <label className="fld"><span>Mobile</span><input name="supervisor1Mobile" required defaultValue={props.supervisors.supervisor1.mobile} disabled={!props.canEdit} /></label>
-            <label className="fld"><span>Email</span><input name="supervisor1Email" type="email" required defaultValue={props.supervisors.supervisor1.email} disabled={!props.canEdit} /></label>
-          </div>
-          <div className="lab">Supervisor 2</div>
-          <div className="grid g4">
-            <label className="fld"><span>Full name</span><input name="supervisor2Name" required defaultValue={props.supervisors.supervisor2.name} disabled={!props.canEdit} /></label>
-            <label className="fld"><span>Position</span><input name="supervisor2Position" required defaultValue={props.supervisors.supervisor2.position} disabled={!props.canEdit} /></label>
-            <label className="fld"><span>Mobile</span><input name="supervisor2Mobile" required defaultValue={props.supervisors.supervisor2.mobile} disabled={!props.canEdit} /></label>
-            <label className="fld"><span>Email</span><input name="supervisor2Email" type="email" required defaultValue={props.supervisors.supervisor2.email} disabled={!props.canEdit} /></label>
-          </div>
-          {props.canEdit && <button className="btn orange" disabled={supervisorPending}>{supervisorPending ? 'Saving…' : 'Save default supervisors'}</button>}
-        </form>
-      </section>
-
-      <section className="card pad form-card" id="sites">
-        <div className="lab" style={{ color: 'var(--orange)' }}>02 · Sites and workplaces</div>
-        {props.sites.map((siteRow) => (
-          <div key={siteRow.id} className="list-row" style={{ paddingLeft: 0, paddingRight: 0 }}>
-            <div className="grow"><b>{siteRow.name}</b><small>{siteRow.address || 'Saved workplace'}</small></div>
-          </div>
-        ))}
-        <form action={siteAction} className="setup-stack">
-          <Notice state={site} />
-          <div className="grid g2">
-            <label className="fld"><span>Site name</span><input name="siteName" placeholder="e.g. Head office" disabled={!props.canEdit} /></label>
-            <label className="fld"><span>Address</span><input name="siteAddress" placeholder="e.g. Perth WA" disabled={!props.canEdit} /></label>
-          </div>
-          {props.canEdit && <button className="btn ghost" disabled={sitePending}>{sitePending ? 'Saving…' : 'Add site'}</button>}
-        </form>
       </section>
 
       <section className="card pad form-card" id="billing">
-        <div className="lab" style={{ color: 'var(--orange)' }}>03 · Subscription and billing</div>
+        <div className="lab" style={{ color: 'var(--orange)' }}>02 · Subscription and billing</div>
         <div className="plan-terms">
           <p><b>No lock-in contracts.</b> Rolling subscription, billed every 4 weeks.</p>
           <p><b>Billed every 4 weeks</b> from the sign-up date{c.active_since ? ` (${fmtDate(c.active_since)})` : ''}.</p>
@@ -329,7 +287,7 @@ export function SetupBoard(props: {
       <section className="card pad form-card doc-card" id="terms">
         <div className="doc-head">
           <div>
-            <div className="lab" style={{ color: 'var(--orange)' }}>04 · Terms of Business</div>
+            <div className="lab" style={{ color: 'var(--orange)' }}>03 · Terms of Business</div>
             <h2>Terms of Business</h2>
             <p className="setup-copy">Rolling subscription, billed every 4 weeks, with 4 weeks’ notice and no lock-in.</p>
           </div>
@@ -345,7 +303,7 @@ export function SetupBoard(props: {
       </section>
 
       <section className="card pad form-card" id="brand">
-        <div className="lab" style={{ color: 'var(--orange)' }}>05 · Your brand</div>
+        <div className="lab" style={{ color: 'var(--orange)' }}>04 · Your brand</div>
         <form action={brandAction} className="setup-stack">
           <Notice state={brand} />
           <div className="grid g2">
@@ -359,7 +317,7 @@ export function SetupBoard(props: {
       <section className="card pad form-card doc-card" id="credit">
         <div className="doc-head">
           <div>
-            <div className="lab" style={{ color: 'var(--orange)' }}>06 · Credit application, credit check & insurance</div>
+            <div className="lab" style={{ color: 'var(--orange)' }}>05 · Credit application, credit check & insurance</div>
             <h2>Credit Application</h2>
             <p className="setup-copy">Completed upfront from day one. It is not deferred to Cobba Pay.</p>
           </div>

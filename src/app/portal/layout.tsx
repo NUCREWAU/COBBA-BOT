@@ -2,9 +2,9 @@ import { connection } from 'next/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { requireMember } from '@/lib/hire/session';
-import { getCustomer, getSites } from '@/lib/hire/data';
+import { getCustomer } from '@/lib/hire/data';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
-import { isAccountApproved, isPortalUnlocked, isSetupFilled, portalPathIsGated, setupDoneCount } from '@/lib/hire/setup';
+import { isAccountApproved, isPortalUnlocked, isSetupFilled, portalPathIsGated, setupDoneCount, SETUP_STEP_TOTAL } from '@/lib/hire/setup';
 import { Sidebar } from '@/components/hire/Sidebar';
 import { StaffAccess } from '@/components/hire/StaffAccess';
 import { nucrewTeamActor } from '@/lib/hire/team-gate';
@@ -25,18 +25,18 @@ function previewPending(search: string) {
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   await connection();
   const me = await requireMember();
-  const [customer, sites] = await Promise.all([getCustomer(me.customerId), getSites(me.customerId)]);
+  const customer = await getCustomer(me.customerId);
   const headerList = await headers();
   const path = headerList.get('x-request-path') || '/portal/hire';
   const search = headerList.get('x-request-search') || '';
   const demo = hireDemoEnabled();
   const pendingPreview = demo && previewPending(search);
-  const locked = pendingPreview || (!demo && (!customer || !isPortalUnlocked(customer, sites)));
+  const locked = pendingPreview || (!demo && (!customer || !isPortalUnlocked(customer)));
   if (locked && portalPathIsGated(path)) {
     redirect(pendingPreview ? '/portal/setup?preview=pending' : '/portal/setup?gate=1');
   }
-  const done = customer ? setupDoneCount(customer, sites.length) : 0;
-  const filled = customer ? isSetupFilled(customer, sites) : false;
+  const done = customer ? setupDoneCount(customer) : 0;
+  const filled = customer ? isSetupFilled(customer) : false;
   const approved = customer ? isAccountApproved(customer) : false;
   const badge = pendingPreview || (filled && !approved) ? 'pending' : approved && filled ? 'approved' : 'progress';
   const staff = Boolean(await nucrewTeamActor());
@@ -53,7 +53,7 @@ export default async function PortalLayout({ children }: { children: React.React
             userName={me.fullName}
             role={me.role}
             setupDone={done}
-            setupTotal={6}
+            setupTotal={SETUP_STEP_TOTAL}
             locked={locked}
             previewPending={pendingPreview}
             demo={demo}

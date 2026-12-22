@@ -28,7 +28,7 @@ const filled = (value: string | null | undefined) => !!value?.trim();
 
 export const SETUP_STEP_TOTAL = 5;
 
-export function setupSteps(customer: SetupCustomer, _siteCount?: number): SetupStep[] {
+export function setupSteps(customer: SetupCustomer): SetupStep[] {
   const companyDone = [
     customer.name, customer.abn, customer.business_address, customer.billing_email,
     customer.hiring_manager_name, customer.hiring_manager_email, customer.hiring_manager_mobile,
@@ -72,12 +72,12 @@ export function setupSteps(customer: SetupCustomer, _siteCount?: number): SetupS
   ];
 }
 
-export function setupDoneCount(customer: SetupCustomer, siteCount?: number) {
-  return setupSteps(customer, siteCount).filter((step) => step.done).length;
+export function setupDoneCount(customer: SetupCustomer) {
+  return setupSteps(customer).filter((step) => step.done).length;
 }
 
-/** All 5 set-up steps have green ticks. */
-export function isSetupFilled(customer: SetupCustomer, _sites?: { id: string }[]) {
+/** All 5 set-up steps have green ticks. Sites are created with templates and are not a set-up requirement. */
+export function isSetupFilled(customer: SetupCustomer) {
   return setupSteps(customer).every((step) => step.done);
 }
 
@@ -86,14 +86,14 @@ export function isAccountApproved(customer: SetupCustomer) {
   return customer.approval_status === 'approved' && !!customer.account_approved_at;
 }
 
-/** The rest of the portal unlocks only after the 5 steps are filled and the account is approved. */
-export function isPortalUnlocked(customer: SetupCustomer, sites: { id: string }[]) {
-  return isSetupFilled(customer, sites) && isAccountApproved(customer);
+/** The rest of the portal unlocks only after the 5 steps are filled and the account is approved. A saved site is not required. */
+export function isPortalUnlocked(customer: SetupCustomer) {
+  return isSetupFilled(customer) && isAccountApproved(customer);
 }
 
 /** All 5 green ticks are required before a live client can enter the portal. */
-export function isSetupComplete(customer: SetupCustomer, sites: { id: string }[]) {
-  return isSetupFilled(customer, sites);
+export function isSetupComplete(customer: SetupCustomer) {
+  return isSetupFilled(customer);
 }
 
 export function portalPathIsGated(path: string) {

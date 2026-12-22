@@ -35,7 +35,7 @@ export function approvalRequestEmailHtml(input: {
   approveUrl: string;
 }) {
   return shell('Customer set-up ready for approval', `
-    <p style="margin:0 0 12px;"><b>${esc(input.companyName)}</b> has completed all 6 Customer set-up steps and is waiting for approval.</p>
+    <p style="margin:0 0 12px;"><b>${esc(input.companyName)}</b> has completed all 5 Customer set-up steps and is waiting for approval.</p>
     <p style="margin:0 0 8px;">ABN: ${esc(input.abn)}</p>
     <p style="margin:0 0 8px;">Stripe plan: ${esc(input.plan)}</p>
     <p style="margin:0 0 8px;">Hiring Manager: ${esc(input.hiringManager)}</p>

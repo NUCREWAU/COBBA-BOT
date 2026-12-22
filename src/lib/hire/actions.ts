@@ -199,11 +199,12 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
 
   await db.from('activity').insert([
     { customer_id: me.customerId, vacancy_id: vac.id, text: `Vacancy lodged by ${me.fullName}${jobId ? ` · Job ${jobId}` : ''}` },
-    { customer_id: me.customerId, vacancy_id: vac.id, text: 'Our team is checking the ad', },
+    { customer_id: me.customerId, vacancy_id: vac.id, text: 'Cobba has started searching' },
+    ...(f.adOption === 'none' ? [] : [{ customer_id: me.customerId, vacancy_id: vac.id, text: 'Our team will check the SEEK ad. This does not hold up the search.' }]),
   ]);
   if (process.env.TEAM_ALERT_EMAIL) {
     await sendEmail({ name: 'NUCREW team', email: process.env.TEAM_ALERT_EMAIL }, `New vacancy to check: ${f.title} · ${me.customerName}`,
-      `<p>${me.customerName} lodged <b>${f.title} × ${f.positions}</b> at ${f.workplace}.</p><p>Advertising: ${f.adOption}. Job: ${jobId ?? 'not created, link by hand'}.</p><p>Polish the ad, post it, then Deploy Cobba.</p>`,
+      `<p>${me.customerName} lodged <b>${f.title} × ${f.positions}</b> at ${f.workplace}.</p><p>Advertising: ${f.adOption}. Job: ${jobId ?? 'not created, link by hand'}.</p><p>Cobba starts searching as soon as the vacancy is lodged. If this role uses a SEEK ad, check and post the ad on a weekday. That does not hold up the search.</p>`,
     ).catch(console.error);
   }
   revalidatePath('/portal/hire');

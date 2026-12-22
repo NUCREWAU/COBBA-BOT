@@ -129,7 +129,7 @@ export function TemplateBuilder({ template, canEdit, sites = [], roles = [] }: {
           </label>
           <p className="setup-copy">Example: SMITH, John - Driver&apos;s Licence.pdf. At 100%, COBBA BOT names every file with this convention and zips the Mobe Pack.</p>
           <div className="lab">Site supervisors (optional)</div>
-          <p className="setup-copy">Leave these blank to use the Customer Set-up defaults. When filled, a Cobba Pay offer for this site pre-fills these supervisors.</p>
+          <p className="setup-copy">Leave these blank if supervisors will be entered on the Cobba Pay offer. When filled, a Cobba Pay offer for this site pre-fills these supervisors.</p>
           {([1, 2] as const).map((slot) => {
             const key = slot === 1 ? 'supervisor1' : 'supervisor2';
             const contact = draft[key] ?? { name: '', position: '', mobile: '', email: '' };

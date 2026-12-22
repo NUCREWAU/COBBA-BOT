@@ -5,6 +5,8 @@ import { PageHeader } from '@/components/hire/PageHeader';
 import { candidateName, stars } from '@/lib/hire/format';
 import { NotThisTimeButton } from './NotThisTimeButton';
 import { ShortlistReferences } from '@/components/hire/ReferenceCheckViewer';
+import { ViewCvButton } from '@/components/hire/CvViewer';
+import type { CandidateCv } from '@/lib/hire/cv';
 import { referenceAttachment } from '@/lib/hire/reference-checks';
 import { fmtDate } from '@/lib/hire/format';
 
@@ -18,6 +20,19 @@ function tag(s: { stage: string; flag: string | null; refs: { status: string }[]
   return { t: 'Ready to book', c: 'pill green' };
 }
 
+function cvOf(row: { headline: string | null; form: { label: string; value: string }[]; candidate: { id: string; first_name: string; last_initial: string; location?: string | null; hasFile?: boolean }; vacancy: { title: string } }): CandidateCv {
+  return {
+    id: row.candidate.id,
+    first_name: row.candidate.first_name,
+    last_initial: row.candidate.last_initial,
+    headline: row.headline,
+    role: row.vacancy.title,
+    location: row.candidate.location ?? null,
+    hasFile: row.candidate.hasFile,
+    form: row.form,
+  };
+}
+
 export default async function Shortlist({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const me = await requireMember();
   const { c } = await searchParams;
@@ -28,16 +43,19 @@ export default async function Shortlist({ searchParams }: { searchParams: Promis
     <>
       <PageHeader product="hire" title="Shortlist" sub="Everyone who meets your must-haves, form back, references under way." />
       <div className="cols">
-        <section className="card c1" style={{ maxWidth: 340, overflow: 'hidden' }}>
+        <section className="card c1" style={{ maxWidth: 420, overflow: 'hidden' }}>
           <div className="card-h" style={{ fontSize: 14.5 }}>Shortlisted · {list.length} shown</div>
           {list.map((s) => {
             const t = tag(s);
             return (
-              <Link key={s.id} href={`/portal/hire/shortlist?c=${s.id}`} className="sel" aria-current={s.id === cur?.id} style={{ flexDirection: 'column', gap: 6 }}>
-                <b>{candidateName(s.candidate)} <span className="stars">{stars(s.stars)}</span></b>
-                <small>{s.headline ?? s.vacancy.title}</small>
-                <span className={t.c} style={{ alignSelf: 'flex-start' }}>{t.t}</span>
-              </Link>
+              <div key={s.id} className="shortlist-item" aria-current={s.id === cur?.id}>
+                <Link href={`/portal/hire/shortlist?c=${s.id}`} className="sel" aria-current={s.id === cur?.id} style={{ flexDirection: 'column', gap: 6 }}>
+                  <b>{candidateName(s.candidate)} <span className="stars">{stars(s.stars)}</span></b>
+                  <small>{s.headline ?? s.vacancy.title}</small>
+                  <span className={t.c} style={{ alignSelf: 'flex-start' }}>{t.t}</span>
+                </Link>
+                <ViewCvButton candidate={cvOf(s)} />
+              </div>
             );
           })}
           {list.length === 0 && <div className="pad" style={{ color: 'var(--muted)', fontSize: 14 }}>No one shortlisted yet. You'll get an alert the moment someone is.</div>}
@@ -48,12 +66,15 @@ export default async function Shortlist({ searchParams }: { searchParams: Promis
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <div><div style={{ fontFamily: 'var(--font-sg)', fontSize: 22, fontWeight: 700 }}>{candidateName(cur.candidate)} <span className="stars" style={{ fontSize: 16 }}>{stars(cur.stars)}</span></div>
                 <div style={{ fontSize: 13, color: 'var(--dim)' }}>{cur.headline ?? cur.vacancy.title}</div></div>
-              {cur.stage === 'shortlisted' && (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <NotThisTimeButton id={cur.id} />
-                  <Link href={`/portal/hire/interviews?c=${cur.id}`} className="btn orange">Book interview →</Link>
-                </div>
-              )}
+              <div className="cv-detail-actions">
+                <ViewCvButton candidate={cvOf(cur)} />
+                {cur.stage === 'shortlisted' && (
+                  <>
+                    <NotThisTimeButton id={cur.id} />
+                    <Link href={`/portal/hire/interviews?c=${cur.id}`} className="btn orange">Book interview →</Link>
+                  </>
+                )}
+              </div>
             </div>
             {cur.flag && <div className="banner warn">⚑ {cur.flag} A person reviews this. It is never an automatic no.</div>}
             <div><div className="lab" style={{ color: 'var(--hire)' }}>Why Cobba shortlisted them</div><div className="why">{cur.why.map((w) => <span key={w}>✓ {w}</span>)}</div></div>

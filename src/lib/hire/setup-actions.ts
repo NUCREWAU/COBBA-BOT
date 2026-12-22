@@ -5,8 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { requireMember } from './session';
 import { createAdmin } from './admin';
 import { hireDemoEnabled } from './demo-flag';
-import { getCustomer, getSites } from './data';
-import { isSetupFilled } from './setup';
+import { getCustomer } from './data';
+import { isSetupFilled, SETUP_STEP_TOTAL } from './setup';
 import { approvalInbox, approvalLink } from './approval';
 import { approvalRequestEmailHtml } from './approval-email';
 import { sendEmail } from './integrations/graph';
@@ -14,7 +14,6 @@ import { safeOrigin } from '@/lib/http/origin';
 import { PLAN_TIERS, type PlanTier } from './plans';
 import { perthStamp, readSetupRecord, writeCreditPdf, writeSetupRecord } from './setup-docs';
 import type { SignatureRecord } from './setup-docs-types';
-import { cleanSupervisor, supervisorsComplete } from './supervisors';
 
 export type SetupState = { ok?: boolean; error?: string; message?: string };
 
@@ -75,57 +74,6 @@ export async function saveCompany(_prev: SetupState, form: FormData): Promise<Se
   if (error) return { error: 'Could not save the company details.' };
   refresh();
   return { ok: true, message: 'Company details and key contacts saved.' };
-}
-
-const SupervisorSchema = z.object({
-  supervisor1Name: z.string().trim().min(2, 'Add Supervisor 1 full name').max(80),
-  supervisor1Position: z.string().trim().min(2, 'Add Supervisor 1 position').max(80),
-  supervisor1Mobile: mobile,
-  supervisor1Email: email,
-  supervisor2Name: z.string().trim().min(2, 'Add Supervisor 2 full name').max(80),
-  supervisor2Position: z.string().trim().min(2, 'Add Supervisor 2 position').max(80),
-  supervisor2Mobile: mobile,
-  supervisor2Email: email,
-});
-
-export async function saveSupervisors(_prev: SetupState, form: FormData): Promise<SetupState> {
-  const me = await requireMember();
-  if (!canEdit(me.role)) return { error: 'You need manager access to update Customer Set-up.' };
-  const parsed = SupervisorSchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the supervisor details.' };
-  const supervisors = {
-    supervisor1: cleanSupervisor({
-      name: parsed.data.supervisor1Name,
-      position: parsed.data.supervisor1Position,
-      mobile: parsed.data.supervisor1Mobile,
-      email: parsed.data.supervisor1Email,
-    }),
-    supervisor2: cleanSupervisor({
-      name: parsed.data.supervisor2Name,
-      position: parsed.data.supervisor2Position,
-      mobile: parsed.data.supervisor2Mobile,
-      email: parsed.data.supervisor2Email,
-    }),
-  };
-  if (!supervisorsComplete(supervisors)) return { error: 'Add both default supervisors.' };
-  const record = await readSetupRecord(me.customerId);
-  await writeSetupRecord(me.customerId, { ...record, supervisors });
-  refresh();
-  revalidatePath('/portal/pay', 'layout');
-  return { ok: true, message: 'Default supervisors saved. Cobba Pay quotes will pre-fill these contacts.' };
-}
-
-export async function addSite(_prev: SetupState, form: FormData): Promise<SetupState> {
-  const me = await requireMember();
-  if (!canEdit(me.role)) return { error: 'You need manager access to update Customer Set-up.' };
-  const name = String(form.get('siteName') ?? '').trim();
-  const address = String(form.get('siteAddress') ?? '').trim();
-  if (name.length < 2) return { error: 'Add a site name.' };
-  if (hireDemoEnabled()) return { ok: true, message: `${name} saved.` };
-  const { error } = await createAdmin().from('hire_sites').insert({ customer_id: me.customerId, name, address: address || null });
-  if (error) return { error: 'Could not save that site.' };
-  refresh();
-  return { ok: true, message: `${name} saved.` };
 }
 
 export async function signTerms(_prev: SetupState, form: FormData): Promise<SetupState> {
@@ -248,9 +196,9 @@ export async function saveCredit(_prev: SetupState, form: FormData): Promise<Set
 export async function submitSetupForApproval(_prev: SetupState, _form: FormData): Promise<SetupState> {
   const me = await requireMember();
   if (!canEdit(me.role)) return { error: 'You need manager access to submit Customer Set-up.' };
-  const [customer, sites] = await Promise.all([getCustomer(me.customerId), getSites(me.customerId)]);
+  const customer = await getCustomer(me.customerId);
   if (!customer) return { error: 'Customer not found.' };
-  if (!isSetupFilled(customer, sites)) return { error: 'Complete all 6 set-up steps before submitting for approval.' };
+  if (!isSetupFilled(customer)) return { error: `Complete all ${SETUP_STEP_TOTAL} set-up steps before submitting for approval.` };
   if (customer.approval_status === 'approved' && customer.account_approved_at) {
     return { ok: true, message: 'This account is already approved.' };
   }

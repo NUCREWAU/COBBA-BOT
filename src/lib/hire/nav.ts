@@ -50,8 +50,8 @@ export const FLOWS: Record<ProductKey, { steps: FlowStep[]; next?: { label: stri
   hire: {
     steps: [
       { label: 'Lodge', href: '/portal/hire/lodge' },
-      { label: 'Team checks ad' },
       { label: 'Cobba searches', href: '/portal/hire/vacancies' },
+      { label: 'Team checks ad' },
       { label: 'Shortlist', href: '/portal/hire/shortlist' },
       { label: 'Interview', href: '/portal/hire/interviews' },
       { label: 'Hired', href: '/portal/hire/hired' },

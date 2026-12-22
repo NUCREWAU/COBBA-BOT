@@ -13,7 +13,7 @@ export default async function ReviewQueuePage() {
   return (
     <>
       <h1>Review queue</h1>
-      <p className="setup-copy">Ads waiting for the team to check before Cobba starts searching.</p>
+      <p className="setup-copy">Ads waiting for the team to check. Cobba starts searching as soon as the vacancy is lodged.</p>
       <section className="card">
         {queue.length === 0 && <div className="pad">No ads are waiting.</div>}
         {queue.map((row) => (

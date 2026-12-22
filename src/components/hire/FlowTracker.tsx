@@ -10,7 +10,7 @@ function stepIndex(path: string, product: 'hire' | 'onboard' | 'pay') {
   if (isOverviewPath(path)) return -1;
   if (product === 'hire') {
     if (path.startsWith('/portal/hire/lodge')) return 0;
-    if (path.startsWith('/portal/hire/vacancies')) return 2;
+    if (path.startsWith('/portal/hire/vacancies')) return 1;
     if (path.startsWith('/portal/hire/shortlist')) return 3;
     if (path.startsWith('/portal/hire/interviews')) return 4;
     if (path.startsWith('/portal/hire/hired')) return 5;

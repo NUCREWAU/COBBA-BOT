@@ -8,6 +8,7 @@ import { candidateName, fmtDate } from '@/lib/hire/format';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { DEMO_VACANCY_DETAIL } from '@/lib/hire/demo';
 import { vacancyRowSummary } from '@/lib/hire/vacancy-pay';
+import { TALENT_SEARCH_SUMMARY } from '@/lib/hire/seek-ads';
 
 export const metadata = { title: 'Hire overview' };
 
@@ -30,7 +31,7 @@ export default async function HireOverview() {
     ? [
         { key: 'book', title: 'Book Jordan M.', sub: 'Site Supervisor · meets 6 of 6', tag: 'Book', href: '/portal/hire/interviews' },
         { key: 'flag', title: 'Review a flag on Morgan P.', sub: 'Site Supervisor · one answer to check', tag: 'Review', href: '/portal/hire/shortlist' },
-        { key: 'live', title: 'Electrician × 1', sub: 'Our talent network and your own database', tag: 'Live', href: '/portal/hire/vacancies?v=00000000-0000-0000-0000-0000000000c2' },
+        { key: 'live', title: 'Electrician × 1', sub: TALENT_SEARCH_SUMMARY, tag: 'Live', href: '/portal/hire/vacancies?v=00000000-0000-0000-0000-0000000000c2' },
       ]
     : [
         ...toDecide.map((i) => ({ key: 'd' + i.id, title: `Decide on ${candidateName(i.candidate)}`, sub: `${i.role} · interview finished`, tag: 'Decide', href: `/portal/hire/interviews?decide=${i.id}` })),
@@ -55,8 +56,7 @@ export default async function HireOverview() {
           const at = stepIndex(v.status);
           const f = funnels[n];
           const detail = DEMO_VACANCY_DETAIL[v.id] && demo ? DEMO_VACANCY_DETAIL[v.id]
-            : v.status === 'team_check' ? 'Our team is checking the ad'
-            : v.status === 'lodged' ? 'Cobba is creating the job'
+            : v.status === 'team_check' || v.status === 'lodged' ? 'Cobba is searching. Our team checks the ad if you chose SEEK advertising.'
             : `${f.found} found · ${f.contacted} contacted · ${f.shortlisted} shortlisted`;
           return (
             <Link key={v.id} href={`/portal/hire/vacancies?v=${v.id}`} className="pipe" style={{ textDecoration: 'none', color: 'inherit' }}>

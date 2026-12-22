@@ -11,7 +11,7 @@ export default async function Lodge() {
   const [sites, customer] = await Promise.all([getSites(me.customerId), getCustomer(me.customerId)]);
   return (
     <>
-      <PageHeader product="hire" title="Lodge a vacancy" sub="One short form. Cobba creates the job and starts work after our team checks the ad." />
+      <PageHeader product="hire" title="Lodge a vacancy" sub="One short form. Cobba starts searching as soon as you lodge. If you chose a SEEK ad, our team checks and posts it without holding up the search." />
       <LodgeForm sites={sites} billing={customer?.billing_on_file ?? null} demo={hireDemoEnabled()} />
     </>
   );

@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { requireMember } from '@/lib/hire/session';
-import { getVacancies, getFunnel, getActivity } from '@/lib/hire/data';
+import { getVacancies, getFunnel, getActivity, getStageCandidates } from '@/lib/hire/data';
 import { hireDemoEnabled } from '@/lib/hire/demo-flag';
 import { PageHeader } from '@/components/hire/PageHeader';
 import { fmtDate } from '@/lib/hire/format';
 import { vacancyPayLine, vacancyRowSummary, vacancyWorkplace } from '@/lib/hire/vacancy-pay';
 import { LiveFeed } from './LiveFeed';
+import { StageCandidates } from '@/components/hire/StageCandidates';
 
 export const instant = false;
 export const metadata = { title: 'Live vacancies' };
@@ -16,11 +17,13 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
   const all = await getVacancies(me.customerId);
   const list = all.filter((x) => ['searching', 'shortlist', 'interview', 'hired', 'team_check', 'lodged'].includes(x.status));
   const cur = list.find((x) => x.id === v) ?? list[0];
-  const [funnel, feed] = cur ? await Promise.all([getFunnel(cur.id), getActivity(me.customerId, cur.id, 8)]) : [null, []];
+  const [funnel, feed, stageRows] = cur
+    ? await Promise.all([getFunnel(cur.id), getActivity(me.customerId, cur.id, 8), getStageCandidates(me.customerId, cur.id)])
+    : [null, [], []];
   const rows = funnel ? [
     ['Found', funnel.found], ['Screened', funnel.screened], ['Contacted', funnel.contacted], ['Interested', funnel.interested], ['Shortlisted', funnel.shortlisted],
   ] as const : [];
-  const searching = cur && ['searching', 'shortlist', 'interview'].includes(cur.status);
+  const searching = cur && ['lodged', 'team_check', 'searching', 'shortlist', 'interview'].includes(cur.status);
 
   return (
     <>
@@ -35,7 +38,7 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
                 <small>{vacancyRowSummary(x)}</small>
                 <small>Lodged {fmtDate(x.created_at, me.timezone)}</small>
               </div>
-              <span className={x.status === 'team_check' || x.status === 'lodged' ? 'pill orange' : 'pill blue'}>{x.status === 'team_check' || x.status === 'lodged' ? 'In review' : 'Live'}</span>
+              <span className="pill blue">Live</span>
             </Link>
           ))}
           {list.length === 0 && <div className="pad" style={{ color: 'var(--muted)', fontSize: 14 }}>No vacancies yet.</div>}
@@ -64,6 +67,7 @@ export default async function Vacancies({ searchParams }: { searchParams: Promis
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}><Link href="/portal/hire/shortlist" className="btn orange">See the shortlist →</Link></div>
             </section>
+            <StageCandidates rows={stageRows} />
             <LiveFeed customerId={me.customerId} vacancyId={cur.id} initial={feed} tz={me.timezone} live={!hireDemoEnabled()} />
           </div>
         )}

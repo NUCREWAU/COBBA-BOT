@@ -1,9 +1,9 @@
 import "server-only";
 
 import { requireApiUser } from "@/lib/auth/guard";
-import { getCustomer, getSites } from "@/lib/hire/data";
+import { getCustomer } from "@/lib/hire/data";
 import { getMemberOrNull } from "@/lib/hire/session";
-import { isAccountApproved, isSetupFilled, setupDoneCount } from "@/lib/hire/setup";
+import { isAccountApproved, isSetupFilled, setupDoneCount, SETUP_STEP_TOTAL } from "@/lib/hire/setup";
 import type { EscalationActor } from "./escalate";
 import { assistantBlockedPath, sectionFromPathname, type AssistantSection } from "./sections";
 
@@ -50,12 +50,12 @@ export async function resolveAssistantActor(pathname: string): Promise<
     if (!member) {
       return { actor: null, section: null, response: Response.json({ ok: false, message: "Sign in first." }, { status: 401 }) };
     }
-    const [customer, sites] = await Promise.all([getCustomer(member.customerId), getSites(member.customerId)]);
-    const done = customer ? setupDoneCount(customer, sites.length) : 0;
-    const filled = customer ? isSetupFilled(customer, sites) : false;
+    const customer = await getCustomer(member.customerId);
+    const done = customer ? setupDoneCount(customer) : 0;
+    const filled = customer ? isSetupFilled(customer) : false;
     const approved = customer ? isAccountApproved(customer) : false;
     const accountFacts = customer
-      ? `Customer ${customer.name}. Set-up ${done} of 6. Steps filled: ${filled ? "yes" : "no"}. Approval: ${approved ? "approved" : customer.approval_status || "not approved"}. Plan: ${customer.plan_tier || "none"}.`
+      ? `Customer ${customer.name}. Set-up ${done} of ${SETUP_STEP_TOTAL}. Steps filled: ${filled ? "yes" : "no"}. Approval: ${approved ? "approved" : customer.approval_status || "not approved"}. Plan: ${customer.plan_tier || "none"}.`
       : `Customer ${member.customerName}.`;
     return {
       actor: {

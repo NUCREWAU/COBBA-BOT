@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useActionState, useMemo, useState } from 'react';
 import { lodgeVacancy, updateVacancy, type LodgeState } from '@/lib/hire/actions';
 import { JOBADDER_CATEGORIES, JOBADDER_WORK_TYPES } from '@/lib/hire/jobadder-fields';
-import { SEEK_AD_PRICE, SEEK_AD_SUMMARY } from '@/lib/hire/seek-ads';
+import { SEEK_AD_PRICE, SEEK_AD_SUMMARY, TALENT_SEARCH_SUMMARY } from '@/lib/hire/seek-ads';
 import { siteSuggestion, vacancyPayDefaults, vacancyWorkplace } from '@/lib/hire/vacancy-pay';
 
 const ROTATING = /fifo|dido|rotat|\d+\s*[:/]\s*\d+|swing/i;
@@ -14,7 +14,7 @@ const QUAL_KINDS = ['Degree', 'Trade', 'Certificate', 'Licence or ticket'] as co
 const ADS = [
   { v: 'brand', t: 'SEEK ad, your brand', d: '30-day Branded StandOut advertisement with your logo. Our team polishes it.', p: SEEK_AD_PRICE },
   { v: 'behalf', t: 'SEEK ad, on your behalf', d: '30-day Branded StandOut advertisement under Cobba Hire. Your name stays private.', p: SEEK_AD_PRICE },
-  { v: 'none', t: 'Talent Search', d: 'Our talent network and your own database', p: 'No extra cost' },
+  { v: 'none', t: 'Talent Search', d: TALENT_SEARCH_SUMMARY, p: 'No extra cost' },
 ] as const;
 
 export type LodgeSite = { id: string; name: string; address?: string | null };
@@ -98,7 +98,7 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
     return (
       <div className="card pad banner ok" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div><b style={{ color: 'var(--green)' }}>{editing ? 'Vacancy updated' : 'Vacancy lodged'}{state.jobId ? ` · Job ${state.jobId}` : ''}</b>
-          <div style={{ color: '#bdbdbd', marginTop: 3 }}>{editing ? 'The workplace, pay and ad details are saved on this vacancy.' : 'Our team is checking the ad now. You\'ll get an alert when Cobba starts searching.'}</div></div>
+          <div style={{ color: '#bdbdbd', marginTop: 3 }}>{editing ? 'The workplace, pay and ad details are saved on this vacancy.' : 'Cobba has started searching. If you chose a SEEK ad, our team will check and post it. That does not hold up the search.'}</div></div>
         <Link href={vacancy ? `/portal/hire/vacancies?v=${vacancy.id}` : '/portal/hire/vacancies'} className="btn" style={{ background: 'var(--hire)', color: '#050505' }}>See live vacancies →</Link>
       </div>
     );
@@ -223,25 +223,7 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
         </section>
 
         <section className="card pad form-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}><div className="lab" style={{ color: 'var(--hire)' }}>04 · Advertising</div><span style={{ fontSize: 12, color: 'var(--dim)' }}>Charged only when the ad goes live</span></div>
-          <p className="setup-copy">{SEEK_AD_SUMMARY} SEEK’s exact price is confirmed before charging.</p>
-          <input type="hidden" name="adOption" value={ad} />
-          <div className="grid g3e" role="radiogroup" aria-label="Advertising">
-            {ADS.map((a) => (
-              <button key={a.v} type="button" role="radio" aria-checked={ad === a.v} className="opt" onClick={() => setAd(a.v)}>
-                <span className="radio" aria-hidden="true" />
-                <b>{a.t}</b><span>{a.d}</span><em>{a.p}</em>
-              </button>
-            ))}
-          </div>
-          {ad !== 'none' && (
-            <label className="check"><input type="checkbox" name="chargeOnFile" required />
-              {billing ? `Charge the SEEK ad to the card on file (${billing}). SEEK’s exact price is confirmed before charging.` : 'Add a card in Customer set-up before the ad can be charged. SEEK’s exact price is confirmed before charging.'}</label>
-          )}
-        </section>
-
-        <section className="card pad form-card">
-          <div className="lab" style={{ color: 'var(--hire)' }}>05 · Upload</div>
+          <div className="lab" style={{ color: 'var(--hire)' }}>04 · Upload</div>
           <p className="setup-copy">Optional job description or scope of works. PDF or Word, up to 10 MB.</p>
           <label
             className="drop-zone"
@@ -276,6 +258,24 @@ export function LodgeForm({ sites, billing, demo = false, vacancy }: { sites: Lo
                 setFileName('');
               }}>Remove</button>
             </div>
+          )}
+        </section>
+
+        <section className="card pad form-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}><div className="lab" style={{ color: 'var(--hire)' }}>05 · Advertising</div><span style={{ fontSize: 12, color: 'var(--dim)' }}>Charged only when the ad goes live</span></div>
+          <p className="setup-copy">{SEEK_AD_SUMMARY} SEEK’s exact price is confirmed before charging.</p>
+          <input type="hidden" name="adOption" value={ad} />
+          <div className="grid g3e" role="radiogroup" aria-label="Advertising">
+            {ADS.map((a) => (
+              <button key={a.v} type="button" role="radio" aria-checked={ad === a.v} className="opt" onClick={() => setAd(a.v)}>
+                <span className="radio" aria-hidden="true" />
+                <b>{a.t}</b><span>{a.d}</span><em>{a.p}</em>
+              </button>
+            ))}
+          </div>
+          {ad !== 'none' && (
+            <label className="check"><input type="checkbox" name="chargeOnFile" required />
+              {billing ? `Charge the SEEK ad to the card on file (${billing}). SEEK’s exact price is confirmed before charging.` : 'Add a card in Customer set-up before the ad can be charged. SEEK’s exact price is confirmed before charging.'}</label>
           )}
         </section>
 

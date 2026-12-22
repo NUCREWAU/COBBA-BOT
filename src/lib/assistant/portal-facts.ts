@@ -1,11 +1,11 @@
 import "server-only";
 
-import { getCustomer, getSites, getVacancies } from "@/lib/hire/data";
+import { getCustomer, getVacancies } from "@/lib/hire/data";
 import { candidateName, fmtDate } from "@/lib/hire/format";
 import { templateItems } from "@/lib/hire/onboard-catalog";
 import { isPlanTier, PLAN_TIERS, SMS_ALLOWANCES } from "@/lib/hire/plans";
 import { loadOnboard, payWorkerReady, readPortalState } from "@/lib/hire/portal-state";
-import { isAccountApproved, isSetupFilled, setupDoneCount } from "@/lib/hire/setup";
+import { isAccountApproved, isSetupFilled, setupDoneCount, SETUP_STEP_TOTAL } from "@/lib/hire/setup";
 import { plainStatus } from "@/lib/hire/plain-status";
 import type { AssistantSection } from "./sections";
 
@@ -34,9 +34,8 @@ export async function livePortalFacts(section: AssistantSection, customerId?: st
   const empty = { summary: "", needs: "", mobe: "", medical: "", pay: "", tenant: "" };
   if (!customerId) return empty;
   try {
-    const [customer, sites, vacancies, loaded, state] = await Promise.all([
+    const [customer, vacancies, loaded, state] = await Promise.all([
       getCustomer(customerId),
-      getSites(customerId),
       getVacancies(customerId),
       loadOnboard(customerId),
       readPortalState(),
@@ -58,11 +57,11 @@ export async function livePortalFacts(section: AssistantSection, customerId?: st
     const medical = loaded.mobilising.filter((person) => person.medicalBooking);
     const pending = state.offers.filter((offer) => offer.status === "awaiting");
     const approved = state.offers.filter((offer) => offer.status === "approved");
-    const done = customer ? setupDoneCount(customer, sites.length) : 0;
-    const filled = customer ? isSetupFilled(customer, sites) : false;
+    const done = customer ? setupDoneCount(customer) : 0;
+    const filled = customer ? isSetupFilled(customer) : false;
     const approvedAccount = customer ? isAccountApproved(customer) : false;
     const setupLine = customer
-      ? `Customer Set-up is ${done} of 6. Steps filled: ${filled ? "yes" : "no"}. Account approval: ${approvedAccount ? "approved" : customer.approval_status || "not approved"}.`
+      ? `Customer Set-up is ${done} of ${SETUP_STEP_TOTAL}. Steps filled: ${filled ? "yes" : "no"}. Account approval: ${approvedAccount ? "approved" : customer.approval_status || "not approved"}.`
       : "Customer Set-up progress is not available.";
     const planLine = smsAllowance(customer?.plan_tier);
     const quoteLine = [

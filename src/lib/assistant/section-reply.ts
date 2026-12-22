@@ -23,7 +23,7 @@ function smallTalk(section: AssistantSection, question: string) {
   const q = normalise(question);
   const badge = ASSISTANT_PERSONAS[section].badge;
   const help: Record<AssistantSection, string> = {
-    setup: "I can walk you through the 6 set-up steps, the plans billed every 4 weeks, or why the portal is still locked.",
+    setup: "I can walk you through the 5 set-up steps, the plans billed every 4 weeks, or why the portal is still locked.",
     hire: "I can help you lodge a vacancy, read the shortlist, or book an interview.",
     onboard: "I can tell you who needs you, what's still NO, or when a Mobe Pack is ready.",
     pay: "I can check who's Ready to start, what's still open on payroll, or when timesheets are due.",
@@ -79,11 +79,11 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
       return "Bronze is $1,500, Silver is $3,000 and Gold is $5,500 per 4 weeks + GST. Bronze and Silver include Cobba Hire and Cobba Onboard. Cobba Pay is on Gold only, with 0% recruitment margin and no temp-to-perm sign-over fee. Bronze includes up to 2 active roles, 5 mobilisations, 200 SMS, 2 portal users and 1 ABN. Silver includes up to 10 active roles, 20 mobilisations, 1,000 SMS, 5 portal users, custom Mobe Packs and 1 ABN. Gold includes unlimited active roles, 30 mobilisations, 2,000 SMS, 10 portal users, 1 ABN and up to 10 active workers on Cobba Pay. Additional active workers above 10 on Gold are +$450 per worker per 4 weeks, or Enterprise. No lock-in. Billed every 4 weeks, with 4 weeks' notice to cancel. Open [Customer set-up](/portal/setup).";
     }
     if (q.includes("approv") || q.includes("hello@") || q.includes("lock")) {
-      return "The rest of the portal stays locked until all 6 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
+      return "The rest of the portal stays locked until all 5 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
     }
     return live.tenant
       ? `Happy to help with Customer Set-up.${followOn} ${live.tenant}`
-      : "Happy to help with Customer Set-up. There are 6 steps: company details and contacts, sites, a plan billed every 4 weeks, terms, brand, then credit and insurance. After that, hello@ approves the account.";
+      : "Happy to help with Customer Set-up. There are 5 steps: company details and contacts, a plan billed every 4 weeks, terms, brand, then credit and insurance. After that, hello@ approves the account.";
   }
   if (section === "hire") {
     if (q.includes("shortlist") || q.includes("star") || q.includes("scor")) {
@@ -97,7 +97,7 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
     }
     return live.tenant
       ? `Happy to help on Cobba Hire.${followOn} ${live.tenant}`
-      : "Happy to help on Cobba Hire. Lodge a vacancy with the work type, workplace, duties, duration, pay, and key skills. If the roster is remote, add the FIFO or DIDO travel details too. Open [Lodge a vacancy](/portal/hire/lodge).";
+      : "Happy to help on Cobba Hire. Lodge a vacancy with the work type, workplace, duties, duration, pay, and key skills. Cobba starts searching as soon as you lodge. If you chose a SEEK ad, our team checks and posts it without holding up the search. If the roster is remote, add the FIFO or DIDO travel details too. Open [Lodge a vacancy](/portal/hire/lodge).";
   }
   if (section === "onboard") {
     if (q.includes("who needs") || q.includes("needs me") || /\bno\b/.test(q) || q.includes("outstanding")) {

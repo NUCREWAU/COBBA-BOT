@@ -27,7 +27,7 @@ export const ASSISTANT_PERSONAS: Record<AssistantSection, AssistantPersona> = {
     greeting: "G'day! What can I help you with today?",
     actions: [
       { label: "Company details", href: "/portal/setup#company", kind: "link" },
-      { label: "Sites", href: "/portal/setup#sites", kind: "link" },
+      { label: "Your brand", href: "/portal/setup#brand", kind: "link" },
       { label: "Monthly plan", href: "/portal/setup#billing", kind: "link" },
       { label: "Open billing portal", kind: "billing" },
     ],
