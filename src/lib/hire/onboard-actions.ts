@@ -266,7 +266,7 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
       start_date: start,
       lodged_by: me.userId,
     }).select('id').single();
-    if (created.error || !created.data) return { error: 'Could not start this onboarding.' };
+    if (created.error || !created.data) return { error: 'Could not onboard this hire.' };
     const candidate = await db.from('hire_candidates').insert({
       first_name: hire.firstName,
       last_initial: hire.surname.slice(0, 1).toUpperCase(),
@@ -287,7 +287,7 @@ export async function addNewHire(_prev: OnboardState, form: FormData): Promise<O
       items_done: 0,
       items_total: templateItems(template).length,
     });
-    if (handoff.error) return { error: 'The new hire was saved, but Cobba Onboard could not start.' };
+    if (handoff.error) return { error: 'The new hire was saved, but Cobba could not onboard them.' };
     personId = link.data.id;
     await db.from('activity').insert({
       customer_id: me.customerId,

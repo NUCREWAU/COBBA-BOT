@@ -35,7 +35,7 @@ export const PILLARS: Record<PillarKey, Pillar> = {
   onboard: {
     key: 'onboard',
     name: 'ONBOARD',
-    verb: 'STARTS THEM',
+    verb: 'ONBOARDS THEM',
     color: '#F26B1D',
     logo: '/brand/cobba-onboard.png',
     items: [

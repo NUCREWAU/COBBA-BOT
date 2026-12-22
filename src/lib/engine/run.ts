@@ -104,7 +104,7 @@ export async function setMobilisationControl(supabase: SupabaseClient, id: strin
     tenantId: mob.tenant_id,
     mobilisationId: mob.id,
     kind: "deploy",
-    detail: "Onboarding started.",
+    detail: "Mobilisation is under way.",
   });
   await ensureSignRequests(supabase, id);
   await supabase.from("mobilisation_items").update({ status: "in_progress" }).eq("mobilisation_id", id).eq("status", "queued");

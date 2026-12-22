@@ -29,7 +29,7 @@ export function OnboardingSplit({
     <section className="onboard-split">
       <aside className="onboard-list" aria-label="Onboardings">
         <p className="sheet-kicker">Onboarding</p>
-        <h1 className="desk-title">Who is starting</h1>
+        <h1 className="desk-title">Who is mobilising</h1>
         {rows.length === 0 ? (
           <p className="empty-state">
             No one is in onboarding yet.
