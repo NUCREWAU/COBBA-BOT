@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { ActionForm } from "@/components/app/action-form";
 import { canWriteSetup, requireDesk } from "@/lib/auth/guard";
+import { PLAN_ORDER, PLAN_TIERS, signupOffer } from "@/lib/hire/plans";
 import { startCheckout } from "@/lib/platform/actions";
 
 export const metadata: Metadata = { title: "Billing | Cobba Bot" };
@@ -23,22 +24,48 @@ export default async function BillingPage({
     .maybeSingle();
   const status = subscription.data?.status ?? "none";
   return (
-    <section>
+    <section className="billing-plans">
       <p className="sheet-kicker">Billing</p>
-      <h1 className="desk-title">Plans</h1>
+      <h1 className="desk-title">Pricing & Package Matrix</h1>
       <p className="empty-state">
-        Card payments are not connected. Bronze is $1,500, Silver is $3,000 and Gold is $5,500 per 4 weeks + GST.
+        Card payments are not connected. All prices AUD + GST, per 4 weeks. Bronze and Silver include Cobba Hire and Cobba Onboard. Gold also includes Cobba Pay.
         Turning payments on uses a provider outside Australia.
       </p>
       <p>Current status: {status}{subscription.data?.plan ? ` · ${subscription.data.plan}` : ""}</p>
       {params.notice === "started" ? <p className="form-note">Checkout returned. Refresh if the status has not updated yet.</p> : null}
       {params.notice === "cancelled" ? <p className="form-note">The checkout was cancelled. No charge was made.</p> : null}
+      <div className="price-matrix desk-matrix">
+        <div className="price-matrix-grid">
+          {PLAN_ORDER.map((tier) => {
+            const plan = PLAN_TIERS[tier];
+            const offer = signupOffer(tier);
+            return (
+              <article key={tier} className={`price-card ${tier}`}>
+                <div className="price-card-top">
+                  <h3>{plan.label}</h3>
+                  {offer.badge ? <em>{offer.badge}</em> : null}
+                </div>
+                <p className="price-card-amount">
+                  <strong>${offer.billed.toLocaleString("en-AU")}</strong>
+                  <span>/ 4 wks</span>
+                </p>
+                <p className="price-card-sub">{plan.subtitle}</p>
+                <ul>
+                  {plan.points.map((point) => (
+                    <li key={point.label}><b>{point.label}:</b> {point.text}</li>
+                  ))}
+                </ul>
+              </article>
+            );
+          })}
+        </div>
+      </div>
       <ActionForm action={startCheckout} submit="Continue to checkout">
         <label htmlFor="plan">Plan</label>
         <select id="plan" name="plan" defaultValue="silver">
-          <option value="bronze">Bronze · $1,500 per 4 weeks + GST</option>
-          <option value="silver">Silver · $3,000 per 4 weeks + GST</option>
-          <option value="gold">Gold · $5,500 per 4 weeks + GST</option>
+          <option value="bronze">Bronze · $1,500 / 4 wks · AUD + GST · Hire & Onboard</option>
+          <option value="silver">Silver · $3,000 / 4 wks · AUD + GST · Hire & Onboard · MOST POPULAR</option>
+          <option value="gold">Gold · $5,500 / 4 wks · AUD + GST · FULL PLATFORM</option>
         </select>
       </ActionForm>
     </section>

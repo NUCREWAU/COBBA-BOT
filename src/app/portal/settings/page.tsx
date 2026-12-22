@@ -37,7 +37,7 @@ export default async function Settings() {
       {c && (
         <section className="card pad form-card" id="billing-summary">
           <div className="lab">Billing portal summary</div>
-          <p className="setup-copy">{quote.label} · ${rate.toLocaleString('en-AU')} per 4 weeks + GST · billed every 4 weeks{c.billing_on_file ? ` · ${c.billing_on_file}` : ''}.</p>
+          <p className="setup-copy">{quote.label} · ${rate.toLocaleString('en-AU')} / 4 wks · AUD + GST · billed every 4 weeks{c.billing_on_file ? ` · ${c.billing_on_file}` : ''}.</p>
           {overlay.retention && (
             <div className="banner ok" role="status">
               20% retention rate active. {quote.label} is ${overlay.retention.discountedMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, down from ${overlay.retention.standardMonthlyExGst.toLocaleString('en-AU')} per 4 weeks + GST, effective from {formatAwstDay(overlay.retention.effectiveFrom)} AWST.

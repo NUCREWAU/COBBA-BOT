@@ -473,16 +473,20 @@
 .hire-app .plan-card[aria-checked='true'] { border-color: var(--orange); background: #f26b1d14; }
 .hire-app .plan-card .radio { position: absolute; top: 16px; right: 16px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #3a3a3a; }
 .hire-app .plan-card[aria-checked='true'] .radio { border-color: var(--orange); background: radial-gradient(circle, var(--orange) 0 4px, transparent 5px); }
-.hire-app .plan-card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 22px; }
+.hire-app .plan-card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 28px; }
 .hire-app .plan-card b { font-size: 16px; }
 .hire-app .plan-popular { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--orange); color: #050505; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
 .hire-app .plan-was { color: var(--muted); font-size: 13px; }
 .hire-app .plan-card strong { font-family: var(--font-sg); font-size: 20px; font-weight: 650; line-height: 1.25; }
 .hire-app .plan-save { color: var(--orange); font-size: 12.5px; font-weight: 650; }
 .hire-app .plan-card em { font-style: normal; color: var(--orange); font-size: 12.5px; font-weight: 600; }
-.hire-app .plan-card.popular { border-color: #f26b1d88; }
-.hire-app .plan-card.gold { border-color: #c9a22788; background: linear-gradient(180deg, #1a160c 0%, #0a0a0a 42%); }
-.hire-app .plan-card.gold[aria-checked='true'] { border-color: #e0b84a; background: #e0b84a14; }
+.hire-app .plan-card.bronze { border-color: #3d5d7a; }
+.hire-app .plan-card.popular { border-color: #f26b1d; }
+.hire-app .plan-card.gold { border-color: #2a9d8f; background: linear-gradient(180deg, #0d1c1a 0%, #0a0a0a 42%); }
+.hire-app .plan-card.gold[aria-checked='true'] { border-color: #2dd4bf; background: #2dd4bf14; }
+.hire-app .plan-popular.full { background: transparent; border: 1px solid #2dd4bf; color: #99f6e4; }
+.hire-app .plan-card strong span { font-size: 14px; font-weight: 500; color: var(--muted); }
+.hire-app .plan-card li b { color: var(--text); }
 .hire-app .plan-guarantee { margin: 0; padding: 12px 14px; border: 1px solid #2a2a2a; border-radius: 12px; color: var(--soft); font-size: 13px; line-height: 1.45; }
 .hire-app .discount-box { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border: 1px solid #2a2a2a; border-radius: 12px; background: #0a0a0a; }
 .hire-app .discount-box .fld { width: 100%; }

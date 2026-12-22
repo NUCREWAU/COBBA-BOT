@@ -9,15 +9,15 @@ export const TERMS_OF_BUSINESS = [
   },
   {
     title: '3. Plan limits',
-    body: 'Every plan includes our talent network and your own database. Bronze covers 1–5 vacancies and 1–10 mobilisations per 4 weeks, with 200 SMS per 4 weeks included. Silver covers 6–15 vacancies and 11–30 mobilisations per 4 weeks, with 500 SMS per 4 weeks included. Gold covers unlimited vacancies and mobilisations, with unlimited SMS included. Each plan includes portal access, a dedicated branded mobile number provided, a dedicated AI agent for the business, and full access to the Powered by NUCREW team to support workforce management across your business. Bronze includes standard support. Silver includes faster response support, full AI-scanned site forms and automated Mobe Pack bundling. Gold includes multi-site brand workspaces, custom compliance templates, priority onboarding and dedicated rollout, and enterprise support.',
+    body: 'Bronze and Silver include Cobba Hire and Cobba Onboard. Cobba Pay is included on Gold only, with 0% recruitment margin and no temp-to-perm sign-over fee. Bronze includes up to 2 active roles, 5 mobilisations per 4 weeks, 200 SMS, 2 portal users and 1 ABN. Silver includes up to 10 active roles, 20 mobilisations per 4 weeks, 1,000 SMS, 5 portal users, custom Mobe Packs and 1 ABN. Gold includes unlimited active roles, 30 mobilisations per 4 weeks, 2,000 SMS, 10 portal users, 1 ABN and up to 10 active workers on Cobba Pay. Additional active workers above 10 on Gold are +$450 per worker per 4 weeks, or Enterprise. Each plan is billed every 4 weeks in Australian dollars plus GST.',
   },
   {
     title: '4. Pass-through costs',
-    body: 'All SEEK job ads are 30-day Branded StandOut advertisements. Approximate pricing is subject to the ad post, based on SEEK’s live rate for the role category and location at posting. SEEK’s exact price is confirmed before charging. SEEK job ads and pre-employment medicals are invoiced and direct debited at exact cost price, with zero markup. Bronze includes 200 SMS per 4 weeks and Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. If Bronze or Silver exceeds the allowance, top-up packs and overage are billed at cost, $0.08 + GST per SMS. Medicals use negotiated supplier rates.',
+    body: 'Medicals, PPE, SEEK / job-board ad spend, and site-specific tickets or inductions are paid directly by the client. Bronze includes 200 SMS per 4 weeks, Silver includes 1,000 SMS, and Gold includes 2,000 SMS. Usage above the included SMS is billed at cost, $0.08 + GST per SMS.',
   },
   {
     title: '5. Cobba Pay',
-    body: 'Cobba Pay is an optional payroll-managed service. The client approves one all-inclusive charge rate per hour + GST. You can move a worker to your own payroll any time, no transfer fee. Weekly invoices go out every Wednesday on 7-day terms.',
+    body: 'Cobba Pay is included on Gold and excluded on Bronze and Silver. On Gold, the client approves one all-inclusive charge rate per hour + GST, with 0% recruitment margin and no temp-to-perm sign-over fee. Weekly invoices go out every Wednesday on 7-day terms.',
   },
   {
     title: '6. Contact',

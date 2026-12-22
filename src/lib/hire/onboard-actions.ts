@@ -10,7 +10,7 @@ import { DEMO_SITES } from './demo';
 import { hireDemoEnabled } from './demo-flag';
 import type { OnboardPerson } from './data';
 import { getCustomer, getOnboardPeople } from './data';
-import { isPlanTier, planCapMessage } from './plans';
+import { isPlanTier, planCapMessage, PLAN_TIERS } from './plans';
 import { sendMobePackEmail, MOBE_CC } from './mobe-pack';
 import { sendPayrollAlert } from './pay-mail';
 import { composeTemplateName, defaultSections, normaliseTemplate, templateItems, type Answer, type OnboardTemplate } from './onboard-catalog';
@@ -153,7 +153,7 @@ export async function deployHire(form: FormData) {
   if (me.role === 'viewer') throw new Error('Not allowed');
   const customer = await getCustomer(me.customerId);
   const tier = isPlanTier(customer?.plan_tier) ? customer.plan_tier : null;
-  const mobilisationCap = tier === 'bronze' ? 10 : tier === 'silver' ? 30 : null;
+  const mobilisationCap = tier ? PLAN_TIERS[tier].mobilisationCap : null;
   if (tier && mobilisationCap != null) {
     const loadedForCap = await loadOnboard(me.customerId);
     if (loadedForCap.mobilising.length >= mobilisationCap) throw new Error(planCapMessage('mobilisation', tier));

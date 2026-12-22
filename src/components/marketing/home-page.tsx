@@ -6,7 +6,8 @@ import { HeroEmail } from "@/components/marketing/hero-email";
 import { MobePackDemo } from "@/components/marketing/mobe-pack-demo";
 import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { SiteHeader } from "@/components/marketing/site-chrome";
-import { PLAN_GUARANTEE, PLAN_ORDER, PLAN_TIERS, signupOffer } from "@/lib/hire/plans";
+import { PricingMatrix } from "@/components/marketing/pricing-matrix";
+import { PLAN_GUARANTEE } from "@/lib/hire/plans";
 import { copyrightYear, site } from "@/lib/site";
 
 const STEPS = [
@@ -157,26 +158,9 @@ export function HomePage() {
 
       <section className="lean-price" id="pricing">
         <p className="lean-kicker">03 // Pricing</p>
-        <h2>About a sixth of <span>one employee.</span></h2>
+        <h2>Pricing & Package Matrix</h2>
         <p className="lean-guarantee">{PLAN_GUARANTEE}</p>
-        <div className="lean-tiers">
-          {PLAN_ORDER.map((tier) => {
-            const offer = signupOffer(tier);
-            const plan = PLAN_TIERS[tier];
-            return (
-              <article key={tier} className={`${tier}${offer.popular ? " hot" : ""}`}>
-                <div className="lean-tier-top">
-                  <p>{plan.label}</p>
-                  {offer.popular ? <em>Most Popular</em> : null}
-                </div>
-                <strong>${offer.billed.toLocaleString("en-AU")}<span> per 4 weeks + GST</span></strong>
-                {plan.lead ? <p className="lean-tier-lead">{plan.lead}</p> : null}
-                <ul>{plan.features.map((line) => <li key={line}>{line}</li>)}</ul>
-                <Link className="lean-tier-cta" href="/waitlist">Join the waitlist</Link>
-              </article>
-            );
-          })}
-        </div>
+        <PricingMatrix />
         <p className="lean-more"><Link href="/pricing">Savings calculator and what it replaces →</Link></p>
       </section>
 

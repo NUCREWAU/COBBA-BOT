@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Calculator } from "@/components/marketing/calculator";
 import { LegalPage } from "@/components/marketing/legal-page";
 import { redirectMarketingWhenComingSoon } from "@/lib/coming-soon";
-import { PLAN_GUARANTEE, PLAN_ORDER, PLAN_TIERS, signupOffer } from "@/lib/hire/plans";
+import { PricingMatrix } from "@/components/marketing/pricing-matrix";
+import { PLAN_GUARANTEE } from "@/lib/hire/plans";
 
 export const metadata: Metadata = { title: "Pricing | Cobba Bot", description: "Bronze, Silver and Gold mobilisation plans, and what the stack replaces." };
 
@@ -22,36 +23,22 @@ const STACK = [
 export default function PricingPage() {
   redirectMarketingWhenComingSoon();
   return (
-    <LegalPage kicker="Pricing" title="About a sixth of one employee.">
+    <LegalPage kicker="Pricing & Package Matrix" title="What’s included vs what’s not." className="pricing-page">
       <p className="pricing-guarantee">{PLAN_GUARANTEE}</p>
-      <div className="pricing-cards">
-        {PLAN_ORDER.map((tier) => {
-          const offer = signupOffer(tier);
-          const plan = PLAN_TIERS[tier];
-          return (
-            <article key={tier} className={`pricing-card ${tier}${offer.popular ? " hot" : ""}`}>
-              <div className="pricing-card-top">
-                <p>{plan.label}</p>
-                {offer.popular ? <em>Most Popular</em> : null}
-              </div>
-              <strong>{offer.billedLabel}</strong>
-              {plan.lead ? <b className="pricing-lead">{plan.lead}</b> : null}
-              <ul>{plan.features.map((line) => <li key={line}>{line}</li>)}</ul>
-            </article>
-          );
-        })}
+      <PricingMatrix />
+      <p className="pricing-wait">Bronze is $1,500, Silver is $3,000 and Gold is $5,500 / 4 wks, AUD + GST. <Link href="/waitlist">Join the waitlist</Link>.</p>
+      <div className="pricing-rest">
+        <Calculator />
+        <h2>What it replaces</h2>
+        <table className="stack">
+          <thead><tr><th>Cobba Bot</th><th>Replaces</th><th>Typical cost</th></tr></thead>
+          <tbody>
+            {STACK.map(([item, replaces, cost]) => (
+              <tr key={item}><td>{item}</td><td>{replaces}</td><td>{cost}</td></tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <p>Sign up today and Bronze is $1,500, Silver is $3,000, and Gold is $5,500 per 4 weeks + GST. Bronze includes 200 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. Bronze or Silver top-up and overage is billed at cost, $0.08 + GST per SMS. <Link href="/waitlist">Join the waitlist</Link>.</p>
-      <Calculator />
-      <h2>What it replaces</h2>
-      <table className="stack">
-        <thead><tr><th>Cobba Bot</th><th>Replaces</th><th>Typical cost</th></tr></thead>
-        <tbody>
-          {STACK.map(([item, replaces, cost]) => (
-            <tr key={item}><td>{item}</td><td>{replaces}</td><td>{cost}</td></tr>
-          ))}
-        </tbody>
-      </table>
     </LegalPage>
   );
 }

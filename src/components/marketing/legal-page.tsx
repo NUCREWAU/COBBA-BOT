@@ -7,7 +7,7 @@ import { NucrewSignature } from "@/components/marketing/nucrew-signature";
 import { comingSoonEnabled } from "@/lib/coming-soon";
 import { copyrightYear, site } from "@/lib/site";
 
-export function LegalPage({ kicker, title, children }: { kicker: string; title: string; children: ReactNode }) {
+export function LegalPage({ kicker, title, children, className }: { kicker: string; title: string; children: ReactNode; className?: string }) {
   if (comingSoonEnabled()) {
     return (
       <div className="coming-soon coming-soon-legal">
@@ -18,7 +18,7 @@ export function LegalPage({ kicker, title, children }: { kicker: string; title: 
           </Link>
           <Link className="coming-soon-login" href="/">Back</Link>
         </header>
-        <main className="legal coming-soon-legal-main">
+        <main className={`legal coming-soon-legal-main${className ? ` ${className}` : ""}`}>
           <p className="lean-kicker">{kicker}</p>
           <h1>{title}</h1>
           {children}
@@ -38,7 +38,7 @@ export function LegalPage({ kicker, title, children }: { kicker: string; title: 
 
   return (
     <MarketingShell>
-      <main className="legal">
+      <main className={`legal${className ? ` ${className}` : ""}`}>
         <p className="lean-kicker">{kicker}</p>
         <h1>{title}</h1>
         {children}

@@ -263,20 +263,19 @@ export function SetupBoard(props: {
             const percent = discount?.discountPercent ?? 0;
             const billed = discountedAmount(item.monthlyExGst, percent);
             const incl = discountedAmount(item.monthlyIncGst, percent);
-            const billedLabel = percent >= 100 ? '$0 per 4 weeks' : percent > 0 ? `$${billed.toLocaleString('en-AU')} per 4 weeks + GST` : offer.billedLabel;
-            const gstLabel = percent >= 100 ? 'Free — 100% discount applied' : `${aud(incl)} incl. GST`;
+            const billedLabel = percent >= 100 ? '$0' : `$${billed.toLocaleString('en-AU')}`;
+            const gstLabel = percent >= 100 ? 'Free — 100% discount applied' : percent > 0 ? `${aud(incl)} incl. GST` : item.subtitle;
             return (
               <button key={tier} type="button" role="radio" aria-checked={plan === tier} className={`plan-card ${tier}${offer.popular ? ' popular' : ''}`} onClick={() => setPlan(tier)}>
                 <span className="radio" aria-hidden="true" />
                 <span className="plan-card-top">
                   <b>{item.label}</b>
-                  {offer.popular ? <span className="plan-popular">Most Popular</span> : null}
+                  {offer.badge ? <span className={`plan-popular${tier === 'gold' ? ' full' : ''}`}>{offer.badge}</span> : null}
                 </span>
-                <strong>{billedLabel}</strong>
+                <strong>{billedLabel}<span> / 4 wks</span></strong>
                 <em>{gstLabel}</em>
-                {item.lead ? <span className="plan-lead">{item.lead}</span> : null}
                 <ul>
-                  {item.features.map((feature) => <li key={feature}>{feature}</li>)}
+                  {item.points.map((point) => <li key={point.label}><b>{point.label}:</b> {point.text}</li>)}
                 </ul>
               </button>
             );
@@ -287,10 +286,10 @@ export function SetupBoard(props: {
           <p className="setup-copy">These items are direct debited on top of the subscription, at cost, with zero markup.</p>
           <div className="cost-row">
             <b>Dedicated branded mobile number and SMS</b>
-            <p>Each client gets a dedicated branded mobile number. Bronze includes 100 SMS per 4 weeks and Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. If Bronze or Silver goes over the allowance, top-up packs and overage are billed at cost, {SMS_OVERAGE}.</p>
+            <p>Each client gets a dedicated branded mobile number. Bronze includes 200 SMS per 4 weeks, Silver includes 1,000 SMS, and Gold includes 2,000 SMS. Usage above the included SMS is billed at cost, {SMS_OVERAGE}.</p>
             <ul>
               {SMS_ALLOWANCES.map((row) => <li key={row.tier}>{row.tier} — {row.allowance}</li>)}
-              <li>Bronze and Silver top-up or overage — {SMS_OVERAGE}</li>
+              <li>SMS above the included allowance — {SMS_OVERAGE}</li>
             </ul>
           </div>
           <div className="cost-row">
@@ -302,8 +301,8 @@ export function SetupBoard(props: {
             <p>Invoiced and direct debited at exact cost price, with zero markup, using negotiated supplier rates and early access to sharp supplier pricing.</p>
           </div>
           <div className="cost-row">
-            <b>Cobba Pay (optional payroll-managed service)</b>
-            <p>Always an optional add-on with zero markup. Clients only pay statutory applicable on-costs required by Australian state legislation, including Superannuation, Payroll Tax and Workers’ Compensation.</p>
+            <b>Cobba Pay</b>
+            <p>Included on Gold only, with 0% recruitment margin and no temp-to-perm sign-over fee. Gold includes up to 10 active workers. Additional active workers are +$450 per worker per 4 weeks, or Enterprise. Bronze and Silver do not include Cobba Pay. Clients only pay statutory on-costs required by Australian state legislation, including Superannuation, Payroll Tax and Workers’ Compensation.</p>
           </div>
         </div>
         <div className="banner ok">Instant COBBA BOT-branded receipts go to {c.billing_email || 'the billing email on file'}.</div>

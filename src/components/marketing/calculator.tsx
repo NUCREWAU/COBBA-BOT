@@ -10,9 +10,9 @@ export function Calculator() {
   const [mobes, setMobes] = useState(20);
   const [salary, setSalary] = useState(118);
   const result = useMemo(() => {
-    const plan = mobes <= 15 ? "Bronze" : mobes <= 49 ? "Silver" : "Gold";
-    const people = mobes <= 15 ? 1 : mobes <= 49 ? 2 : 3;
-    const price = mobes <= 15 ? 1500 : mobes <= 49 ? 3000 : 5500;
+    const plan = mobes <= 5 ? "Bronze" : mobes <= 20 ? "Silver" : mobes <= 30 ? "Gold" : "Enterprise";
+    const people = mobes <= 5 ? 1 : mobes <= 20 ? 2 : 3;
+    const price = mobes <= 5 ? 1500 : mobes <= 20 ? 3000 : 5500;
     const staff = people * salary * 1000;
     const bot = price * 12;
     return {
@@ -31,10 +31,10 @@ export function Calculator() {
         <p className="m-kicker" style={{ margin: 0, fontSize: 13 }}>
           Your numbers
         </p>
-        <Slider id="cm" label="Active mobilisations a month" value={String(mobes)} min={1} max={120} onChange={setMobes} />
+        <Slider id="cm" label="Mobilisations per 4 weeks" value={String(mobes)} min={1} max={120} onChange={setMobes} />
         <Slider id="cs" label="Cost of one admin employee, all in" value={`$${salary}k`} min={80} max={160} onChange={setSalary} />
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "rgba(255,255,255,.6)" }}>
-          Move the sliders. Estimates only, based on Cobba Bot replacing up to 1, 2 or 3 admin roles by plan.
+          Move the sliders. Estimates only. Bronze covers 5 mobilisations per 4 weeks, Silver 20, and Gold 30. Above 30, talk to us about Enterprise.
         </p>
       </div>
       <div className="m-panel m-panel-hot" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -51,7 +51,7 @@ export function Calculator() {
           <Metric label="Saving" value={`${result.percent}%`} hot />
         </div>
         <Line label="Staff cost a year" value={`$${money(result.staff)}`} />
-        <Line label={`Cobba Bot a year (${result.plan})`} value={`$${money(result.bot)}`} />
+        <Line label={result.plan === "Enterprise" ? "Cobba Bot a year (Gold, then Enterprise)" : `Cobba Bot a year (${result.plan})`} value={`$${money(result.bot)}`} />
         <a className="m-trial" href="/waitlist" style={{ marginTop: 6, textAlign: "center" }}>
           Join the waitlist →
         </a>

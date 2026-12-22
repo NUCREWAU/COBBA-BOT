@@ -27,7 +27,7 @@ function smsAllowance(planTier: string | null | undefined) {
   if (!isPlanTier(planTier)) return "No plan is selected yet.";
   const plan = PLAN_TIERS[planTier];
   const allowance = SMS_ALLOWANCES.find((row) => row.tier === plan.label)?.allowance ?? "SMS allowance follows the plan";
-  return `${plan.label} is $${plan.monthlyExGst.toLocaleString("en-AU")} per 4 weeks + GST. ${allowance}.`;
+  return `${plan.label} is $${plan.monthlyExGst.toLocaleString("en-AU")} / 4 wks, AUD + GST. ${plan.lead ?? ""} ${allowance}.`;
 }
 
 export async function livePortalFacts(section: AssistantSection, customerId?: string): Promise<LivePortalFacts> {

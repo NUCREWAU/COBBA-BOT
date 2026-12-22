@@ -120,9 +120,8 @@ export async function lodgeVacancy(_prev: LodgeState, form: FormData): Promise<L
   const tier = isPlanTier(customer?.plan_tier) ? customer.plan_tier : null;
   const vacancyCap = tier ? PLAN_TIERS[tier].vacancyCap : null;
   if (tier && vacancyCap != null) {
-    const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit' }).format(new Date());
-    const lodged = (await getVacancies(me.customerId)).filter((vacancy) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit' }).format(new Date(vacancy.created_at)) === month).length;
-    if (lodged >= vacancyCap) return { error: planCapMessage('vacancy', tier) };
+    const active = (await getVacancies(me.customerId)).filter((vacancy) => vacancy.status !== 'closed' && vacancy.status !== 'hired').length;
+    if (active >= vacancyCap) return { error: planCapMessage('vacancy', tier) };
   }
   const checked = vacancyFields(form);
   if ('error' in checked) return { error: checked.error };

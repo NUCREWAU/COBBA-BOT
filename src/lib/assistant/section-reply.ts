@@ -76,7 +76,7 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
   if (liveBit) return `Happy to help.${followOn} ${liveBit}`;
   if (section === "setup") {
     if (q.includes("plan") || q.includes("bronze") || q.includes("silver") || q.includes("gold") || q.includes("price")) {
-      return "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. Every plan includes our talent network and your own database, a dedicated branded mobile number, a dedicated AI agent, and Powered by NUCREW team support. Bronze includes 200 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. If Bronze or Silver goes over the allowance, overage is $0.08 + GST per SMS. Zero markup on payroll-managed services. Move a worker to your own payroll any time, no transfer fee. No lock-in. Billed every 4 weeks, with 4 weeks' notice to cancel. SEEK ads are 30-day Branded StandOut advertisements, and SEEK's exact price is confirmed before charging. Open [Customer set-up](/portal/setup).";
+      return "Bronze is $1,500, Silver is $3,000 and Gold is $5,500 per 4 weeks + GST. Bronze and Silver include Cobba Hire and Cobba Onboard. Cobba Pay is on Gold only, with 0% recruitment margin and no temp-to-perm sign-over fee. Bronze includes up to 2 active roles, 5 mobilisations, 200 SMS, 2 portal users and 1 ABN. Silver includes up to 10 active roles, 20 mobilisations, 1,000 SMS, 5 portal users, custom Mobe Packs and 1 ABN. Gold includes unlimited active roles, 30 mobilisations, 2,000 SMS, 10 portal users, 1 ABN and up to 10 active workers on Cobba Pay. Additional active workers above 10 on Gold are +$450 per worker per 4 weeks, or Enterprise. No lock-in. Billed every 4 weeks, with 4 weeks' notice to cancel. Open [Customer set-up](/portal/setup).";
     }
     if (q.includes("approv") || q.includes("hello@") || q.includes("lock")) {
       return "The rest of the portal stays locked until all 6 set-up steps are filled and hello@cobbabot.com.au approves the account. You'll get an email when it's live.";
@@ -120,7 +120,7 @@ function fallbackReply(section: AssistantSection, question: string, live: LivePo
   }
   if (section === "pay") {
     if (q.includes("receipt") || q.includes("gst") || q.includes("stripe") || q.includes("billing") || q.includes("plan")) {
-      return "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
+      return "Bronze is $1,500, Silver is $3,000 and Gold is $5,500 per 4 weeks + GST. Bronze and Silver include Cobba Hire and Cobba Onboard. Cobba Pay is on Gold only. GST receipts are emailed after payment, and the Stripe billing portal is where you update the card or check invoices.";
     }
     if (q.includes("invoice") || q.includes("wednesday") || q.includes("terms") || q.includes("debit")) {
       return "Weekly invoices go to the Billing & Accounts email every Wednesday, on 7-day terms. There is zero markup, only statutory on-costs. Move a worker to your own payroll any time, no transfer fee.";

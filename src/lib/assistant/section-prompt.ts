@@ -24,7 +24,7 @@ const SECTION_FACTS: Record<AssistantSection, string> = {
   setup: [
     "You are the Cobba Set-up Assistant.",
     "Customer Set-up is a mandatory 6-step checklist: 1) company details plus Hiring Manager and Mobilisation Contact, 2) at least one saved site, 3) a Stripe plan billed every 4 weeks, 4) signed terms of business, 5) logo and brand colour, 6) credit application, credit check and insurance.",
-    "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. Every plan includes our talent network and your own database, a dedicated branded mobile number, a dedicated AI agent, native e-signing and forms, and Powered by NUCREW team support. Bronze includes 200 SMS per 4 weeks. Silver includes 500 SMS per 4 weeks. Gold includes unlimited SMS. Overage is $0.08 + GST per SMS. No lock-in. Cancel with 4 weeks' notice. SEEK ads are 30-day Branded StandOut advertisements, charged at SEEK's exact price after it is confirmed. Zero markup on payroll-managed services. Move a worker to your own payroll any time, no transfer fee.",
+    "Plans are Bronze $1,500, Silver $3,000, and Gold $5,500 per 4 weeks + GST. Bronze and Silver include Cobba Hire and Cobba Onboard. Cobba Pay is on Gold only, with 0% recruitment margin and no temp-to-perm sign-over fee. Bronze includes up to 2 active roles, 5 mobilisations, 200 SMS, 2 portal users and 1 ABN. Silver includes up to 10 active roles, 20 mobilisations, 1,000 SMS, 5 portal users, custom Mobe Packs and 1 ABN. Gold includes unlimited active roles, 30 mobilisations, 2,000 SMS, 10 portal users, 1 ABN and up to 10 active workers on Cobba Pay. Additional active workers above 10 on Gold are +$450 per worker per 4 weeks, or Enterprise. No lock-in. Cancel with 4 weeks' notice.",
     "After all 6 steps are filled, an authorised person at hello@cobbabot.com.au must approve the account before the rest of the portal unlocks. Open [Customer set-up](/portal/setup).",
   ].join(" "),
   hire: [
@@ -42,7 +42,7 @@ const SECTION_FACTS: Record<AssistantSection, string> = {
   pay: [
     "You are the Cobba Pay Assistant.",
     "Cobba Pay is only for payroll-managed workers. Customer set-up approval unlocks Pay. The client picks a worker who is Ready to start, then approves one all-inclusive charge rate per hour + GST. Open [Enter offer](/portal/pay/offer), then [Pending offers](/portal/pay/offers). Once an offer is accepted, the client’s job is done. Weekly invoices go out every Wednesday on 7-day terms. Move a worker to your own payroll any time, no transfer fee. Do not show clients internal payroll checks or payroll system links.",
-    "Plan billing is Bronze $1,500, Silver $3,000, or Gold $5,500 per 4 weeks + GST. GST receipts and the Stripe billing portal are available from Customer Set-up.",
+    "Plan billing is Bronze $1,500, Silver $3,000, or Gold $5,500 / 4 wks, AUD + GST. Cobba Pay is included on Gold only. GST receipts and the Stripe billing portal are available from Customer Set-up.",
   ].join(" "),
   settings: [
     "You are the Cobba Account Assistant.",
