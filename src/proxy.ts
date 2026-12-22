@@ -5,18 +5,28 @@ import { verifiedTenantForHost } from "@/lib/brand/host-tenant";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { hireDemoEnabled } from "@/lib/hire/demo-flag";
 import { isPortalUnlocked, portalPathIsGated, type SetupCustomer } from "@/lib/hire/setup";
+import {
+  SEEN_COOKIE,
+  START_COOKIE,
+  nextSessionClock,
+  readClockValue,
+  sessionClockExpired,
+  sessionCookieOptions,
+  sessionShouldEnd,
+} from "@/lib/auth/session-clock";
 
-const IDLE_MS = 30 * 60 * 1000;
-const MAX_MS = 12 * 60 * 60 * 1000;
+function clearSessionClock(response: NextResponse) {
+  const options = { ...sessionCookieOptions(), maxAge: 0 };
+  response.cookies.set(SEEN_COOKIE, "", options);
+  response.cookies.set(START_COOKIE, "", options);
+  return response;
+}
 
-function cookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 12,
-  };
+function writeSessionClock(response: NextResponse, seen: number, start: number) {
+  const options = sessionCookieOptions();
+  response.cookies.set(SEEN_COOKIE, String(seen), options);
+  response.cookies.set(START_COOKIE, String(start), options);
+  return response;
 }
 
 function plain(message: string, status: number) {
@@ -64,6 +74,14 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-request-path", request.nextUrl.pathname);
   requestHeaders.set("x-request-search", request.nextUrl.search);
   const path = request.nextUrl.pathname;
+  if (path === "/sign-in" || path === "/login") {
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    const now = Date.now();
+    const seen = readClockValue(request.cookies.get(SEEN_COOKIE)?.value);
+    const start = readClockValue(request.cookies.get(START_COOKIE)?.value);
+    if (sessionClockExpired(seen, start, now)) clearSessionClock(response);
+    return response;
+  }
   const portal = path === "/portal" || path.startsWith("/portal/");
   const teamArea = /^\/app\/team\/(review|searches|approvals|payroll|rates|esign|admins)(\/|$)/.test(path);
   if ((portal || teamArea) && hireDemoEnabled()) {
@@ -108,7 +126,7 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(url);
+    return clearSessionClock(NextResponse.redirect(url));
   }
 
   if (portal || path.startsWith("/app")) {
@@ -121,14 +139,15 @@ export async function proxy(request: NextRequest) {
       url.searchParams.set("error", "candidate");
       const blocked = NextResponse.redirect(url);
       pending.forEach(({ name, value, options }) => blocked.cookies.set(name, value, options));
-      return blocked;
+      return clearSessionClock(blocked);
     }
   }
 
   const now = Date.now();
-  const seen = Number(request.cookies.get("cb_seen")?.value ?? "0");
-  const start = Number(request.cookies.get("cb_start")?.value ?? "0");
-  if ((seen > 0 && now - seen > IDLE_MS) || (start > 0 && now - start > MAX_MS)) {
+  const seen = readClockValue(request.cookies.get(SEEN_COOKIE)?.value);
+  const start = readClockValue(request.cookies.get(START_COOKIE)?.value);
+  const signedInAt = Date.parse(data.user.last_sign_in_at ?? "") || 0;
+  if (sessionShouldEnd({ seen, start, now, signedInAt })) {
     await supabase.auth.signOut();
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
@@ -136,13 +155,11 @@ export async function proxy(request: NextRequest) {
     url.searchParams.set("notice", "ended");
     const redirect = NextResponse.redirect(url);
     pending.forEach(({ name, value, options }) => redirect.cookies.set(name, value, options));
-    redirect.cookies.set("cb_seen", "", { ...cookieOptions(), maxAge: 0 });
-    redirect.cookies.set("cb_start", "", { ...cookieOptions(), maxAge: 0 });
-    return redirect;
+    return clearSessionClock(redirect);
   }
 
-  response.cookies.set("cb_seen", String(now), cookieOptions());
-  response.cookies.set("cb_start", String(start || now), cookieOptions());
+  const clock = nextSessionClock({ seen, start, now, signedInAt });
+  writeSessionClock(response, clock.seen, clock.start);
 
   if (portal && portalPathIsGated(path) && data.user) {
     const { data: member } = await supabase.from("customer_members").select("customer_id").eq("user_id", data.user.id).limit(1).maybeSingle();
@@ -157,8 +174,7 @@ export async function proxy(request: NextRequest) {
         url.search = "gate=1";
         const locked = NextResponse.redirect(url);
         pending.forEach(({ name, value, options }) => locked.cookies.set(name, value, options));
-        locked.cookies.set("cb_seen", String(now), cookieOptions());
-        locked.cookies.set("cb_start", String(start || now), cookieOptions());
+        writeSessionClock(locked, clock.seen, clock.start);
         return locked;
       }
     }

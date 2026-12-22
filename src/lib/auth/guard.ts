@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { clearSessionClock } from "./session-cookies";
 
 export type AppRole = "owner" | "admin" | "staff" | "candidate";
 
@@ -43,6 +44,7 @@ export async function requireUser() {
   if (!session?.profile) redirect("/sign-in");
   if (session.profile.role === "candidate") {
     await session.supabase.auth.signOut();
+    await clearSessionClock();
     redirect("/sign-in?error=candidate");
   }
   return { ...session, profile: session.profile };

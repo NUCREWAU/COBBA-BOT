@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { landingAfterSignIn, portalConfirmUrl } from "./landing";
 import { requireUser } from "./guard";
+import { clearSessionClock, stampFreshSession } from "./session-cookies";
 
 export type FormState = { message: string } | null;
 export type MfaState = { message?: string; factorId?: string; qr?: string; secret?: string } | null;
@@ -59,6 +60,7 @@ export async function signInStaff(_prev: FormState, form: FormData): Promise<For
   const supabase = await createClient();
   const signed = await supabase.auth.signInWithPassword(parsed.data);
   if (signed.error) return { message: "Those details were not accepted." };
+  await stampFreshSession();
   redirect(await landingAfterSignIn(String(form.get("next") ?? "")));
 }
 
@@ -97,6 +99,7 @@ export async function signUpOwner(_prev: FormState, form: FormData): Promise<For
   if (!created.data.session) {
     return { message: "Check your email to confirm the account, then log in. The company is stored in Sydney." };
   }
+  await stampFreshSession();
   redirect(await landingAfterSignIn());
 }
 
@@ -135,6 +138,7 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
   if (!created.data.session) {
     return { message: "Check your email to confirm, then log in." };
   }
+  await stampFreshSession();
   redirect(await landingAfterSignIn());
 }
 
@@ -200,6 +204,7 @@ export async function verifySmsCode(_prev: FormState, form: FormData): Promise<F
   if (!tokenHash) return { message: "That code was not accepted." };
   const verified = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
   if (verified.error) return { message: "That code was not accepted." };
+  await stampFreshSession();
   redirect(await landingAfterSignIn(String(form.get("next") ?? "")));
 }
 
@@ -221,6 +226,7 @@ export async function updatePassword(_prev: FormState, form: FormData): Promise<
   const supabase = await createClient();
   const updated = await supabase.auth.updateUser({ password: parsed.data });
   if (updated.error) return { message: "That reset link has expired. Ask for a new one from the log-in page." };
+  await stampFreshSession();
   redirect(await landingAfterSignIn());
 }
 
@@ -229,6 +235,7 @@ export async function signOut() {
     const supabase = await createClient();
     await supabase.auth.signOut();
   }
+  await clearSessionClock();
   redirect("/sign-in");
 }
 
@@ -255,5 +262,6 @@ export async function verifyMfa(_prev: MfaState, form: FormData): Promise<MfaSta
   if (challenge.error || !challenge.data) return { message: "That code was not accepted." };
   const verified = await session.supabase.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code });
   if (verified.error) return { message: "That code was not accepted." };
+  await stampFreshSession();
   redirect(await landingAfterSignIn());
 }

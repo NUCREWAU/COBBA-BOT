@@ -3,6 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { safePortalNext } from "@/lib/hire/demo-flag";
+import { clearSessionClock } from "./session-cookies";
 
 export const CANDIDATE_PORTAL_BLOCK = "/sign-in?error=candidate";
 
@@ -15,6 +16,7 @@ export async function landingAfterSignIn(next?: string | null) {
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (profile?.role === "candidate") {
         await supabase.auth.signOut();
+        await clearSessionClock();
         return CANDIDATE_PORTAL_BLOCK;
       }
     }

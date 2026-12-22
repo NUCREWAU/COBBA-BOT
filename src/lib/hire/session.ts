@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { clearSessionClock } from "@/lib/auth/session-cookies";
 import { hireDemoEnabled } from "./demo-flag";
 import { DEMO_MEMBER } from "./demo";
 
@@ -61,6 +62,7 @@ export async function requireMember(): Promise<Member> {
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profile?.role === "candidate") {
       await supabase.auth.signOut();
+      await clearSessionClock();
       redirect("/sign-in?error=candidate");
     }
     redirect("/sign-in?error=no-customer");
