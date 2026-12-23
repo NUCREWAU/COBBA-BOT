@@ -7,6 +7,7 @@ import { readLicenceClass } from "@/lib/documents/class";
 import { CleanError, autoEdit, pagesFromUploads, renderPdf } from "@/lib/documents/clean";
 import { recordEvent } from "@/lib/engine/events";
 import { applyNamePattern, DEFAULT_NAME_PATTERN } from "@/lib/engine/name";
+import { applyDocumentCheck } from "@/lib/integrations/checks";
 import type { AnswerLine } from "./compose";
 import { answersPdf, prependAnswers } from "./pdf";
 
@@ -96,6 +97,12 @@ export async function storeFormDocument(
       p_edits: edits,
     });
     if (finished.error || !finished.data) throw new CleanError("The file could not be stored.");
+    await applyDocumentCheck(admin, {
+      documentId,
+      itemId: input.itemId,
+      tenantId: input.tenantId,
+      preview,
+    });
   } else {
     const saved = await admin.from("documents").insert({
       id: documentId,

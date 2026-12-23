@@ -142,6 +142,7 @@ assert(
   "the Grok reply text is read from the response",
 );
 assert(gatewayChat([{ title: "Licence", kind: "document", step: "send" }], "spacexai/grok-4.20-non-reasoning").model.startsWith("spacexai/grok-"), "the live site asks Grok");
+assert(gatewayChat([{ title: "Licence", kind: "document", step: "send" }], "spacexai/grok-4.7").model === "spacexai/grok-4.7", "Ask COBBA can use the current gateway model");
 assert(linesFrom('{"send":"Bring your licence today","nudge":"Still need your licence"}')?.nudge === "Still need your licence", "a Grok reply becomes the text");
 assert(linesFrom("no json here") === null, "a reply that is not JSON is ignored");
 assert(wouldHaveChecklist("General").startsWith("Would have sent the checklist"), "a missing text or email is logged and the flow continues");

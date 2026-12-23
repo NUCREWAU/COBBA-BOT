@@ -23,7 +23,7 @@ const originalFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   calls.push(url);
-  if (url.includes("transmitmessage.com") || url.includes("transmitsms.com") || url.includes("api.x.ai") || url.includes("docusign")) {
+  if (url.includes("transmitmessage.com") || url.includes("transmitsms.com") || url.includes("api.x.ai") || url.includes("ai-gateway.vercel.sh") || url.includes("docusign")) {
     throw new Error(`The signing rehearsal tried to reach ${new URL(url).host}`);
   }
   return originalFetch(input, init);
@@ -33,6 +33,8 @@ delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 delete process.env.SMTP_HOST;
 delete process.env.XAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
+delete process.env.VERCEL_OIDC_TOKEN;
+delete process.env.XAI_DOCUMENT_CHECKS;
 delete process.env.VERCEL;
 delete process.env.DOCUSIGN_ACCESS_TOKEN;
 delete process.env.KUDOSITY_API_KEY;

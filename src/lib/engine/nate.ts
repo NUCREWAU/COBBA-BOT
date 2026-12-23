@@ -1,21 +1,10 @@
 import "server-only";
 
+import { gatewayToken, grokCallConfigured } from "./gateway-auth";
 import { GATEWAY_MODEL, GATEWAY_URL, GROK_API_URL, GROK_MODEL, gatewayChat, grokOutputText, grokRequest, linesFrom, type LineItem } from "./grok";
 
 export function grokConfigured() {
-  return Boolean(process.env.XAI_API_KEY?.trim() || process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL);
-}
-
-async function gatewayToken() {
-  const key = process.env.AI_GATEWAY_API_KEY?.trim();
-  if (key) return key;
-  if (!process.env.VERCEL) return "";
-  try {
-    const { getVercelOidcToken } = await import("@vercel/oidc");
-    return (await getVercelOidcToken()) || "";
-  } catch {
-    return "";
-  }
+  return grokCallConfigured();
 }
 
 async function postGrok(url: string, token: string, body: unknown) {

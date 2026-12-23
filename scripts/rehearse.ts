@@ -37,6 +37,8 @@ delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 delete process.env.SMTP_HOST;
 delete process.env.XAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
+delete process.env.VERCEL_OIDC_TOKEN;
+delete process.env.XAI_DOCUMENT_CHECKS;
 delete process.env.VERCEL;
 process.env.KUDOSITY_API_KEY = "rehearsal-key";
 process.env.KUDOSITY_API_SECRET = "rehearsal-secret";

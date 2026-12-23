@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { licenceTitle, readLicenceClass } from "@/lib/documents/class";
 import { recordEvent } from "@/lib/engine/events";
 import { applyNamePattern, DEFAULT_NAME_PATTERN } from "@/lib/engine/name";
+import { applyDocumentCheck } from "@/lib/integrations/checks";
 import { CleanError, autoEdit, clampEdit, pagesFromUploads, renderPdf, type PageEdit } from "./clean";
 
 export { CleanError };
@@ -97,6 +98,12 @@ export async function storeCleanPdf(
       p_edits: edits,
     });
     if (finished.error || !finished.data) throw new CleanError("The file could not be stored.");
+    await applyDocumentCheck(admin, {
+      documentId,
+      itemId: input.itemId,
+      tenantId: input.tenantId,
+      preview: rendered.preview,
+    });
     if (input.mobilisationId) {
       await recordEvent(admin, {
         tenantId: input.tenantId,
@@ -143,6 +150,12 @@ export async function resavePdf(admin: SupabaseClient, input: { documentId: stri
     p_edits: edits,
   });
   if (finished.error) throw new CleanError("The file could not be stored.");
+  await applyDocumentCheck(admin, {
+    documentId: row.id,
+    itemId: row.mobilisation_item_id,
+    tenantId: row.tenant_id,
+    preview: rendered.preview,
+  });
   return { fileName: row.file_name as string };
 }
 

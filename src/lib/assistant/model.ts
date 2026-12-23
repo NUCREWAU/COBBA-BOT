@@ -1,5 +1,7 @@
 import "server-only";
 
+import { gatewayToken } from "@/lib/engine/gateway-auth";
+import { GATEWAY_URL, GROK_MODEL } from "@/lib/engine/grok";
 import { maskSensitive } from "./mask";
 
 export type ChatTurn = { role: "user" | "assistant"; body: string };
@@ -38,6 +40,10 @@ function assistantModel() {
       model: process.env.XAI_MODEL?.trim() || XAI_DEFAULT_MODEL,
     };
   }
+  return fallbackAssistantModel();
+}
+
+function fallbackAssistantModel() {
   const openai = process.env.OPENAI_API_KEY?.trim();
   if (openai) {
     return {
@@ -57,6 +63,12 @@ function assistantModel() {
   return null;
 }
 
+function gatewayAssistantModel() {
+  const configured = process.env.AI_GATEWAY_MODEL?.trim();
+  if (configured?.includes("/")) return configured;
+  return `spacexai/${process.env.XAI_MODEL?.trim() || GROK_MODEL}`;
+}
+
 async function readChatText(response: Response) {
   if (!response.ok) return "";
   const payload = (await response.json()) as {
@@ -66,14 +78,57 @@ async function readChatText(response: Response) {
   return cleanAssistantReply(payload.choices?.[0]?.message?.content ?? payload.content?.[0]?.text ?? "");
 }
 
+async function completeGatewayChat(input: { system: string; messages: { role: "user" | "assistant"; content: string }[] }) {
+  const token = await gatewayToken();
+  if (!token) return null;
+  const models = [gatewayAssistantModel(), "spacexai/grok-4.20-non-reasoning"].filter((model, index, list) => list.indexOf(model) === index);
+  for (const model of models) {
+    try {
+      const response = await fetch(GATEWAY_URL, {
+        method: "POST",
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.6,
+          messages: [{ role: "system", content: input.system }, ...input.messages],
+        }),
+      });
+      const text = await readChatText(response);
+      if (text) return text;
+    } catch {
+      // Try the next gateway model when the first one does not answer.
+    }
+  }
+  return null;
+}
+
 export async function completeAssistantChat(input: { system: string; history?: ChatTurn[]; user: string }) {
-  const chosen = assistantModel();
-  if (!chosen) return null;
   const history = (input.history ?? []).slice(-20);
   const messages = [
     ...history.map((turn) => ({ role: turn.role, content: turn.body })),
     { role: "user" as const, content: input.user },
   ];
+  const chosen = assistantModel();
+  if (chosen?.provider === "xai") {
+    const direct = await completeProviderChat(chosen, input.system, messages);
+    if (direct) return direct;
+  }
+  const gateway = await completeGatewayChat({ system: input.system, messages });
+  if (gateway) return gateway;
+  const fallback = chosen?.provider === "xai" ? fallbackAssistantModel() : chosen;
+  if (!fallback) return null;
+  return completeProviderChat(fallback, input.system, messages);
+}
+
+async function completeProviderChat(
+  chosen: { provider: "xai" | "openai" | "anthropic"; key: string; model: string },
+  system: string,
+  messages: { role: "user" | "assistant"; content: string }[],
+) {
   try {
     if (chosen.provider === "anthropic") {
       const anthropicMessages = messages[0]?.role === "assistant" ? messages.slice(1) : messages;
@@ -89,7 +144,7 @@ export async function completeAssistantChat(input: { system: string; history?: C
           model: chosen.model,
           max_tokens: 400,
           temperature: 0.6,
-          system: input.system,
+          system,
           messages: anthropicMessages,
         }),
       });
@@ -110,7 +165,7 @@ export async function completeAssistantChat(input: { system: string; history?: C
           body: JSON.stringify({
             model,
             temperature: 0.6,
-            messages: [{ role: "system", content: input.system }, ...messages],
+            messages: [{ role: "system", content: system }, ...messages],
           }),
         });
         const text = await readChatText(response);

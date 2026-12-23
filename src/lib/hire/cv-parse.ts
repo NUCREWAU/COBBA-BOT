@@ -1,6 +1,7 @@
 import 'server-only';
 
 import JSZip from 'jszip';
+import { gatewayToken } from '@/lib/engine/gateway-auth';
 
 export type ParsedCv = {
   firstName: string;
@@ -100,35 +101,43 @@ function missing(fields: ParsedCv) {
 }
 
 async function fillFromModel(text: string, current: ParsedCv): Promise<ParsedCv> {
-  const key = process.env.COBBA_XAI_API_KEY?.trim() || process.env.XAI_API_KEY?.trim();
-  if (!key || !missing(current) || text.trim().length < 20) return current;
+  if (!missing(current) || text.trim().length < 20) return current;
+  const direct = process.env.COBBA_XAI_API_KEY?.trim() || process.env.XAI_API_KEY?.trim();
+  const gateway = direct ? "" : await gatewayToken();
+  const key = direct || gateway;
+  if (!key) return current;
+  const gatewayModel = process.env.AI_GATEWAY_MODEL?.trim();
   try {
-    const response = await fetch('https://api.x.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    const response = await fetch(direct ? "https://api.x.ai/v1/chat/completions" : "https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.XAI_MODEL?.trim() || 'grok-4.7',
+        model: direct
+          ? process.env.XAI_MODEL?.trim() || "grok-4.7"
+          : gatewayModel?.includes("/")
+            ? gatewayModel
+            : `spacexai/${process.env.XAI_MODEL?.trim() || "grok-4.7"}`,
         temperature: 0,
         messages: [
           {
-            role: 'system',
-            content: 'Extract the candidate first name, last name, Australian mobile, and email from a CV. Return JSON only with keys firstName, lastName, mobile, email. Use an empty string when a field is not on the CV.',
+            role: "system",
+            content: "Extract the candidate first name, last name, Australian mobile, and email from a CV. Return JSON only with keys firstName, lastName, mobile, email. Use an empty string when a field is not on the CV.",
           },
-          { role: 'user', content: text.slice(0, 6000) },
+          { role: "user", content: text.slice(0, 6000) },
         ],
       }),
     });
     if (!response.ok) return current;
     const payload = await response.json() as { choices?: { message?: { content?: string } }[] };
-    const raw = payload.choices?.[0]?.message?.content ?? '';
+    const raw = payload.choices?.[0]?.message?.content ?? "";
     const json = raw.match(/\{[\s\S]*\}/)?.[0];
     if (!json) return current;
     const parsed = JSON.parse(json) as Partial<ParsedCv>;
     return {
-      firstName: current.firstName || clean(String(parsed.firstName ?? '')).slice(0, 80),
-      lastName: current.lastName || clean(String(parsed.lastName ?? '')).slice(0, 80),
-      mobile: current.mobile || formatMobile(String(parsed.mobile ?? '')),
-      email: current.email || clean(String(parsed.email ?? '')).toLowerCase().slice(0, 200),
+      firstName: current.firstName || clean(String(parsed.firstName ?? "")).slice(0, 80),
+      lastName: current.lastName || clean(String(parsed.lastName ?? "")).slice(0, 80),
+      mobile: current.mobile || formatMobile(String(parsed.mobile ?? "")),
+      email: current.email || clean(String(parsed.email ?? "")).toLowerCase().slice(0, 200),
     };
   } catch {
     return current;
